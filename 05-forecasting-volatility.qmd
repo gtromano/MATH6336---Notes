@@ -1,0 +1,451 @@
+# Forecasting and Volatility Modelling
+
+*This chapter covers Week 5 of the module.*
+
+```{r}
+#| include: false
+knitr::opts_chunk$set(error = TRUE)
+knitr::opts_chunk$set(fig.align = "center")
+set.seed(1)
+```
+
+So far we have *described* time series; this week we use the models to *predict* them. We ask two questions, and they turn out to be the same question asked of two different moments: given everything observed up to time $n$, where is the series going, and how uncertain are we about it? The first half of the chapter answers the first question for ARMA and ARIMA models. The second half looks at series --- financial returns above all --- whose uncertainty is itself moving over time, and models that movement with the ARCH process.
+
+**Learning outcomes**
+
+- Be able to perform forecasting with linear time-series models
+- Understand how to generate prediction intervals for forecasts
+- Be aware of terminology commonly used for modelling financial time-series
+- Understand the difference between dependent and independent white noise
+- Understand the construction of an ARCH process
+- Be able to choose the order of an ARCH model and fit it in R
+
+**Recommended Reading**
+
+- Chatfield Chapter 5 (p73-86)
+- Tsay, *Analysis of Financial Time Series*, Chapter 3
+- [R. Hyndman, G. Athanasopoulos, _Forecasting: Principles and Practice_](https://otexts.com/fpp2/) (a good book focused on forecasting; not required reading)
+
+## Prediction in Time Series
+
+Treating the observations up to time $t=n$ as known, we wish to say something about $y_{n+1},y_{n+2},\ldots,y_{n+h}$. The distance ahead we forecast, $h$, is the *forecast horizon*; the time $n$ we forecast from is the *forecast origin*; and $k$, with $1\le k\le h$, is the *lead time*. We write $\hat{y}_{n,k}$ for the forecast of $y_{n+k}$ made at origin $n$. A forecast is not just a number: we also want an interval expressing how wrong that number could plausibly be.
+
+Writing $F_n=\{y_n,y_{n-1},\ldots\}$ for the information available at the origin (the conditioning set of Week 4), our forecast is always the conditional expectation
+$$
+\hat{y}_{n,k}=\mathbb{E}(y_{n+k}\mid F_n),
+$$ {#eq-forecast-cond-exp}
+which is the choice minimising the mean squared forecast error. The first half of this chapter is a set of recipes for evaluating @eq-forecast-cond-exp for ARMA and ARIMA models; the second half applies the same conditional expectation to the *squared* deviation instead of the deviation itself.
+
+We have already met a crude version of this in Week 1: in a regression model $y_t=x_t^\top\beta+\epsilon_t$ with uncorrelated errors, the forecast is simply the extrapolated deterministic part $x_{n+k}^\top\hat{\beta}$, because the errors have expectation zero. What is new here is that *correlated* errors do not have expected future values of zero, so the error structure has to be extrapolated too.
+
+## Forecasting with ARMA Models
+
+The models we can forecast this way are those which can be written in infinite moving average form, $y_t=\sum_{j=0}^\infty\psi_j\epsilon_{t-j}$ with $\psi_0=1$. We drop the mean $\mu_y$ for simplicity and restore it at the end.
+
+### The Impact of Innovations on the Future
+
+To forecast $y_{n+k}$ we must know which part of it is already determined at time $n$ and which is not. The method is mechanical: write the model down with $t$ replaced by $n+1$, then $n+2$, and so on, substituting each time so that no unobserved $y$ remains on the right-hand side.
+
+**Example (AR(1)).** For $y_t=\phi y_{t-1}+\epsilon_t$,
+$$
+\begin{array}{rcl}
+y_{n+1}=\phi y_{n} + &\epsilon_{n+1}& \\
+y_{n+2}=\phi y_{n+1} + \epsilon_{n+2} = \phi^2 y_{n} + &\phi \epsilon_{n+1} &+\epsilon_{n+2} \\
+y_{n+3}=\phi y_{n+2} + \epsilon_{n+3}= \phi^3 y_{n} +&\phi^2 \epsilon_{n+1} & + \phi \epsilon_{n+2}
++ \epsilon_{n+3}\;.
+\end{array}
+$$
+The dependence of $y_{n+k}$ on what we have observed is carried entirely by the coefficient $\phi^k$ of $y_n$, decaying geometrically; everything else on the right is future noise, invisible at time $n$. The coefficients attached to those future innovations, $1,\phi,\phi^2,\ldots$, are exactly the weights $\psi_j=\phi^j$ of the infinite moving average representation $y_t=(1-\phi B)^{-1}\epsilon_t$ from Week 3, which is what makes the general treatment below possible.
+
+The same substitution gives two further facts. For an **MA($q$)** model, $y_{n+k}$ contains no term in $\epsilon_n,\epsilon_{n-1},\ldots$ once $k>q$: beyond $q$ steps the past has been forgotten completely. For the non-stationary **IMA($1,1$)** model $y_t=y_{t-1}+\epsilon_t-\theta\epsilon_{t-1}$ --- that is the ARIMA($0,1,1$), also called an *integrated moving average* --- it gives
+$$
+y_{n+k}=y_n+\epsilon_{n+k}+(1-\theta)\left(\epsilon_{n+k-1}+\cdots+\epsilon_{n+1}\right)-\theta\epsilon_n\;,
+$$
+so the whole of $y_n$ is carried forward, however far ahead we look. Formally,
+$$
+y_{n+k}= \left(\frac{1-\theta B}{1-B}\right) \epsilon_{n+k}
+= \epsilon_{n+k} +(1-\theta) \epsilon_{n+k-1}+(1-\theta)\epsilon_{n+k-2} +\cdots,
+$$ {#eq-ima-inf-ma}
+that is $\psi_0=1$ and $\psi_j=1-\theta$ for every $j\ge1$. We say 'formally' because this sum does not converge --- the process is not stationary --- but it does supply the correct coefficients, as the explicit substitution confirms. In general, an ARIMA model $y_t=\theta(B)\epsilon_t/\{(1-B)^d\phi(B)\}$ has $\psi(B)=\theta(B)/\{(1-B)^d\phi(B)\}$.
+
+### Past and Future Components
+
+Suppose we have observations up to time $n$ and, through fitting the model, values of the innovations $\epsilon_t$ up to time $n$ as well. Splitting the infinite moving average at the forecast origin,
+$$
+y_{n+k}=\underbrace{\epsilon_{n+k}+\psi_1\epsilon_{n+k-1}+\cdots+\psi_{k-1}\epsilon_{n+1}}_{\text{unknown at time }n}
+\;+\;\underbrace{\psi_k \epsilon_{n}+\psi_{k+1}\epsilon_{n-1}+\cdots}_{\text{known at time }n}\;.
+$$
+Every innovation in the first group has expectation zero and is uncorrelated with $F_n$, so taking the conditional expectation @eq-forecast-cond-exp simply deletes it:
+$$
+\hat{y}_{n,k}=\sum_{j=k}^{\infty}\psi_j\epsilon_{n+k-j},
+\qquad
+\epsilon_{n,k}:=y_{n+k}-\hat{y}_{n,k}=\sum_{j=0}^{k-1}\psi_j\epsilon_{n+k-j}\;.
+$$
+In words: *set the unknown future innovations to zero and keep everything else*. The quantity $\epsilon_{n,k}$ is the **forecast error** at lead time $k$ from origin $n$.
+
+**Remark (notation --- two different $\epsilon$'s).** From here on, $\epsilon_t$ with a *single* subscript always means the white noise of the model at time $t$. The symbol $\epsilon_{n,k}$, with *two* subscripts --- an origin and a lead time --- is something else: it is the forecast error, a weighted sum of the $k$ innovations $\epsilon_{n+1},\ldots,\epsilon_{n+k}$ that were unknown when the forecast was made. It is not a white noise, since forecast errors made from the same origin at different lead times share innovations.
+
+Because the innovations are uncorrelated with common variance $\sigma^2_\epsilon$, the **forecast error variance** is
+$$
+V_k=\text{Var}(\epsilon_{n,k})=\sigma^2_\epsilon\left(1+\psi_1^2+\psi_2^2+\cdots+\psi_{k-1}^2\right),
+$$ {#eq-forecast-var}
+and if the innovations are Gaussian then so is the forecast error, giving the approximate $95\%$ prediction interval $\hat{y}_{n,k}\pm1.96\sqrt{V_k}$, often drawn as $\pm2\sqrt{V_k}$. Note that $V_k$ treats the parameters as known, so an honest interval is a little wider than this one.
+
+**Example (AR(1), by hand).** Take $y_t = 0.8\,y_{t-1}+\epsilon_t$ with $\sigma^2_\epsilon=1$ and mean zero, and suppose the last observation is $y_n=3$ --- well above the mean. Setting the unknown future shocks to zero gives $\hat{y}_{n,k}=\phi\hat{y}_{n,k-1}$ starting from $\hat{y}_{n,0}=y_n$, that is $\hat{y}_{n,k}=\phi^ky_n$:
+$$
+\hat y_{n,1} = 0.8(3) = 2.40, \qquad
+\hat y_{n,2} = 0.8(2.40) = 1.92, \qquad
+\hat y_{n,3} = 0.8(1.92) = 1.54,
+$$
+decaying to $0$, the mean of the process. For the variances, the AR(1) has $\psi_j=\phi^j$, so by @eq-forecast-var, with $\phi^2=0.64$ and $1-\phi^2=0.36$,
+$$
+V_k = \sigma_\epsilon^2\sum_{j=0}^{k-1}\phi^{2j} = \sigma_\epsilon^2\,\frac{1-\phi^{2k}}{1-\phi^{2}},
+\qquad
+V_1 = 1, \quad V_2 = 1+0.64 = 1.64, \quad V_3 = 1+0.64+0.41 = 2.05,
+$$
+increasing to the limit $V_\infty=1/0.36=2.78$, which is precisely $\sigma^2_y=\sigma^2_\epsilon/(1-\phi^2)$, the *unconditional* variance of the series. Putting the two together with $\hat{y}_{n,k}\pm1.96\sqrt{V_k}$:
+
+| $k$ | $\hat y_{n,k}$ | $V_k$ | $1.96\sqrt{V_k}$ | 95% interval |
+|---|---|---|---|---|
+| 1 | $2.40$ | $1.00$ | $1.96$ | $(0.44,\ 4.36)$ |
+| 2 | $1.92$ | $1.64$ | $2.51$ | $(-0.59,\ 4.43)$ |
+| 3 | $1.54$ | $2.05$ | $2.81$ | $(-1.27,\ 4.34)$ |
+| $\infty$ | $0.00$ | $2.78$ | $3.27$ | $(-3.27,\ 3.27)$ |
+
+Two features are worth stating out loud, because they hold for every stationary ARMA forecast. **The forecast reverts to the mean, geometrically,** at rate $\phi^k$: knowing $y_n=3$ is informative one step ahead, half as informative three steps ahead, and worth nothing in the long run. And **the interval widens, but only to a limit** --- it stops at $\pm1.96\sigma_y$, the interval you would have quoted with no data at all. Forecasting a stationary series far ahead is exactly as good as guessing the mean, and the intervals say so honestly.
+
+### Forecast Functions
+
+Plotted against increasing lead time $k$ from a fixed origin $n$, the sequence $\hat{y}_{n,k}$, $k=1,2,3,\ldots$, is called a *forecast function*, and it is usual to graph it with the limits $\pm2\sqrt{V_k}$.
+
+Two forecast functions from the same model at different origins differ, because they depend on the most recent values of the series; but they all have the same *shape*. To see why, take the ARMA($p,q$) model at $t=n+k$ with $k>q$ and set the unknown innovations to zero as above. Every term $\epsilon_{n+k},\ldots,\epsilon_{n+k-q}$ disappears, leaving
+$$
+\hat{y}_{n,k}=
+\mu_y+\phi_1(\hat{y}_{n,k-1}-\mu_y)+\cdots +\phi_p(\hat{y}_{n,k-p}-\mu_y),
+\qquad\text{that is}\qquad
+\phi(B)\left(\hat{y}_{n,k}-\mu_y\right)=0 \quad\text{for } k>q .
+$$
+This is the *same* recurrence relation that generated the autocorrelations $\rho_k$ in Weeks 3 and 4. So the forecast function decays to $\mu_y$ exactly as the ACF decays to zero: geometrically when $p=1$, and as a damped cycle when $p=2$ with complex roots.
+
+For ARIMA models the picture changes, because $\phi(B)$ now contains a factor $(1-B)$. For the IMA($1,1$) with drift,
+$$
+y_{n+k}=y_{n+k-1} + \mu + \epsilon_{n+k}-\theta \epsilon_{n+k-1}
+\qquad\Longrightarrow\qquad
+\hat{y}_{n,k}= \hat{y}_{n,k-1} + \mu \quad\text{for } k>1,
+$$
+so the forecast function follows a straight line of slope $\mu$, and is *flat* when there is no drift, as in @fig-ima-forecast. Its weights are $\psi_0=1$, $\psi_j=1-\theta$ from @eq-ima-inf-ma, so @eq-forecast-var gives
+$$
+V_k=\sigma^2_\epsilon\left\{1+(k-1)(1-\theta)^2\right\},
+$$
+which grows without bound: the limits keep widening instead of settling down.
+
+**Example (a random walk, for contrast).** Take the simplest non-stationary model, $y_t=y_{t-1}+\epsilon_t$ (the IMA($1,1$) with $\theta=0$), again with $\sigma^2_\epsilon=1$ and $y_n=3$. Here every $\psi_j=1$, so $\hat{y}_{n,k}=y_n=3$ for every $k$ and $V_k=\sigma^2_\epsilon k$. The forecast function is flat --- the best guess about tomorrow is today --- and the interval is $3\pm1.96\sqrt{k}$:
+$$
+k=1:\ (1.04,\,4.96), \qquad
+k=4:\ (-0.92,\,6.92), \qquad
+k=100:\ (-16.6,\,22.6).
+$$
+Compare the AR(1) above, where the interval stopped at $\pm3.27$ however far ahead we looked. Here it grows like $\sqrt{k}$ and never stops. That is the practical meaning of non-stationarity for a forecaster: there is no long-run level to fall back on, so the honest uncertainty is unbounded.
+
+### Forecasts in R
+
+We fit an IMA($1,1$) to the log of the CABLE weekly business transactions series, holding back the last $h=10$ observations. In R this is `predict()` applied to an `arima` fit: the component `pred` holds $\hat{y}_{n,k}$ and `se` holds $\sqrt{V_k}$. Since we modelled $x_t=\log y_t$, the forecast distribution on the original scale is log-Gaussian, with quantiles $q(p)=\exp\{\mu+\sigma\Phi^{-1}(p)\}$; exponentiating the limits is therefore correct, but the exponentiated point forecast is a median rather than a mean.
+
+```{r}
+#| label: fig-ima-forecast
+#| fig-cap: "IMA(1,1) forecasts for the CABLE data on the log scale: observations in blue, held-out truth in red, forecast function and 95% limits in green. The forecast function is flat and the limits widen without settling, as the theory above predicts."
+#| code-fold: true
+y = scan('data/CABLE.txt', skip=2, nlines=5)
+x = log(y); h = 10; n = length(x) - h
+mod = arima(ts(x[1:n]), order=c(0,1,1))
+mod.f = predict(mod, n.ahead=h)
+M = (n+1):(n+h)
+plot(1:n, x[1:n], xlim=c(1,n+h), ylim=c(9.8,10.4), type="l",
+     col="blue", xlab="t", ylab="log(y)")
+lines(M, x[M], col="red")
+lines(M, mod.f$pred, type="b", col="green")
+lines(M, mod.f$pred + 1.96*mod.f$se, col="green")
+lines(M, mod.f$pred - 1.96*mod.f$se, col="green")
+```
+
+## From the Level to the Variance
+
+Everything so far forecasts the *level* of a series, and quotes an uncertainty $V_k$ which is a property of the fitted model alone: it depends on $k$ and on $\sigma^2_\epsilon$, but not at all on what the series has just been doing. That follows directly from the assumption made since Week 1, that $\{\epsilon_t\}$ is a white noise of constant variance.
+
+For many series that assumption is plainly wrong. In @fig-sandp below, the level of the returns is unpredictable but the *scale* is not: turbulent weeks follow turbulent weeks. For such a series the interesting forecast is not $\mathbb{E}(y_{n+1}\mid F_n)$, which may well be zero, but $\text{Var}(y_{n+1}\mid F_n)$, which is not constant. The two halves of this chapter are therefore the same exercise applied to different moments of the same conditional distribution: forecasting the level is a conditional *mean*, forecasting volatility is a conditional *variance*. The rest of the chapter builds a model in which the second one moves.
+
+## Volatility and Financial Returns
+
+Volatility measures the degree of variation of a financial asset over time; specifically, it is the standard deviation of the *log returns* of the asset. If $\{y_t\}$ is the price of an asset, its log returns are
+$$
+r_t = \log \left( \frac{y_t}{y_{t-1}}\right) = \log(y_t) - \log(y_{t-1}),
+$$ {#eq-log-returns}
+which requires $y_t>0$, as a price is. (The word *volatility* is also used loosely for any measure of variability in a series; these models are applied to environmental data too.)
+
+@fig-sandp shows the value and the log returns of the S&P 500 stock index, which tracks the 500 largest companies listed on US exchanges. Note the dip in the index, coupled with a sustained burst of variability in the returns, in the aftermath of the 2007--08 financial crisis.
+
+```{r}
+#| label: fig-sandp
+#| fig-cap: "Daily values of the S&P 500 index over the last 40 years (left) and its log returns (right)."
+#| fig-width: 8
+#| fig-height: 4
+#| code-fold: true
+x = scan('data/SandP500.txt', skip=2, nlines=10101)
+r = diff(log(x))
+# there are 252 trading days in a US year
+par(mfrow=c(1,2))
+plot(ts(x, start=1980, freq=252), ylab="S&P500 Index")
+plot(ts(r, start=1980, freq=252), ylab="S&P500 log-returns")
+```
+
+The log returns show three features which are typical of financial assets: they are close to zero mean (in fact very slightly positive, $0.0003$ here, since the index grows over time); there is no clear autocorrelation, a positive return today making a positive return tomorrow no more likely; but the *variance* plainly changes, spiking around the crashes of 1987, 2000--02 and 2007--08. So the returns have some white noise characteristics, and yet they are clearly not an i.i.d. white noise.
+
+### Dependent and Independent White Noise
+
+This distinction is the conceptual heart of the second half of the chapter. Both an i.i.d. white noise and the returns above have zero autocorrelation at every non-zero lag, so the ACF cannot tell them apart. The difference shows up under *transformation*. If $\{\epsilon_t\}$ is an independent white noise then $\{\epsilon^2_t\}$ is uncorrelated too, because independence survives squaring. If instead the ACF or PACF of $\{r^2_t\}$ has significant non-zero values, the series is uncorrelated but not independent: we call it a **dependent white noise**, and say it shows *serial dependence* without *serial correlation*.
+
+@fig-acf-sandp does this for the S&P 500. The top row, the ACF and PACF of $\{r_t\}$, shows essentially nothing, even though with $n\approx10{,}000$ the confidence bands are extremely narrow. The bottom row, the same plots for $\{r^2_t\}$, is full of structure at low lags. This pattern --- structure in the squares but not in the series --- is known as the **ARCH effect**, and it is what the rest of the chapter models.
+
+```{r}
+#| label: fig-acf-sandp
+#| fig-cap: "Sample ACF and PACF of the S&P 500 log returns (top) and of the squared log returns (bottom). Nothing in the top row, plenty in the bottom row: this is the ARCH effect."
+#| fig-width: 8
+#| fig-height: 6
+#| code-fold: true
+par(mfrow=c(2,2))
+acf(r, main="r"); pacf(r, main="r")
+acf(r^2, main="r^2"); pacf(r^2, main="r^2")
+```
+
+### Conditional Means and Conditional Variances
+
+A little bookkeeping before the model. If the returns do carry some serial correlation, we strip it out with an ARMA *conditional mean* model,
+$$
+r_t = \mu_t + a_t, \qquad \mu_t = \sum_{i=1}^p \phi_i r_{t-i} - \sum_{i=1}^{q} \theta_i a_{t-i},
+$$ {#eq-arma-returns}
+and it is the leftover $a_t$ that we model here. We write $a_t$ rather than $\epsilon_t$ precisely because it will *not* be i.i.d.; in the financial literature $a_t$ is called the **shock** or **innovation** of the return, and a model for its conditional variance is a **volatility equation**. Since $\mu_t$ is determined by $F_{t-1}$ it contributes no variance, so
+$$
+\sigma^2_t = \text{Var}(r_t\mid F_{t-1}) = \text{Var}(a_t\mid F_{t-1}).
+$$ {#eq-cond-var}
+Models for the evolution of $\sigma^2_t$ are called *conditionally heteroscedastic*. They come in two flavours: those specifying $\sigma^2_t$ as an exact function of the past (ARCH, GARCH), and those letting it follow its own stochastic equation (stochastic volatility models). We treat the simplest member of the first.
+
+## ARCH Processes
+
+The ARCH (AutoRegressive Conditionally Heteroscedastic) model is to volatility what the AR model is to the level: the simplest thing that could possibly work.
+
+**Definition (ARCH($m$)).** The ARCH($m$) model for the shock $\{a_t\}$ is
+\begin{align*}
+  a_t &= \sigma_t \epsilon_t, \\
+  \sigma^2_t &= \alpha_0 + \alpha_1a_{t-1}^2 + \ldots + \alpha_m a^2_{t-m},
+\end{align*}
+where $\alpha_0,\alpha_m>0$, $\alpha_1,\ldots,\alpha_{m-1}\ge0$, and $\{\epsilon_t\}$ is an i.i.d. white noise with variance $1$, independent of the past.
+
+The second equation is the volatility equation. It looks like an autoregression but differs in two crucial ways: the dependence is on the *squares* of past shocks, and what it determines is the *variance* $\sigma^2_t$, not $a_t$ itself, which is only then obtained by multiplying $\sigma_t$ by the fresh noise $\epsilon_t$. The sign conditions on the $\alpha_i$ keep $\sigma^2_t$ positive, so that its square root is real.
+
+**Proposition.** The conditional variance of an ARCH($m$) is
+$$
+\sigma^2_t = \text{Var}(a_t\mid F_{t-1}) = \alpha_0 + \alpha_1a_{t-1}^2 + \ldots + \alpha_m a^2_{t-m}.
+$$ {#eq-arch-cond-var}
+
+So large recent shocks imply a large conditional variance for the next shock, and small recent shocks a small one; large shocks *tend* to be followed by large shocks, though only in expectation, since the next shock is $\sigma_t$ multiplied by an unpredictable $\epsilon_t$. That is volatility clustering, and @fig-arch-sim shows the model producing it: with $\alpha_1=0$ we get plain Gaussian white noise, and with $\alpha_1=0.9$ quiet stretches interrupted by bursts, much like the S&P 500 returns.
+
+```{r}
+#| label: fig-arch-sim
+#| fig-cap: "Two simulated ARCH(1) series with alpha_0 = 1. Left: alpha_1 = 0, an i.i.d. Gaussian white noise. Right: alpha_1 = 0.9."
+#| fig-width: 8
+#| fig-height: 3.5
+#| message: false
+#| code-fold: true
+library(TSA)
+# first element of alpha is the intercept, second the ARCH term
+par(mfrow=c(1,2))
+plot(garch.sim(alpha=c(1, 0),   n=500), type='l', xlab="t", ylab="alpha_1 = 0")
+plot(garch.sim(alpha=c(1, 0.9), n=500), type='l', xlab="t", ylab="alpha_1 = 0.9")
+```
+
+### First and Second Order Properties
+
+Four short calculations, all using the tower property $\mathbb{E}(X)=\mathbb{E}\{\mathbb{E}(X\mid F_{t-1})\}$ and the fact that $\sigma_t$ is *known* given $F_{t-1}$, so it comes outside a conditional expectation.
+
+*Means.* $\mathbb{E}(a_t\mid F_{t-1})=\sigma_t\mathbb{E}(\epsilon_t\mid F_{t-1})=0$, and hence the unconditional mean $\mathbb{E}(a_t)=\mathbb{E}\{\mathbb{E}(a_t\mid F_{t-1})\}=0$ as well.
+
+*Conditional variance.* $\text{Var}(a_t\mid F_{t-1})=\mathbb{E}(a^2_t\mid F_{t-1})=\sigma^2_t\mathbb{E}(\epsilon^2_t\mid F_{t-1})=\sigma^2_t$, which verifies @eq-arch-cond-var.
+
+*Unconditional variance.* Taking expectations of that, and using $\mathbb{E}(a^2_{t-i})=\text{Var}(a_t)$ for every $i$ by stationarity,
+$$
+\text{Var}(a_t) = \mathbb{E}\left(\alpha_0 + \alpha_1a_{t-1}^2 + \ldots + \alpha_m a^2_{t-m}\right)
+= \alpha_0 + (\alpha_1+\ldots+\alpha_m)\text{Var}(a_t)
+= \frac{\alpha_0}{1-\alpha_1-\ldots-\alpha_m}.
+$$ {#eq-arch-uncond-var}
+For this to be a positive, finite variance we need the **stationarity condition** $\alpha_1+\ldots+\alpha_m<1$, the exact analogue of $|\phi|<1$ for the AR(1).
+
+*Autocovariance.* For $k\ge1$, conditioning on $F_{t+k-1}$ gives $\text{Cov}(a_t,a_{t+k})=\mathbb{E}(a_t\sigma_{t+k}\epsilon_{t+k})=\mathbb{E}\{a_t\sigma_{t+k}\mathbb{E}(\epsilon_{t+k}\mid F_{t+k-1})\}=0$.
+
+So provided $\alpha_1+\ldots+\alpha_m<1$, the shocks have mean zero, constant unconditional variance and zero autocorrelation --- they are a white noise --- and yet their conditional variance depends on the past. This is exactly the *dependent* white noise we needed.
+
+**Example (ARCH(1) with numbers).** Take $a_t=\sigma_t\epsilon_t$ with $\sigma^2_t=0.1+0.8\,a^2_{t-1}$, so $\alpha_0=0.1$ and $\alpha_1=0.8$. Since $\alpha_1<1$ the process is stationary, and by @eq-arch-uncond-var its long-run variance is $\alpha_0/(1-\alpha_1)=0.1/0.2=0.5$, a typical standard deviation of $\sqrt{0.5}=0.707$.
+
+*A quiet day.* If yesterday's shock was $a_n=0.1$, then $\sigma^2_{n+1}=0.1+0.8(0.01)=0.108$, a standard deviation of $0.33$ --- less than half the long-run level --- and a $95\%$ interval for tomorrow's shock of $\pm1.96(0.33)=\pm0.64$.
+
+*A turbulent day.* If instead $a_n=1.2$, so $a^2_n=1.44$, then $\sigma^2_{n+1}=0.1+0.8(1.44)=1.252$, a standard deviation of $1.12$ and an interval of $\pm2.19$ --- over three times as wide as after the quiet day, from the *same model with the same parameters*. This is volatility clustering, and it is the whole point of the model.
+
+*How long does it last?* Write $h_k=\mathbb{E}(\sigma^2_{n+k}\mid F_n)$ for the volatility forecast at lead time $k$. Since $\sigma^2_{n+1}$ is already known at time $n$ we have $h_1=\sigma^2_{n+1}=1.252$; and since $\mathbb{E}(a^2_{n+k-1}\mid F_n)=\mathbb{E}(\sigma^2_{n+k-1}\mid F_n)=h_{k-1}$,
+$$
+h_k = \alpha_0+\alpha_1h_{k-1} \quad (k\ge2)
+\qquad\Longrightarrow\qquad
+h_k = \underbrace{0.5}_{\text{long-run}} + \alpha_1^{\,k-1}\left(\sigma^2_{n+1}-0.5\right) = 0.5+0.8^{\,k-1}(0.752).
+$$
+So $h_2=0.1+0.8(1.252)=1.102$, $h_3=0.981$ and $h_4=0.885$: a geometric decay back to the long-run variance (check at $k=3$: $0.5+0.64(0.752)=0.981$). The excess volatility halves every $j$ steps, where $0.8^{\,j}=0.5$, i.e. $j=\log0.5/\log0.8\approx3.1$; for daily returns, a shock's effect on volatility has a half-life of about three trading days and is essentially gone within a fortnight. So $\alpha_1$ controls the *persistence* of volatility while $\alpha_0$ fixes its long-run *level* --- the right way to read the two numbers in a fitted output. Compare the AR(1) forecast earlier in the chapter: in both halves of this chapter the conditional forecast decays geometrically back to the unconditional value, at a rate set by the single autoregressive parameter.
+
+## Building an ARCH Model
+
+Some perspective on what the model can and cannot do. Its strengths are that it captures volatility changing over time and reproduces the volatility "clusters" of financial series; that it leaves the mean and correlation structure alone, so it can be bolted onto an ARMA conditional mean as in @eq-arma-returns; and that it is stationary over an easily checked parameter range. Its weaknesses are that it treats positive and negative shocks identically, since only $a^2_{t-i}$ enters the volatility equation, which is often unrealistic when markets react asymmetrically to bad news; that it does not explain the *cause* of volatility, being a purely mechanistic model; and that it over-predicts volatility after a large isolated shock, which it insists on propagating.
+
+If an ARCH($m$) does look appropriate, the order $m$ is chosen from the **PACF of $\{a^2_t\}$**, exactly as $p$ is chosen from the PACF of $\{y_t\}$ for an AR($p$), but applied to the squares. (Written exercise 2(b) explains why: the squares of an ARCH($m$) satisfy an AR($m$) recursion.) The recipe is:
+
+1. remove the conditional mean $\mu_t$ from $r_t=\mu_t+a_t$, using an ARMA model if one is needed;
+2. check that the ACF and PACF of $\{a_t\}$ are both approximately zero (within the $\pm2/\sqrt{n}$ bands), so that $\{a_t\}$ is a white noise;
+3. check that the ACF and PACF of $\{a^2_t\}$ are *not* --- the ARCH effect, and the evidence that $\{a_t\}$ is a dependent white noise;
+4. set $m$ to the highest lag at which the PACF of $\{a^2_t\}$ is significantly non-zero.
+
+For the S&P 500 squared returns in @fig-acf-sandp many lags lie outside the bands, partly because $n\approx10{,}000$ makes those bands very narrow. Reading the low lags, where the interesting behaviour is, lag $5$ is arguably the last clearly large one, so an ARCH(5) is a reasonable proposal. The parameters are estimated by *(conditional) maximum likelihood*: the volatility recursion turns the data into a likelihood, whose first $m$ terms are dropped because the recursion cannot start without them, and the rest is maximised numerically --- exactly as for the MA models of Week 4. The likelihood does need a distribution for the driving noise: the default is $\epsilon_t\sim\mathcal{N}(0,1)$, but real returns have heavier tails than a Gaussian-driven ARCH can produce, so a $t$ density is often used instead --- the `cond.dist` argument, which you will try in Lab exercise 2(f). In practice this is a one-liner with the `fGarch` package, which reports $\alpha_0$ under the name `omega`:
+
+```{r}
+#| message: false
+library(fGarch)
+mod = garchFit(r ~ garch(5,0), data=r, trace=FALSE)
+coef(mod)
+```
+
+An ARMA component can be included in the same formula, as in `garchFit(r ~ arma(1,1) + garch(5,0), data=r)`. That is *not* the same as fitting the ARMA first and an ARCH to its residuals afterwards: the two-stage route estimates the mean model under the false assumption of homoscedastic errors, and the estimates differ. Joint estimation is preferable, because the model is then consistently specified throughout. You will compare the two in Lab exercise 2.
+
+## Exercises
+
+### Written exercises
+
+1.  **Forecast functions and how fast the uncertainty grows.** Throughout, write $\hat{y}_{n,k}$ for the $k$-step-ahead forecast made at time $n$, and $V_k = \text{Var}(y_{n+k} - \hat{y}_{n,k})$.
+
+    a.  For the stationary AR(1) model $y_t = \phi y_{t-1} + \epsilon_t$ with $|\phi|<1$, show by repeated substitution that
+        $$
+        \hat{y}_{n,k} = \phi^k y_n .
+        $$
+        What is $\lim_{k\to\infty}\hat{y}_{n,k}$, and what would the answer be if the model had a non-zero mean $\mu_y$?
+
+    b.  For the same model show that
+        $$
+        V_k = \sigma^2_\epsilon\big(1 + \phi^2 + \cdots + \phi^{2(k-1)}\big) = \sigma^2_y\big(1 - \phi^{2k}\big),
+        \qquad \sigma^2_y = \frac{\sigma^2_\epsilon}{1-\phi^2}.
+        $$
+        What does $V_k$ tend to as $k\to\infty$, and why is that the *right* answer?
+
+    c.  Sketch $\hat{y}_{n,k} \pm 2\sqrt{V_k}$ against $k$ for $\phi = 0.5$ and for $\phi = 0.95$, taking $y_n > 0$ and $\sigma^2_\epsilon = 1$. Describe in words what happens to the forecast function and to the interval as $\phi \to 1$.
+
+    d.  For the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, obtain $V_1$ and $V_k$ for $k \ge 2$. Why does the forecast error variance stop growing after one step, and what is the forecast $\hat{y}_{n,k}$ for $k \ge 2$?
+
+    e.  For the non-stationary IMA(1,1) model $y_t = y_{t-1} + \epsilon_t - \theta\epsilon_{t-1}$, use the (formal) infinite moving-average weights $\psi_0 = 1$, $\psi_j = 1-\theta$ for $j \ge 1$ to show that
+        $$
+        \hat{y}_{n,k} = \hat{y}_{n,1} \quad \text{for all } k \ge 1,
+        \qquad
+        V_k = \sigma^2_\epsilon\big\{1 + (k-1)(1-\theta)^2\big\}.
+        $$
+        Contrast the growth of $V_k$ here with your answer in (b): what is the practical consequence of forecasting a series that needed differencing?
+
+2.  **ARCH: moments, the autoregression hiding in the squares, and volatility forecasts.** Let
+    $$
+    a_t = \sigma_t\epsilon_t, \qquad
+    \sigma^2_t = \alpha_0 + \alpha_1 a^2_{t-1} + \cdots + \alpha_m a^2_{t-m},
+    $$
+    with $\{\epsilon_t\}$ i.i.d., mean zero and unit variance, independent of the past.
+
+    a.  Take $m = 1$. Using the tower property $\mathbb{E}(X) = \mathbb{E}\{\mathbb{E}(X\mid F_{t-1})\}$, show that $\mathbb{E}(a_t) = 0$ and that, if the process is stationary,
+        $$
+        \text{Var}(a_t) = \frac{\alpha_0}{1-\alpha_1}.
+        $$
+        Hence state the condition on $\alpha_1$ required for stationarity, and say what the model does as $\alpha_1$ approaches that boundary.
+
+    b.  Still with $m=1$, write $a^2_t = \sigma^2_t + \eta_t$ where $\eta_t = \sigma^2_t(\epsilon^2_t - 1)$. Assuming $\text{Var}(\eta_t)$ is finite and constant in $t$, show that $\mathbb{E}(\eta_t) = 0$ and $\text{Cov}(\eta_t, \eta_{t-k}) = 0$ for all $k \ge 1$, so that $\{\eta_t\}$ is a white noise. Deduce that
+        $$
+        a^2_t = \alpha_0 + \alpha_1 a^2_{t-1} + \eta_t,
+        $$
+        that is, **the squares of an ARCH(1) follow an AR(1)**. Explain how this justifies the rule of thumb "choose $m$ from the PACF of $\{a^2_t\}$".
+
+    c.  Explain, in one or two sentences and using (b), why $\{a_t\}$ is a *white noise* but not an *independent* white noise, and which diagnostic plot reveals the difference.
+
+    d.  Now take $m = 2$ and suppose $\alpha_0,\alpha_1,\alpha_2$ are known. Given the information set $F_n = \{a_n, a_{n-1},\ldots\}$, write down explicitly
+        $$
+        \mathbb{E}(a_{n+1}\mid F_n), \quad \sigma^2_{n+1}, \quad
+        \mathbb{E}(a_{n+2}\mid F_n), \quad \mathbb{E}(a^2_{n+2}\mid F_n) = \mathbb{E}(\sigma^2_{n+2}\mid F_n).
+        $$
+        *Careful: $\sigma^2_{n+1}$ is known at time $n$, but $\sigma^2_{n+2}$ is not.*
+
+    e.  For the ARCH(1), show that the $k$-step-ahead volatility forecast $h_k = \mathbb{E}(\sigma^2_{n+k}\mid F_n)$ satisfies $h_k = \alpha_0 + \alpha_1 h_{k-1}$, and hence that $h_k \to \alpha_0/(1-\alpha_1)$ as $k \to \infty$. Compare this with what happens to $\hat{y}_{n,k}$ for a stationary AR(1) in Written exercise 1(a): what is the common message about long-horizon forecasts?
+
+### Lab
+
+1.  **Forecasting the sunspot series, with prediction intervals.** We return to `data/BJSUNSPOT.txt` ($100$ annual sunspot counts), which you identified as an autoregression in Chapter 3.
+
+    a.  Hold back the last $m = 10$ observations, so that you can later compare your forecasts with what actually happened. Using only the first $n = 90$ observations, fit an AR(2) and an AR(8) model with `arima()`. Check both sets of residuals with `tsdiag()`.
+
+    b.  Produce $h = 10$ step-ahead forecasts from each model with `predict(mod, n.ahead = 10)`. On one plot, show the first $n = 90$ observations, the held-out truth, and both forecast functions with their $95\%$ intervals $\hat{y}_{n,k} \pm 1.96\sqrt{V_k}$. Describe the two forecast functions: which reverts to the mean faster, and which has wider intervals?
+
+    c.  Check the theory of Written exercise 1(b) numerically for the AR(2): compute the $\psi$-weights with `ARMAtoMA(ar = coef(mod2)[1:2], lag.max = 9)`, form $V_k = \hat\sigma^2_\epsilon(1 + \psi_1^2 + \cdots + \psi_{k-1}^2)$, and compare with `f2$se^2`.
+
+    ```{r}
+    #| eval: false
+    y <- scan("data/BJSUNSPOT.txt", skip = 2, nlines = 5)
+    m <- 10; n <- length(y) - m
+    past <- y[1:n]; held <- y[(n + 1):(n + m)]
+
+    mod2 <- arima(past, order = c(2, 0, 0))
+    mod8 <- arima(past, order = c(8, 0, 0))
+    f2 <- predict(mod2, n.ahead = m)
+    f8 <- predict(mod8, n.ahead = m)
+
+    M <- (n + 1):(n + m)
+    plot(1:n, past, xlim = c(1, n + m), ylim = range(y) + c(-40, 40),
+         type = "l", xlab = "t", ylab = "sunspots")
+    lines(M, held, col = "red")
+    lines(M, f2$pred, col = "blue"); lines(M, f2$pred + 1.96 * f2$se, col = "blue", lty = 2)
+    lines(M, f2$pred - 1.96 * f2$se, col = "blue", lty = 2)
+    lines(M, f8$pred, col = "darkgreen")
+    lines(M, f8$pred + 1.96 * f8$se, col = "darkgreen", lty = 3)
+    lines(M, f8$pred - 1.96 * f8$se, col = "darkgreen", lty = 3)
+
+    # (c) psi-weights and V_k for the AR(2)
+    psi <- ARMAtoMA(ar = coef(mod2)[1:2], lag.max = m - 1)
+    Vk <- mod2$sigma2 * cumsum(c(1, psi^2))
+    cbind(Vk, f2$se^2)
+    ```
+
+2.  **Volatility in a financial series.** We use `data/Microsoft.txt`: $407$ monthly closing prices, March 1986 to January 2020, which give $406$ log returns.
+
+    a.  Load the prices $y_t$ and form the log returns $r_t = \log y_t - \log y_{t-1}$ with `diff(log(y))`. Plot both series. Identify by eye the episodes of high volatility, and check the mean of $r_t$ --- is it close to zero, as the chapter claims for financial returns?
+
+    b.  Plot `acf(r)`, `pacf(r)`, `acf(r^2)` and `pacf(r^2)` on one page. Back up your reading with `Box.test(r, lag = 10, type = "Ljung-Box")` and `Box.test(r^2, lag = 10, type = "Ljung-Box")`. Is there an ARCH effect? Say precisely which of the four plots and which of the two tests carries the evidence.
+
+    c.  Following the four-step model-building recipe in the chapter, decide (i) whether a conditional-mean ARMA component is needed for $r_t$, and (ii) what order $m$ to use for the ARCH component. Write down the full model you propose, in equations, using $r_t = \mu_t + a_t$, $a_t = \sigma_t\epsilon_t$ and the volatility equation.
+
+    d.  Estimate the model jointly with `fGarch::garchFit(r ~ garch(m, 0), data = r, trace = FALSE)` (adding `arma(p, q)` to the formula if part (c) called for it). Report $\hat\alpha_0,\ldots,\hat\alpha_m$ --- note that `garchFit` calls $\alpha_0$ `omega` --- and check that $\sum_i \hat\alpha_i < 1$, i.e. that your fitted model is stationary. Compare $\hat\alpha_0/(1-\sum_i\hat\alpha_i)$ with the sample variance of $r_t$.
+
+    e.  Now fit the same model in **two stages** instead: fit the ARMA part with `arima()`, then fit `garch(m,0)` to its residuals. Compare the coefficients with (d) and explain, using the chapter's remark, why joint estimation is preferable.
+
+    f.  Extract the standardised residuals, `residuals(mod, standardize = TRUE)`, and repeat the diagnostics of (b) on $\hat\epsilon_t$ and $\hat\epsilon^2_t$. Has the ARCH effect been removed? Finally, refit with `cond.dist = "std"` (a $t$-distributed driving noise) and compare the two fits by AIC. Which do you prefer, and what feature of financial returns is the $t$ accommodating?
+
+    g.  *(If you have time.)* Repeat (a)--(b) on the daily series `data/GBPUSD.txt` ($928$ daily exchange rates, so $927$ returns). Is the ARCH effect easier or harder to see than in the monthly Microsoft data, and does the size of the autocorrelations agree with the size of the Ljung--Box statistics? Hence discuss why sampling frequency matters for detecting an ARCH effect.
+
+    ```{r}
+    #| eval: false
+    library(fGarch)
+    y <- scan("data/Microsoft.txt", skip = 1)
+    r <- diff(log(y))
+    par(mfrow = c(2, 2))
+    acf(r, main = "r"); pacf(r, main = "r")
+    acf(r^2, main = "r^2"); pacf(r^2, main = "r^2")
+
+    Box.test(r,   lag = 10, type = "Ljung-Box")
+    Box.test(r^2, lag = 10, type = "Ljung-Box")
+
+    mod <- garchFit(r ~ garch(3, 0), data = r, trace = FALSE)
+    coef(mod)
+    eps <- residuals(mod, standardize = TRUE)
+    ```

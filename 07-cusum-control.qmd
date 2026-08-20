@@ -15,7 +15,7 @@ library(ggpubr)
 - Specialise the likelihood ratio test to the Gaussian change-in-mean and change-in-variance models.
 - Be aware of the change-in-slope model and its use on real data.
 
-In this chapter, we explore the properties of the CUSUM test for detecting a change in mean, and this will allow us how to determine appropriate thresholds, and explore its properties when a changepoint is present.
+In this chapter, we explore the properties of the CUSUM test for detecting a change in mean, and this will allow us to determine appropriate thresholds, and to explore its properties when a changepoint is present.
 
 We will employ some concepts from asymptotic theory: in time series analysis, an asymptotic distribution refers to the distribution that our test statistic approaches as the length of the time series $n$ becomes very large.
 
@@ -27,7 +27,7 @@ $$
 \sum_{i=1}^k z^2_i \sim \chi^2_k,
 $$
 
-where $\chi^2_k$ is a chi-squared distribution with $k$ degrees of freedom. The chi-squared distribution is a continuous probability distribution that models the sum of squares of k independent standard normal random variables: we have met the chi-squared distribution already in hypothesis testing and constructing confidence intervals. The shape of the distribution depends on its degrees of freedom. For $k=1$, it's highly skewed, but as $k$ increases, it becomes more symmetric and approaches a normal distribution.
+where $\chi^2_k$ is a chi-squared distribution with $k$ degrees of freedom. The chi-squared distribution is a continuous probability distribution that models the sum of squares of $k$ independent standard normal random variables: we have met the chi-squared distribution already in hypothesis testing and constructing confidence intervals. The shape of the distribution depends on its degrees of freedom. For $k=1$, it's highly skewed, but as $k$ increases, it becomes more symmetric and approaches a normal distribution.
 
 Last week, we found out that, under the null hypothesis of no change:
 
@@ -80,7 +80,7 @@ combined_plot <- ggarrange( p1, p2, align = "hv", nrow = 2)
 print(combined_plot)
 ```
 
-However, as the change is unknown, our actual test statistic for detecting a change is $\max_\tau C_\tau^2/σ^2$.
+However, as the change is unknown, our actual test statistic for detecting a change is $\max_\tau C_\tau^2/\sigma^2$.
 
 For this reason, calculating the distribution of this maximum ends up being a bit more challenging...
 
@@ -93,12 +93,12 @@ For this reason, calculating the distribution of this maximum ends up being a bi
 Fortunately, for controlling our CUSUM test, we can use the fact that $(C_1, ..., C_{n-1})/ \sigma$ are the absolute values of a Gaussian process with mean 0 and known covariance, and there are well known statistical results that can help us in our problem. @yao1986asymptotic, in fact, show that the maximum of a set of Gaussian random variables is known to converge to a Gumbel distribution, described by the following equation:
 
 $$
-\lim_{n→\infty} \text{Pr}\{a_n^{-1}(\max_\tau C_\tau/\sigma - b_n) ≤ u_\alpha\} = \exp\{-2(\pi)^{-1/2}\exp(-u_\alpha)\},
+\lim_{n \to \infty} \text{Pr}\{a_n^{-1}(\max_\tau C_\tau/\sigma - b_n) \leq u_\alpha\} = \exp\{-2(\pi)^{-1/2}\exp(-u_\alpha)\},
 $$ {#eq-cusum_control}
 
 where $a_n = (2 \log \log n)^{-1/2}$ and $b_n = a_n^{-1} + 0.5a_n \log \log \log n$ are a scaling and a centering constant.
 
-The right side of this equation is the CDF of a Gumbell distribution. As we learned from likelihood inference, to find the threshold $c_{\alpha}$ for a given false probability rate, we first set the right-hand side equal to $1 - \alpha$, and solve for $u_\alpha$. This gives:
+The right side of this equation is the CDF of a Gumbel distribution. As we learned from likelihood inference, to find the threshold $c_{\alpha}$ for a given false probability rate, we first set the right-hand side equal to $1 - \alpha$, and solve for $u_\alpha$. This gives:
 
 $$
 u_\alpha = -\log\left( -\frac{\log(1-\alpha)}{2(\pi)^{-1/2}} \right).
@@ -107,12 +107,12 @@ $$
 Then, we can find the critical value by looking into the left side of the equation:
 
 $$
-\tilde{c} = (a_n u_\alpha + b_n),
+\tilde{c} = a_n u_\alpha + b_n.
 $$
 
 To find the threshold, as $\max_\tau \frac{C_{\tau}^2 }{\sigma^2} > c$, we just have to square our value above, e.g. $c_\alpha = \tilde{c}^2$.
 
-This asymptotic result suggests that the threshold $c_\alpha$ for $C_\tau^2/\sigma^2$ should increase with $n$ at a rate of approximately $2 \log \log n$. Given that this is a fairly slow rate of convergence, this suggests that the threshold suggested by this asymptotic distribution can be conservative in practice, potentially leading to detect less changepoints than what actually exist.
+This asymptotic result suggests that the threshold $c_\alpha$ for $C_\tau^2/\sigma^2$ should increase with $n$ at a rate of approximately $2 \log \log n$. Given that this is a fairly slow rate of convergence, this suggests that the threshold suggested by this asymptotic distribution can be conservative in practice, potentially leading us to detect fewer changepoints than actually exist.
 
 In practice, it's often simplest and most effective to use Monte Carlo methods to approximate the null distribution of the test statistic. This can be done via the following process:
 
@@ -126,7 +126,7 @@ This leads to have less conservative thresholds. However, one clear drawback, th
 
 **Theoretical vs Empirical Thresholds** The figure below shows, for various levels of $\alpha = 0.01, 0.05, 0.1$, thresholds $c_\alpha$ computed from the theoretical distribution of @eq-cusum_control against the Monte Carlo thresholds obtained from empirical simulations under the null.
 
-![](source_imgs/empirical_thres_comparison.png)
+![Asymptotic against Monte Carlo thresholds for the CUSUM statistic, for $\alpha = 0.01, 0.05, 0.1$ and increasing $n$.](source_imgs/empirical_thres_comparison.png)
 
 We will see how to compute in practice the theoretical and empirical thresholds in the Lab!
 
@@ -139,14 +139,14 @@ In general, the Likelihood Ratio Test is a method for comparing two nested model
 Suppose we have a set of observations $y_1, y_2, \dots, y_n$. Under the null hypothesis $H_0$, we assume that all the data is generated by the same model without a changepoint. Under the alternative hypothesis $H_1$, there is a single changepoint at $\tau$, such that the model for the data changes after $\tau$. The LRT statistic is given by:
 
 $$
-LR_\tau = - 2 \log \left\{ \frac{\max_{\theta} \prod_{t=1}^n f(y_{t}, \theta)}{\max_{\theta_1, \theta_2} [(\prod_{t=1}^\tau f(y_{t}, \theta_1))(\prod_{t=\tau+1}^n f(y_{t}, \theta_2)]} \right\},
+LR_\tau = - 2 \log \left\{ \frac{\max_{\theta} \prod_{t=1}^n f(y_{t}, \theta)}{\max_{\theta_1, \theta_2} [(\prod_{t=1}^\tau f(y_{t}, \theta_1))(\prod_{t=\tau+1}^n f(y_{t}, \theta_2))]} \right\},
 $$ {#eq-lr-test}
 
-with $f(y_{t}, \theta)$ being the likelihood for data point $y_{t}$ and segment parameter $\theta$. The LRT compares the likelihood of the data under two models to determine which one is more likely: the enumerator, is the likelihood under the null hypothesis of no changepoint, while the denominator represents the likelihood of the data under the alternative hypothesis, where we optimise for two different parameters before ($\theta_1$) and after the changepoint at $\tau$ ($\theta_2$).
+with $f(y_{t}, \theta)$ being the likelihood for data point $y_{t}$ and segment parameter $\theta$. The LRT compares the likelihood of the data under two models to determine which one is more likely: the numerator is the likelihood under the null hypothesis of no changepoint, while the denominator represents the likelihood of the data under the alternative hypothesis, where we optimise for two different parameters before ($\theta_1$) and after the changepoint at $\tau$ ($\theta_2$).
 
 ### Example: Gaussian change-in-mean
 
-As a first example, we show how the CUSUM statistics is nothing but a specific case of the GLR. To see this, we start from our piecewise costant signal, plus noise, $y_t = \mu_t + \epsilon_t, \quad t = 1, \dots, n$. Under this model our data, a linear combination of a Gaussian, is distributed as:
+As a first example, we show how the CUSUM statistics is nothing but a specific case of the GLR. To see this, we start from our piecewise constant signal, plus noise, $y_t = \mu_t + \epsilon_t, \quad t = 1, \dots, n$. Under this model our data, a linear combination of a Gaussian, is distributed as:
 
 $$
 y_{t} \sim N(\mu_t, \sigma^2), \quad t = 1, \dots, n
@@ -168,10 +168,10 @@ Therefore, to obtain the likelihood ratio test statistic, we plug our Gaussian p
 This simplifies to:
 
 $$
-= \frac{1}{\sigma^2} \left[ \min_{\mu} \sum_{t=1}^n (y_t - \mu_1)^2 - \min_{\mu_1, \mu_2} \left( \sum_{t=1}^\tau (y_t - \mu_1)^2 + \sum_{t=\tau+1}^n (y_t - \mu_2)^2 \right) \right].
+= \frac{1}{\sigma^2} \left[ \min_{\mu} \sum_{t=1}^n (y_t - \mu)^2 - \min_{\mu_1, \mu_2} \left( \sum_{t=1}^\tau (y_t - \mu_1)^2 + \sum_{t=\tau+1}^n (y_t - \mu_2)^2 \right) \right].
 $$
 
-To solve the minimization over $\mu_1$ and $\mu_2$, we plug-in values $\hat\mu = \bar{y}_{1:n}$ on the first term, and $\hat\mu_1 = \bar{y}_{1:\tau}$, $\hat\mu_2 = \bar{y}_{(\tau+1):n}$ for the second term:
+To solve the minimization over $\mu$, $\mu_1$ and $\mu_2$, we plug-in values $\hat\mu = \bar{y}_{1:n}$ on the first term, and $\hat\mu_1 = \bar{y}_{1:\tau}$, $\hat\mu_2 = \bar{y}_{(\tau+1):n}$ for the second term:
 
 $$
 LR_\tau = \frac{1}{\sigma^2} \left[ \sum_{t=1}^n (y_t - \bar{y}_{1:n})^2 - \sum_{t=1}^\tau (y_t - \bar{y}_{1:\tau})^2 - \sum_{t=\tau+1}^n (y_t - \bar{y}_{(\tau+1):n})^2 \right].
@@ -224,7 +224,7 @@ $$
 Plugging in this into our LR:
 
 \begin{align}
-\sigma^2 LR_\tau &= - \frac{\tau^2}{n} \bar{y}_{1:\tau}^2 - \frac{2 \tau (n - \tau)}{n} \bar{y}_{1:\tau}\bar{y}_{\tau+1:n}  - \frac{(n - \tau)^2}{n} \bar{y}_{\tau+1:n}^2 - \tau \bar{y}_{1:\tau}^2 - (n - \tau) \bar{y}_{\tau+1:n}^2=\\
+\sigma^2 LR_\tau &= - \frac{\tau^2}{n} \bar{y}_{1:\tau}^2 - \frac{2 \tau (n - \tau)}{n} \bar{y}_{1:\tau}\bar{y}_{\tau+1:n}  - \frac{(n - \tau)^2}{n} \bar{y}_{\tau+1:n}^2 + \tau \bar{y}_{1:\tau}^2 + (n - \tau) \bar{y}_{\tau+1:n}^2=\\
 &=  \frac{\tau (n - \tau)}{n} \bar{y}_{1:\tau}^2 -  \frac{2 \tau (n - \tau)}{n} \bar{y}_{1:\tau}\bar{y}_{\tau+1:n} + \frac{\tau (n - \tau)}{n}  \bar{y}_{\tau+1:n}^2 = \\
 &= \frac{\tau (n - \tau)}{n} (\bar{y}_{1:\tau}^2  - 2 \bar{y}_{1:\tau}\bar{y}_{\tau+1:n} + \bar{y}_{\tau+1:n}^2)=\\
 &= \frac{\tau (n - \tau)}{n} (\bar{y}_{1:\tau} - \bar{y}_{\tau+1:n})^2=\\
@@ -248,35 +248,35 @@ $$
 Plugging in the main LR test formula, we find:
 
 $$
-LR_\tau = - 2 \log \left\{ \frac{\max_{\theta} \prod_{t=1}^n \frac{1}{\sqrt{2\pi\theta }} \exp\{-\frac{y_t^2}{2 \theta}\}}{\max_{\theta_1, \theta_2} [(\prod_{t=1}^\tau \frac{1}{\sqrt{2\pi\theta_1}} \exp\{-\frac{y_t^2}{2 \theta_1}\})(\prod_{t=\tau+1}^n  \frac{1}{\sqrt{2\pi\theta_2}} \exp\{-\frac{y_t^2}{2 \theta_2}\}]} \right\}
+LR_\tau = - 2 \log \left\{ \frac{\max_{\theta} \prod_{t=1}^n \frac{1}{\sqrt{2\pi\theta }} \exp\{-\frac{y_t^2}{2 \theta}\}}{\max_{\theta_1, \theta_2} [(\prod_{t=1}^\tau \frac{1}{\sqrt{2\pi\theta_1}} \exp\{-\frac{y_t^2}{2 \theta_1}\})(\prod_{t=\tau+1}^n  \frac{1}{\sqrt{2\pi\theta_2}} \exp\{-\frac{y_t^2}{2 \theta_2}\})]} \right\}
 $$
 
 And taking the log, and simplifying over the constant gives us:
 
 \begin{align}
-LR_\tau &= -\max_\theta \sum_{t = 1}^n \left(- \log(\theta) - \frac{y^2}{\theta} \right) + \max_{\theta_1, \theta_2}  \left[ \ \sum_{t = 1}^\tau \left( - \log(\theta_1) - \frac{y^2}{\theta_1} \right) + \sum_{t = \tau+1}^n \left(  - \log(\theta_2) - \frac{y^2}{\theta_2} \right) \right] = \\
-& = \min_\theta \sum_{t = 1}^n \left( \log(\theta) + \frac{y^2}{\theta} \right) - \min_{\theta_1, \theta_2}  \left[ \ \sum_{t = 1}^\tau \left(  \log(\theta_1) + \frac{y^2}{\theta_1} \right) + \sum_{t = \tau+1}^n \left(   \log(\theta_2) + \frac{y^2}{\theta_2} \right) \right]
+LR_\tau &= -\max_\theta \sum_{t = 1}^n \left(- \log(\theta) - \frac{y_t^2}{\theta} \right) + \max_{\theta_1, \theta_2}  \left[ \ \sum_{t = 1}^\tau \left( - \log(\theta_1) - \frac{y_t^2}{\theta_1} \right) + \sum_{t = \tau+1}^n \left(  - \log(\theta_2) - \frac{y_t^2}{\theta_2} \right) \right] = \\
+& = \min_\theta \sum_{t = 1}^n \left( \log(\theta) + \frac{y_t^2}{\theta} \right) - \min_{\theta_1, \theta_2}  \left[ \ \sum_{t = 1}^\tau \left(  \log(\theta_1) + \frac{y_t^2}{\theta_1} \right) + \sum_{t = \tau+1}^n \left(   \log(\theta_2) + \frac{y_t^2}{\theta_2} \right) \right]
 \end{align}
 
 Now to solve the minimisation, we focus on the first term:
 
 $$
-f(y_{1:n}, \theta) = \sum_{t = 1}^n \left(  \log(\theta) + \frac{y^2}{\theta} \right) = \left(  n \log(\theta) + \frac{\sum_{t = 1}^n y^2}{\theta} \right).
+f(y_{1:n}, \theta) = \sum_{t = 1}^n \left(  \log(\theta) + \frac{y_t^2}{\theta} \right) = \left(  n \log(\theta) + \frac{\sum_{t = 1}^n y_t^2}{\theta} \right).
 $$
 
 Taking the derivative with respect to $\theta$, gives:
 
 $$
-\frac{d}{d\theta} f(y_{1:n}, \theta) = \frac{n}{\theta} - \frac{\sum_{t = 1}^n y^2}{\theta^2}.
+\frac{d}{d\theta} f(y_{1:n}, \theta) = \frac{n}{\theta} - \frac{\sum_{t = 1}^n y_t^2}{\theta^2}.
 $$
 
 Setting equal to zero and solving for $\theta$:
 
 $$
-n \theta - \sum_{t = 1}^n y^2 = 0
+n \theta - \sum_{t = 1}^n y_t^2 = 0
 $$
 
-Which gives us: $\hat\theta = \frac{\sum_{t = 1}^n y^2}{n} = \bar S_{1:n}$ the sample variance.
+Which gives us: $\hat\theta = \frac{\sum_{t = 1}^n y_t^2}{n} = \bar S_{1:n}$, the sample variance.
 
 Solving the optimization for $\theta_1$ and $\theta_2$ similarly, gives us the values $\hat \theta_1 = \bar S_{1:\tau}, \ \hat \theta_2 = \bar S_{(\tau+1):n}$.
 
@@ -382,7 +382,7 @@ $$
 LR_\tau = \left( v_\tau^\top y_{1:n} \right)^2,
 $$
 
-where $v_\tau$ is a contrast vector that is piecewise linear with a change in slope at $\tau$. This vector is constructed such that, under the null hypothesis, the vector $v_\tau^\top y_{1:n}$ has variance 1, and $v_\tau^\top y_{1:n}$ is invariant to adding a linear function to the data. These properties uniquely define the contrast vector $v_\tau$, up to an arbitrary sign. Computations on how to obtain this likelihood ration test, and how to construct this vector are beyond the scope of this module, but should you be curious those are detailed in @baranowski2019narrowest.
+where $v_\tau$ is a contrast vector that is piecewise linear with a change in slope at $\tau$. This vector is constructed such that, under the null hypothesis, the vector $v_\tau^\top y_{1:n}$ has variance 1, and $v_\tau^\top y_{1:n}$ is invariant to adding a linear function to the data. These properties uniquely define the contrast vector $v_\tau$, up to an arbitrary sign. Computations on how to obtain this likelihood ratio test, and how to construct this vector are beyond the scope of this module, but should you be curious those are detailed in @baranowski2019narrowest.
 
 ### Revisiting our Simpsons data (again!)
 
@@ -411,29 +411,45 @@ data <- cbind(y, 1, 1:length(y))
 
 out <- cpt.reg(data, method="AMOC") # AMOC is short for "At Most One Change"
 
-print(paste0("Our changepoint estimate (chagepoints): ",  cpts(out)))
+print(paste0("Our changepoint estimate: ",  cpts(out)))
 plot(out)
 
 ```
 
-We can see that we now find a significant changepoint prior to episode `r simpsons_episodes[cpts(out) + 1, "title"]`, which is anthology episode well over into season 8, which, according to our method, is the beginning of the decline! However, some among you, might have noticed that there are more than one changes in this dataset... We will see, in fact, how we can improve on our estimation in the following weeks!
+We can see that we now find a significant changepoint prior to episode `r simpsons_episodes[cpts(out) + 1, "title"]`, which is an anthology episode well over into season 8, which, according to our method, is the beginning of the decline! However, some among you, might have noticed that there are more than one changes in this dataset... We will see, in fact, how we can improve on our estimation in the following weeks!
 
 ## Exercises
 
 ### Written exercises
 
-1.  Consider an independent Bernoulli time series, $y_t \sim \text{Bernoulli}(p)$, for $t = 1, \dots, n$, where $y_t \in {0, 1}$. In this question, you will compute the Likelihood Ratio (LR) test statistic for detecting a change in the success probability $p$ at some unknown point $\tau \in {1, \dots, n-1}$.
+1.  Consider an independent Bernoulli time series, $y_t \sim \text{Bernoulli}(p)$, for $t = 1, \dots, n$, where $y_t \in \{0, 1\}$. In this question, you will compute the Likelihood Ratio (LR) test statistic for detecting a change in the success probability $p$ at some unknown point $\tau \in \{1, \dots, n-1\}$.
 
     a.  Write down the probability mass function (pmf) of the Bernoulli distribution under the null hypothesis (no change), and derive the corresponding Maximum Likelihood Estimator (MLE) for $p$. Then, extend this formulation to the alternative hypothesis, where the success probability changes at $\tau$.
 
-    b.  Using the MLEs from part (a), construct the log-likelihood ratio according to the general expression for the Likelihood Ratio test statistic, as defined in Equation @eq-lr-test.
+    b.  Using the MLEs from part (a), construct the log-likelihood ratio according to the general expression for the Likelihood Ratio test statistic, as defined in @eq-lr-test.
+
+2.  In @sec-cusum-control we obtained the threshold $c_\alpha$ for the test $\max_\tau C_\tau^2/\sigma^2 > c_\alpha$ from the limiting Gumbel distribution of @eq-cusum_control. In this question we get a feel for how that threshold behaves. A calculator is enough throughout.
+
+    a.  Compute $a_n$, $b_n$ and $u_\alpha$ for $\alpha = 0.05$, and hence the threshold $c_\alpha$, for $n = 100$ and for $n = 10\,000$.
+
+    b.  The sample size has grown a hundredfold. By what factor has the threshold grown? Explain the answer by looking at where $n$ enters $a_n$ and $b_n$.
+
+    c.  For a *fixed, known* $\tau$ we showed that $C_\tau^2/\sigma^2 \sim \chi^2_1$ under the null, so a 5% test would use the threshold $3.84$. Explain why $3.84$ is the wrong threshold for $\max_\tau C_\tau^2/\sigma^2$, and say whether using it would produce too many, or too few, detections.
+
+    d.  The figure in @sec-cusum-control compares $c_\alpha$ with the Monte Carlo thresholds obtained by simulating under the null. Which of the two is the larger? What does that imply about the actual false-alarm rate of the test run at threshold $c_\alpha$, and about its power to detect a genuine change?
 
 ### Lab
 
-1.  Write a function, that taking as input $n$ and a desired $\alpha$ level for false positive rate, returns the threshold for the cusum statistics, according to Section @sec-cusum-control.
+1.  **Two ways of setting the threshold.**
 
-2.  Construct a function that, taking as input $n$, a desired $\alpha$ , and a `replicates` parameter, runs a Monte Carlo simulation to tune an empirical penalty for the CUSUM change-in-mean on a simple Gaussian signal. Tip: You can reuse the function for computing the CUSUM statistics that you built the last week
+    a.  Write a function that, taking as input $n$ and a desired false-positive rate $\alpha$, returns the threshold for the CUSUM statistic according to @sec-cusum-control. Check it against the numbers you obtained by hand in written exercise 2.
 
-3.  Compare for a range of increasingly values of n, e.g. $n = 100, 500, 1000, 10.000$, and for few desired levels of alpha, the Monte Carlo threshold with the theoretically justified threshold. Plot the results, to recreate the plot above.
+    b.  Write a second function that, taking as input $n$, a desired $\alpha$, and a `replicates` argument, runs a Monte Carlo simulation to tune an *empirical* threshold for the CUSUM change-in-mean statistic on a Gaussian signal with no change. **Tip:** you can reuse the function for computing the CUSUM statistic that you built last week.
 
-4.  Using the Test the Simpsons dataset, and the monte carlo threshold, find a critical level for your CUSUM statistics, and declare a change with the change-in-mean model.
+2.  **Comparing thresholds, and testing the Simpsons data.**
+
+    a.  For a range of increasing values of $n$, e.g. $n = 100, 500, 1000, 10\,000$, and for a few levels $\alpha = 0.01, 0.05, 0.1$, compare the Monte Carlo threshold with the theoretically justified one. Plot the results, to recreate the figure of @sec-cusum-control.
+
+    b.  Which threshold is larger, and does the gap grow or shrink with $n$? How many replicates do you need before the Monte Carlo threshold stops moving?
+
+    c.  Using the Simpsons dataset, compute the Monte Carlo threshold at $\alpha = 0.05$ for the relevant value of $n$, and use it to decide whether a change in mean should be declared.

@@ -28,6 +28,9 @@ In this module, we will be dealing with **time series**. A time series is a sequ
 
 ### What is a time series?
 
+::: {.cut}
+**Removal candidate** (*a second demonstration of the very same 100 i.i.d. draws --- the combined time-series-and-histogram figure immediately below shows both views at once, so this histogram and its framing are redundant; ~5 minutes*).
+
 In previous modules, such as Likelihood Inference, we typically dealt with data that was not ordered in a particular way. For example, we might have worked with a sample of independent Gaussian observations, where each observation is drawn randomly from the same distribution. This sample might look like the following:
 
 $$
@@ -49,6 +52,7 @@ ggplot(data, aes(x = y)) +
 ```
 
 In this case, the observations do not have any particular order, and our primary interest may be in estimating parameters such as the mean, variance, or mode of the distribution. This is typical for traditional inference, where the order of observations is not of concern.
+:::
 
 However, a **time series** involves a specific order to the data---usually indexed by time, although it could also be by space or another sequential dimension. For example, we could assume that the Gaussian sample above is a sequential process, ordered by the time we drew an observation. Each observation corresponds to a specific time point $t$.
 
@@ -110,9 +114,13 @@ Some high level objectives of time series analysis are:
 - to create a model for forecasting or prediction
 - to simulate from a model, e.g. to help with decision making
 
+::: {.cut}
+**Removal candidate** (*restates the three objectives just listed, and the "a statistical approach is needed" paragraph makes no point that the modelling sections do not make concretely; ~3 minutes*).
+
 The first of these suggests that we try to extract some kind of insight from the data, we are interested in the structure of the model itself as it may tell us something about the observed process. For instance, at what periodicity should we expect ice-ages, or to see natural phenomena such as the Aurora Borealis? The latter questions are perhaps more well defined, we wish to simply predict the time-series at future time-points, e.g. what will the rainfall measured in my garden be tomorrow, or $k$ days from now? Can we generate realistic simulations of the water level in a river over a period of time?
 
 A statistical approach is needed in order to perform inference and reveal model structure. The statistical approach naturally allows for uncertainty in our predictions and estimates of parameters. Note: we may not always have a parametric statistical model which we assume generates the process, but by and large we will always be interested in statistical properties of our estimators, or forecasts.
+:::
 
 ::: {.callout-warning}
 In practice we use $y_t$ to represent both the data and the random variables, with the context being sufficient to distinguish the meaning, e.g. $n^{-1} \sum_{t=1}^n y_t$ is usually a value - a number, but in $\mathbb{E}(y_t)$ we mean $y_t$ to be taken as a random variable.
@@ -204,6 +212,9 @@ Similarly, a time series is *non-stationary* in the mean and variance if those c
 
 **Piecewise stationary in the mean and variance.** A *piecewise stationary* time series is a special case of a non-stationary time series. We will say that a time series is *piecewise stationary* in mean and variance if it is stationary within certain segments but has changes in the mean or variance at certain points, known as *changepoints*. After each changepoint, the series may have a different mean, variance, or both.
 
+::: {.cut}
+**Removal candidate** (*re-derives $\mathbb{E}(y_t)$ for the same three series A, B and C that were worked in full above; once the definitions are stated the three verdicts are immediate; ~5 minutes*).
+
 *Back to our example.*
 
 -   In A., we can see, very simply how, in this case $$
@@ -216,10 +227,12 @@ Similarly, a time series is *non-stationary* in the mean and variance if those c
     We can therefore say that the series is non-stationary in the mean.
 
 -   In C, $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] = 0$ for $t \leq 50$, and $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] + 5 = 5$ for $t > 50$. The series is therefore piecewise stationary in the mean.
+:::
 
 These three behaviours sketch the journey of this module. In the first part, we will deal with series like B: we will model smooth, deterministic structure — trends and seasonality — and then turn to describing the stochastic dependence that remains once this structure is removed, culminating in forecasting future values of a series. In the second part, we will deal with series like C: there, the underlying signal is still simple — piecewise constant — but it changes abruptly, and smooth trend models are of little use. Detecting where those abrupt changes occur is the *changepoint detection* problem. In both cases, our starting point is the same: a decomposition of the observed series into signal plus noise.
 
-### Beyond this module
+::: {.callout-note collapse="true"}
+## Optional: beyond this module
 
 In the interests of time, there is much great work that we will have to miss out on. To really get across the core ideas in time-series analysis, in this module we will be focusing on analysing only a single stream of real-valued data. However, in reality we are often faced with more complex data-sets.
 
@@ -229,10 +242,15 @@ In the interests of time, there is much great work that we will have to miss out
 - _Non-parametric time-series models_: we will only deal with models which are specifically parameterised, and have simple distributional assumptions; this needn't be the case.
 - _Point Processes_, _Continuous-time processes_: what if we measure events in continuous time, or at irregular points in time.
 - _Count/Discrete valued time-series_: often we will have counts or binary outcomes measured over time, many of the models we study here can also be adapted to this setting (this is broadly similar to how GLMs generalise linear modelling).
+:::
 
 ## Trend Modelling
 
+::: {.cut}
+**Removal candidate** (*third consecutive signposting paragraph: the journey of the module was set out at the end of the previous section and the paragraph below states the scope of this one again; ~1 minute*).
+
 In this chapter we will consider simple structures such as trends, basically how the expectation of our series might change over time. We will look at how we might classically estimate such trends (not accounting for dependence), with a particular focus to harmonic regression. This will set the scene for looking at second-order structure in the next chapter and beyond.
+:::
 
 The visually evident features or structure in a time series are commonly referred to as _trends, seasonality and cycles_. We start by presenting _deterministic_ models for these features, and fit them using Gaussian linear regression (c.f. OLS). We shall later consider models which allow for us to incorporate dependence between our observations.
 
@@ -241,7 +259,7 @@ The visually evident features or structure in a time series are commonly referre
 #| fig-cap: "Example of a time-series featuring a sinusoidal trend"
 #| code-fold: true
 n = 100 # Number of data points
-sigma = 1 # variance
+sigma = 1 # standard deviation of the noise
 e = rnorm(n, 0, sigma) # White noise process
 # Sinusoidal trend with white noise:
 b = 5; c = 10; y = vector(,n); p=n
@@ -253,7 +271,7 @@ plot(1:n, y + e ,xlab='t',ylab='y',type='l')
 
 On seeing behaviour like @fig-sin-example, one may be tempted to fit deterministic functions of time $t$ via ordinary least squares regression (OLS). If the data appears to have a periodic trend structure that looks sinusoidal, it would seem sensible to estimate this pattern based on fitting a sinusoidal curve. Provided that the residuals of the fit are small the data may reasonably be predicted by extrapolating the fitted deterministic components.
 
-_Recall, OLS estimation is typically introduced when the error obey certain independence properties. For the OLS estimator to be efficient we need to assume the errors are uncorrelated across data-points. In a time-series setting we refer to such errors as a "white-noise"._
+_Recall, OLS estimation is typically introduced when the errors obey certain independence properties. For the OLS estimator to be efficient we need to assume the errors are uncorrelated across data-points. In a time-series setting we refer to such errors as a "white-noise"._
 
 **Definition (White Noise).** A series $\{\epsilon_t\}$ is said to be _white noise_ if
 
@@ -268,18 +286,73 @@ $$
 as a Gaussian white noise.
 
 
-__Ex 1.1:__ How about we have error structure $z_t = \epsilon_t - (1/2)\epsilon_{t-1}$. _Does the error process $\{z_t\}$ constitute a white noise process?_
+**Example (a process that is *not* white noise).** Suppose our errors are not $\epsilon_t$
+itself but the combination
+$$
+z_t = \epsilon_t - \tfrac{1}{2}\epsilon_{t-1},
+$$
+where $\{\epsilon_t\}$ is a white noise with variance $\sigma_\epsilon^2$. Is $\{z_t\}$ a white
+noise too? We simply check the three conditions of the definition in turn.
 
-_Ans: Left as an exercise, see Exercise (1.1)._
+*Condition 1, the mean.* Expectation is linear, so
+$$
+\mathbb{E}(z_t)=\mathbb{E}(\epsilon_t)-\tfrac{1}{2}\mathbb{E}(\epsilon_{t-1}) = 0 - 0 = 0. \quad\checkmark
+$$
+
+*Condition 2, constant variance.* Because $\epsilon_t$ and $\epsilon_{t-1}$ are uncorrelated,
+the cross term vanishes and the variance of the combination is just the sum of the two
+individual variances:
+$$
+\text{Var}(z_t)=\text{Var}(\epsilon_t)+\tfrac{1}{4}\text{Var}(\epsilon_{t-1})
+= \sigma_\epsilon^2 + \tfrac{1}{4}\sigma_\epsilon^2 = \tfrac{5}{4}\sigma_\epsilon^2 .
+$$
+This does not depend on $t$, so it is constant. $\checkmark$
+
+*Condition 3, zero covariance at every non-zero lag.* Write out both terms and expand:
+\begin{align*}
+\text{Cov}(z_t,z_{t-1}) &= \text{Cov}\!\left(\epsilon_t-\tfrac{1}{2}\epsilon_{t-1},\;
+                                   \epsilon_{t-1}-\tfrac{1}{2}\epsilon_{t-2}\right)\\
+&= \underbrace{\text{Cov}(\epsilon_t,\epsilon_{t-1})}_{=\,0}
+ - \tfrac{1}{2}\underbrace{\text{Cov}(\epsilon_t,\epsilon_{t-2})}_{=\,0}
+ - \tfrac{1}{2}\underbrace{\text{Cov}(\epsilon_{t-1},\epsilon_{t-1})}_{=\,\sigma_\epsilon^2}
+ + \tfrac{1}{4}\underbrace{\text{Cov}(\epsilon_{t-1},\epsilon_{t-2})}_{=\,0}\\
+&= -\tfrac{1}{2}\sigma_\epsilon^2 .
+\end{align*}
+This is *not* zero, so $\{z_t\}$ is **not** a white noise. $\times$
+
+Notice what made the calculation work: the only term that survived was the one where the *same*
+$\epsilon$ appeared on both sides. At lag $2$ or more the two expressions share no $\epsilon$ at
+all, so
+$$
+\text{Cov}(z_t,z_{t-k}) = 0 \quad\text{for}\quad k \ge 2 .
+$$
+
+So $\{z_t\}$ has exactly one non-zero lag. Its correlation there is
+$$
+\frac{\text{Cov}(z_t,z_{t-1})}{\text{Var}(z_t)}
+= \frac{-\tfrac{1}{2}\sigma_\epsilon^2}{\tfrac{5}{4}\sigma_\epsilon^2} = -0.4 ,
+$$
+whatever the value of $\sigma_\epsilon^2$. Correlated errors like these are exactly what the next
+few weeks are about, and this particular process will turn up again in Week 3 under the name
+MA(1).
+
+::: {.cut}
+**Removal candidate** (*a second illustration of dependent versus independent errors, directly after the worked covariance calculation has just established the same point algebraically; ~4 minutes*).
+
+Dependence of this kind is not always easy to spot by eye. The two panels below both show the
+sinusoidal trend of @fig-sin-example: in one the errors are the white noise $\epsilon_t$, in the
+other they are the filtered errors $z_t=\epsilon_t-0.9\,\epsilon_{t-1}$.
 
 ```{r}
 #| fig-cap: "Comparison of time-series with a sinusoidal trend and both dependent, and independent noise. Can you tell which one has the dependent noise?"
 #| code-fold: true
-eps = sapply(2:(n+1), function(i) e[i]- (0.9)*e[i-1] )
+eplus = c(e, rnorm(1, 0, sigma))   # one extra shock, so that eps has n values
+eps = sapply(2:(n+1), function(i) eplus[i] - (0.9)*eplus[i-1] )
 par(mfrow=c(1,2))
 plot(1:n, y + e ,xlab='t',ylab='y',type='l')
 plot(1:n, y + eps, xlab='t',ylab='y',type='l')
 ```
+:::
 
 ### Deterministic Features of a Time-Series
 
@@ -295,7 +368,11 @@ $$
 y_{t}=\mu_{t}v_{t}\;.
 $$
 
+::: {.cut}
+**Removal candidate** (*pure signposting; the CO2 model later in this chapter is the concrete instance of "a background trend superimposed with a periodic pattern"; ~1 minute*).
+
 This categorization can be further split into different classes of models for each type of decomposition. For example, common assumptions may be that there is a slowly varying background trend superimposed with a periodic (or seasonal) regular pattern. If both of these structures can be considered deterministic, i.e. not driven by past observations then we can combine these to create a more complex model for $\mu_t = \mathbb{E}[y_t]$. In the following sections, we will look at some common choices for determining $\mu_t$.
+:::
 
 _Note: In the multiplicative case, $\mu_t$ does not necessarily represent the mean of the time-series, but rather it's scale. For example, if $\mathbb{E}[v_t]=0$ then we would also have $\mathbb{E}[y_t]=0$, i.e. the trend is zero, however, the scale of the process may change over time. In this case, the time-series may exhibit heteroskedasticity (non-constant variance), if $\mu_t$ is deterministic this can be thought of applying the idea of a trend to the variance/scale of the process._
 
@@ -310,6 +387,9 @@ _Note: In the multiplicative case, $\mu_t$ does not necessarily represent the me
 
 where the unknown coefficients $c,b,d$ are to be estimated.
 
+::: {.callout-note collapse="true"}
+## Optional: closed forms for the linear trend estimates
+
 It is sometimes useful to write them in different but equivalent forms, e.g for the linear trend with $\bar t=(n+1)/2$ and $m=c+b(n+1)/2$
 $$
   y_t =m + b(t-\bar{t}) + \epsilon_t
@@ -321,70 +401,17 @@ $$
 $$
   \hat{b}=\frac{\sum_{t=1}^n y_t(t-\bar{t})}{\sum_{t=1}^n (t-\bar{t})^2}
 $$
+:::
 
-_Under a Gaussian white-noise assumption it is relatively straightforward to derive the Maximum-likelihood estimator (MLE) for these parameters, e.g., as you will see in the labs._
+Under a Gaussian white-noise assumption the least-squares estimates _are_ the maximum-likelihood estimates (MLE): maximising the likelihood of $y_{1:n}$ amounts to minimising $\sum_{t=1}^n (y_t - \mu_t)^2$, so the two criteria coincide and give the same coefficient estimates. Lab exercise 1(a) at the end of this chapter works this argument through in full, for the slightly simpler model $y_t = bt + \epsilon_t$.
+
 
 ::: {.cut}
-**Removal candidate** (*digression on constructing non-Gaussian white noise; the practical message about transformations is retained in the Multiplicative Models section below*).
-
-### Transforming Data
-
-Often our observations of a time-series may exhibit a more complicated (non-linear, or non-polynomial) trend, alternatively, they may not fit with the identically distributed error assumption. In such cases, it is appropriate to transform the data prior to modelling.
-
-For example, consider the data generating processes below:
-\begin{align*}
-y_t &= c + bt + \epsilon_t\\
-y_t &= c + bt + \epsilon_t^{(3)}
-\end{align*}
-where $\epsilon_t\sim \mathcal{N}(0,\sigma^2)$ and
-$$
-\epsilon_t^{(3)}= \frac{\exp(\epsilon_t)-\exp(\sigma^2/2)}{\sqrt{(\exp(\sigma^2)-1)\exp(\sigma^2)}}
-$$ {#eq-et3}
-
-
-```{r}
-#| fig-cap: "Example of a time-series featuring a linear trend, with Gaussian white noise errors, and non-Gaussian white noise errors. (Which colour corresponds to which noise process?)"
-#| code-fold: true
-n = 150 # Number of data points
-sigma = 1 # variance
-e2 = exp(rnorm(n, 0, sigma)) # Is this a white noise process?
-# How about the below?
-e3 = ( e2 - exp(sigma^2 / 2) ) / sqrt((exp(sigma^2) - 1)*exp(sigma^2))
-# Linear trend with white noise:
-b = 0.2; c = 0.5; y = vector(,n); p=n
-for (t in 1:n){
-  y[t] = c + b*t
-}
-plot(1:n, y + e3 ,xlab='t',ylab='y',type='l')
-lines(1:n, y + e ,xlab='t',ylab='y',type='l',col='blue')
-```
-
-In this case, we can estimate the trend without performing a transformation, although the residual appears non-Gaussian.
-
-```{r}
-#| fig-cap: "Residual distribution after OLS fit."
-#| code-fold: true
-z = 1:n
-mG <- lm(y+e~z)
-mlogG <- lm(y+e3~z)
-par(mfrow=c(1,2))
-hist(mG$residuals, main='Gaussian Errors')
-hist(mlogG$residuals, main='log-Gaussian Errors')
-```
-
-```{r}
-mG
-mlogG
-```
-
-The estimates for `mG` and `mlogG` are similar. However, if we wanted to model the uncertainty in $\hat{y}_t$, we would need to model the residuals `mlogG$residuals` with a log-Gaussian distribution to account for the skew and heavy tails. _An alternative (and more statistically efficient solution) is to derive the MLE of the linear regression with log-Gaussian errors directly._
-
-_Note: Even though the errors in the above are log Gaussian, we can't simply take the log of the whole process $\{y_t\}$ as $\log(u+v) \neq \log(u) + \log(v)$_.
-:::
+**Removal candidate** (*multiplicative models and variance-stabilising transforms are not among this chapter's learning outcomes, and the multiplicative decomposition plus the note on scale earlier in this section already state the idea; the practical takeaway paragraph that follows is kept; ~8 minutes*).
 
 ### Multiplicative Models
 
-The above discussion gives rise to another interesting example, the case where we have multiplicative error structure
+A different, and equally common, situation is one in which the noise *scales* with the trend rather than being added to it. Here the deterministic part multiplies the random part,
 $$
 y_t = bt \times \epsilon_t
 $$
@@ -400,8 +427,13 @@ _Note: When performing transformations, make sure that the transformation is sup
 Logarithmic or square root transforms are popular when dealing with non-negative outcomes. These can be especially useful when modelling distributions with heavy or skewed structure, for instance, if we want to look at modelling house prices, or the value of some assets. Often the motivation for using a transformation is to take a time-series $\{y_t\}$ which looks non-Gaussian, i.e. the error process will not be Gaussian, and transform this to a process $\{y'_t\}$ whose error structure looks more Gaussian.
 
 ```{r}
-#| fig-cap: "Residual distribution after OLS fit."
+#| fig-cap: "A multiplicative (log-Gaussian) model, and the residual distribution after an OLS fit on the log scale."
 #| code-fold: true
+n = 150          # Number of data points
+sigma = 1        # Scale of the noise on the log scale
+b = 0.2          # Trend coefficient
+e2 = exp(rnorm(n, 0, sigma))  # log-Gaussian multiplicative error
+
 z = 1:n
 ym = z*b*e2 # log-Gaussian multiplicative model
 par(mfrow=c(1,2))
@@ -409,8 +441,9 @@ plot(ym, ylab='y',xlab='t', type='l')
 model <- lm(log(ym)~log(z))
 hist(model$residuals)
 
-b = exp(model$coefficients[1])
+bhat = exp(model$coefficients[1])
 ```
+:::
 
 Trend models may be more appropriately fitted to some series after applying a logarithmic transformation which converts exponential growth to linear. Such transformations may also have the benefit of making the error variance more homogeneous throughout the series. The square root and other power transformations are also used.
 
@@ -434,6 +467,9 @@ linear regression model
 $$
 y_t=c + b t + M_{t,1} \alpha_1 + \cdots + M_{t,12} \alpha_{12} + \epsilon_t
 $$
+::: {.cut}
+**Removal candidate** (*writes out in symbols exactly what the twelve-case display above has already said in words; the regression form and the collinearity remark are kept; ~5 minutes*).
+
 where
 
 $$
@@ -449,6 +485,7 @@ M_{t,1} =
 0 & \text{in other months}
 \end{array}\right\}
 $$
+:::
 
 If the constant term $c$ is in the model, one of the dummy variables must be removed to avoid collinearity - sometimes called aliasing.
 
@@ -476,7 +513,7 @@ par(mfrow=c(1,2))
 plot(ymod1, which=c(1,2))
 ```
 
-### Harmonic Regression
+### Harmonic Regression {#sec-harmonic-regression}
 
 Our final example of the additive trend model is known as a Harmonic trend model, it again assumes the structure is periodic, but also smoothly varying over time. For example, consider @fig-sin-example but where we have a longer series, we might expect the periodic pattern to repeat.  A suitable model for such a smooth cycle is
 $$
@@ -488,7 +525,11 @@ where
 - The _Frequency_ in cycles per unit time (that is over $t\in [0, 1]$) is $f$ where $0<f<0.5$.
 - The _Phase_, that is the fraction of a cycle by which it lags, is $g$, $0 \le g <1$.
 
+::: {.cut}
+**Removal candidate** (*restates the ranges already given in the three bullets immediately above; ~1 minute*).
+
 We restrict $r\ge 0$, $f\ge 0$ and $0\le g < 1$ .
+:::
 
 We shall sometimes write $r\cos ( 2\pi(f\,t\,+\,g)) =r\cos(\omega t + \eta)$ using the *angular* frequency $\omega=2\pi f$ of radians per unit time and angular phase $\eta=2\pi g$ - the notation is more convenient at times.
 
@@ -501,6 +542,33 @@ $$
 y_t = c + a \cos (\omega t) + b \sin (\omega t) + \epsilon_t
 $$ {#eq-harmonic-ab}
 where $a=r\cos(\eta)$ and $b=-r\sin(\eta).$ So _if $\omega$ is known_ this is a linear regression model with coefficients $a$ and $b$.
+
+**Example (reading the fit back).** Regression gives us $\hat a$ and $\hat b$, but the quantities
+we actually want to talk about are the amplitude $r$ and phase $\eta$. Squaring and adding
+$a=r\cos\eta$ and $b=-r\sin\eta$ gives
+$$
+a^2+b^2 = r^2(\cos^2\eta+\sin^2\eta) = r^2
+\qquad\Longrightarrow\qquad
+r = \sqrt{a^2+b^2},
+$$
+and then $\cos\eta = a/r$, $\sin\eta = -b/r$ recovers the phase.
+
+Suppose we fit a monthly series ($s=12$, so $\omega=2\pi/12$) and obtain $\hat a = 3$,
+$\hat b = -4$. Then
+$$
+\hat r = \sqrt{3^2+(-4)^2} = 5,
+\qquad
+\cos\hat\eta = \tfrac{3}{5},\quad \sin\hat\eta = \tfrac{4}{5}
+\qquad\Longrightarrow\qquad
+\hat\eta = 0.927 \ \text{radians}.
+$$
+So the cycle swings $\pm 5$ units about the trend. Its peak is where
+$\cos(\omega t+\hat\eta)=1$, i.e. where $\omega t + \hat\eta = 2\pi$, giving
+$$
+t = \frac{2\pi - 0.927}{2\pi/12} = 10.2 ,
+$$
+so the series peaks a little after month $10$ each year, and troughs six months later. Neither
+$\hat a=3$ nor $\hat b=-4$ says that on its own --- the interpretation lives in $(\hat r,\hat\eta)$.
 
 Sometimes the fit to a smooth cycle is improved by adding further cycles known as *harmonics* because their frequencies are multiples of the *fundamental* frequency $\omega$, e.g.
 $$
@@ -522,12 +590,31 @@ With our discussions above, we have set limits on the lowest frequency we want t
 
 **Proposition.** Any cycle $r\cos 2\pi(f' t + g)$ of frequency $f'>1/2$ when sampled at integer time points $t$ is indistinguishable from a cycle with frequency lying in the range $0\le f \le 1/2$.
 
+::: {.callout-note collapse="true"}
+## Optional: proof of the aliasing proposition
+
 **Proof.** Any frequency $f'$ can be expressed as $f'=K\pm f$ where $K$ is an integer and $f$ is unique in the interval $0\le f \le 1/2$. Then for integer $t$
 $$
   r\cos (2\pi([K\pm f] t + g))=r\cos( 2\pi(\pm f t + g))=r\cos(2\pi(f t \pm g))
 $$
+:::
 
 The frequency $f$ is called an *alias* of $f'$.
+
+**Example.** Take monthly data, so one time unit is one month, and suppose the true cycle has
+frequency $f' = 7/12$ cycles per month --- faster than the Nyquist limit of $1/2$. Write
+$f' = K \pm f$ with $K=1$: then $7/12 = 1 - 5/12$, so $f = 5/12$. And indeed, for integer $t$,
+$$
+\cos\!\left(2\pi \tfrac{7}{12} t\right)
+= \cos\!\left(2\pi t - 2\pi \tfrac{5}{12} t\right)
+= \cos\!\left(2\pi \tfrac{5}{12} t\right),
+$$
+using $\cos(2\pi t - x)=\cos(x)$ for integer $t$. At $t=1$ both sides equal $-0.866$; at $t=2$
+both equal $0.5$; and so on for every $t$. The two cycles agree at every point we *observe*, and
+differ only in between, where we have no data. Monthly sampling simply cannot tell them apart,
+and by convention we report the slower one, $f=5/12$. If it is the faster cycle we actually care
+about, no amount of analysis will recover it: the only remedy is to sample more often, which is
+why the fastest cycle of interest has to be considered when the sampling interval is chosen.
 
 Assume that for a discrete regularly sampled time series the frequency of any cyclical component lies in the range $0\le f \le 1/2$ cycles per sampling interval. We usually abbreviate this just to $0\le f \le 1/2$.
 
@@ -538,7 +625,7 @@ $$
 f_{\mathrm{yr}} = \frac{1}{s}\;\le f_j= \frac{j}{s}\le f_{\mathrm{Nyq}}=\frac{1}{2}.
 $$
 
-In this example, we therefore see that only $j=1,\ldots,6$ are allowed.
+In this example, we therefore see that only $j=1,\ldots,6$ are allowed: the harmonic $j=6$ sits exactly at the Nyquist frequency, $f_6=6/12=1/2$, that is one cycle every two months, and anything faster than that would be an alias of something in the range we can already describe. This is why no more than six harmonics are ever used to describe a seasonal (within-year) pattern in monthly data.
 
 We have previously used the *seasonal factor* model $\alpha_1 M_{1,t} + \cdots + \alpha_{12} M_{12,t}$ to represent a periodic component of a monthly series based on a non-smooth model. An analogous harmonic (smooth) model is one which treats this component in terms of cycles of period $12$ and uses instead as regression variables the set of $12$ sinusoids defined for $t=1\ldots n$ by
 
@@ -557,19 +644,9 @@ C_{6,t}=(-1)^t
 $$
 where $f_j=j/12$ is the frequency of the $j$th harmonic of the fundamental frequency $1/12$. For a more general period $s$ the pairs of cosine and sine regressors are present for $j=1,...,(s/2 - 1)$ when $s$ is even. When $s$ is odd there are only $j=1,...,(s - 1)/2$ such terms. The final, alternating, term $C_{s/2,t}$ is only present when $s$ is even. Note that $0 \le f_j \le 1/2$.
 
+
 ::: {.cut}
-**Removal candidate** (*colour commentary on aliasing; the Nyquist limit is already established above*).
-
-#### Some Consequences of Aliasing
-
-Of course the assumption that the cyclical component lies in the range $0\le f_{\mathrm{Nyq}}$ may be wrong - see Michael Faraday's Royal Society article 'On a curious class of optical deceptions'. But the convention does ensure that if the sampling interval is sufficiently short the correct interpretation will be made. The possibility that, under this convention, the assumed frequency is an alias of a higher frequency, is a consideration in the choice of sampling interval.
-
-This result explains why no more than six harmonics are used to describe the seasonal (within year) pattern, with the highest frequency being $f_6=1/2$, or one cycle every two months.
-
-Another example can be found in this video of the spinning wheel. If the true periodic component is at a higher frequency than can be measured by the data (i.e. upto Nyquist limit), then it may appear as an alias.
-
-A common example is that of a spinning wheel, the higher-frequency components (beyond half the sampling frequency) are projected into the sampling range, this results in a distorted view of the wheel. This is the same reason why when you look at a car wheel/helicopter blades they can appear to rotate slowly. The high frequency components are mixed back into the interval up to the Nyquist frequency.
-:::
+**Removal candidate** (*a second real-data walkthrough of the CO2 fit --- the seasonal model has already been fitted and its residuals plotted above, and Lab exercise 2(b)--(d) has students carry out precisely this harmonic-versus-seasonal comparison themselves on the Cumbria series; three coefficient tables are slow to talk through; ~12 minutes*).
 
 #### Potential Benefits
 
@@ -627,7 +704,7 @@ res3 = mod3$residuals
 
 df = cbind(round(sqrt(mean(res1^2)),3), round(sqrt(mean(res2^2)),3), round(sqrt(mean(res3^2)),3))
 df = as.data.frame(df)
-colnames(df) = c("Harmonic","Seasonal","Harmonic (c0,c1,s1,t)")
+colnames(df) = c("Harmonic","Seasonal","Harmonic (c1,c2,s1,t)")
 rownames(df) = "RMSE"
 knitr::kable(
   df,
@@ -654,12 +731,16 @@ knitr::kable(
   caption = 'Coefficient estimates from seasonal regression', booktabs = TRUE
 )
 ```
+:::
 
 
+
+::: {.cut}
+**Removal candidate** (*a third statement that we estimate trends by ordinary least squares via `lm`, and the closing sentence on multiplicative models repeats the section above; the general least-squares criterion adds nothing to the concrete estimates already given; ~5 minutes*).
 
 ## A Note on Estimation (and Limitations)
 
-For now, from a practical viewpoint we will adopt least squares estimation for our trend models. __For the purposes of this module you may assume additive trend models and use _ordinary least squares (OLS)_ estimation via the `lm` function for estimation.__ As you will see in the labs (and again in the exercises), this can be connected to a maximum-likelihood paradigm via the specification of a Gaussian noise term.
+For now, from a practical viewpoint we will adopt least squares estimation for our trend models. __For the purposes of this module you may assume additive trend models and use _ordinary least squares (OLS)_ estimation via the `lm` function for estimation.__ As noted above, this can be connected to a maximum-likelihood paradigm via the specification of a Gaussian noise term; Lab exercise 1(a) is where you carry that argument out yourself.
 
 Assume that we have samples $y_{1:n} = (y_1, \ldots, y_n)$ then the least squares estimate can be expressed as the minimiser
 $$
@@ -668,57 +749,139 @@ $$
 where $\mu(t;\theta)$ represents a parametric form for the trend function. The exact form of this function typically depends on the type of trend you suspect in the data. For instance, in the linear case we have $\mu(t;\theta)=c+bt$, where $\theta:=(c,b)$ and $t$ is the time index for each observation.
 
 For multiplicative models with time-varying scaling, you can use the logarithmic transformation (to transform the multiplicative model into an additive one) and then apply the regression based methods on the transformed data.
+:::
 
 _In the following weeks we will turn our attention to the irregular (or random component), i.e. the $v_t$ of $y_t = \mu_t + v_t$. In particular, we will develop a class of models to allow for dependence across time in this $\{v_t\}$ process._
 
 
 ## Exercises
 
-_Note: For more mathematical(ish) questions I have denoted in [x] the approximate number of marks one may get for this question if it came up in an exam (out of 100 marks in total)._
+### Written exercises
 
-### (1.1) Properties of a white noise
+1.  **White noise, and what happens when you filter it.**
 
-1. What are the requirements for a process $\{\epsilon_t\}$ to be a white-noise?
-2. Let $z_t = \epsilon_t - (1/2)\epsilon_{t-1}$ where $\epsilon_t$ is a white noise process with variance $\sigma^2_\epsilon$. Calculate $\text{Var}[z_t]$ and $\text{Cov}(z_t,z_{t-1})$. Is $z_t$ a white noise process? [4]
-3. [Calculate the expectation and variance of $\epsilon_t^{(2)}=\exp (\epsilon_t)$ where $\epsilon_t\sim\mathcal{N}(0,\sigma^2)$. Note: This is actually quite involved, more of revision for probability than something I would ask in an exam.  [6]]{.cut}
-4. [Hence show that $\epsilon_t^{(3)}$ in @eq-et3 is a white noise process. Hint: you can look up the answer to 1.1.3 if you need, just search log-normal distribution. [3]]{.cut}
-5. Assume $\{\epsilon_t\}$ is a Gaussian white noise process, what is $\text{Cov}(\epsilon_t,\epsilon_{t+5})$? Are $\epsilon_t$ and $\epsilon_{t+5}$ independent random variables? Why? [4]
+    a.  State the three conditions a process $\{\epsilon_t\}$ must satisfy to be a *white noise*. Explain briefly why an i.i.d. sequence with mean zero and finite variance is always a white noise, but why a white noise need not be i.i.d.
 
-### (1.2) Maximum Likelihood Estimation (Independent Errors)
+    b.  The chapter works through the filtered process $z_t = \epsilon_t - \tfrac{1}{2}\epsilon_{t-1}$ as an example. Do *not* copy that calculation --- carry it out again, from scratch, for
+        $$
+        z_t = \epsilon_t + \tfrac{1}{3}\,\epsilon_{t-1},
+        $$
+        where $\{\epsilon_t\}$ is a white noise with variance $\sigma^2_\epsilon$. Compute $\mathbb{E}(z_t)$, $\text{Var}(z_t)$, $\text{Cov}(z_t, z_{t-1})$ and $\text{Cov}(z_t, z_{t-k})$ for $k \ge 2$. Checking your answers against each of the three conditions in (a), is $\{z_t\}$ a white noise? Give the lag-1 correlation as a number, and say how its *sign* compares with the value $-0.4$ obtained in the chapter, and why.
 
-1. Given observations $y_{1:n} = (y_1, \ldots, y_n)$ and assuming $\epsilon_t$ is a Gaussian white noise (with variance $\sigma^2_\epsilon$) derive the MLE for the parameter $b$ given a time-series model with linear trend.
-   $$
-    y_t = a + bt + \epsilon_t
-   $$ [4]
+    c.  Now assume in addition that $\epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon)$. What is $\text{Cov}(\epsilon_t,\epsilon_{t+5})$? Are $\epsilon_t$ and $\epsilon_{t+5}$ independent random variables? Why?
 
-2. Under the same assumptions on $\epsilon_t$ calculate the MLE for $c$ in
-   $$
-     y_t = c t^2 + \epsilon_t
-   $$ [3]
+    d.  Under the same Gaussian assumption, are $z_t$ and $z_{t-1}$ independent? Are $z_t$ and $z_{t-2}$? Explain what this says about the difference between *uncorrelated* and *independent*, and why for this particular process the two notions happen to agree at lags $k \ge 2$.
 
+    e.  A colleague fits a linear trend by OLS to data generated as $y_t = c + bt + z_t$, with $z_t$ as in (b). The OLS estimate of $b$ is still unbiased --- but something is lost. Say in one sentence what, referring to the assumption under which OLS is efficient.
 
-3. If the variance of $\epsilon_t$ increases, how would you expect this to impact the variance of the MLE? [3]
+2.  **Harmonic regression, aliasing and the Nyquist limit.**
 
-4. What assumption on the process $\{\epsilon_t\}$ allows you to factorise the likelihood as $f(y_{1:n})=\prod_{i=1}^n f(y_i)$? [3]
+    a.  Consider a *quarterly* series, so that the seasonal period is $s = 4$. Following the construction in @sec-harmonic-regression, write down the complete set of harmonic regressors of the fundamental frequency $f_1 = 1/4$, and hence the trend function $\mu_t$ in terms of unknown coefficients. How many coefficients are there in total? How does this compare with the number of coefficients in the seasonal-factor (dummy variable) model for the same data?
 
-5. If you were told that we had $\epsilon_t\sim \mathrm{Laplace(\theta)}$ (iid) and $\mathbb{E}[\epsilon_t]=0$, would you still be able to factorise the likelihood as above? What would change in the form of the likelihood compared to the Gaussian case? [3]
+    b.  One of the terms in (a) is the harmonic at the Nyquist frequency. Show that at integer times it can be written as $(-1)^t$, and explain why its sine partner is not needed.
 
-### (1.3) Harmonic Regression
+    c.  @fig-w1-harmonic shows $n = 20$ observations generated from a harmonic trend model with a *single* frequency component plus white noise. Write down an appropriate trend function for these data, specifying only the harmonic terms you think are required (not the full set).
 
-1. Write down the functional form $f(t)$ in terms of constants $c_1,\ldots, c_N$ and the relevant sin/cos functions they multiply for a harmonic regression model with maximum period equal to 12 months (you should assume data is sampled monthly). How many constants $N$ do you require? _Hint: the constants $c_1,\ldots,c_N$ should cover both $\cos$ and $\sin$ components._ [5]
-2. Write the functional form for an additive model $f(t)$ which combines a linear trend and the highest frequency harmonic component of Ex. 1.3.1. [4]
-3. Load the "Monthly CO2" data and fit the model in Ex. 1.3.2 to the data using least-squares regression.
-4. Examine the residuals of your model. do these look like white noise?
-5. Consider the Figure below which shows data generated from a harmonic regression model with a single frequency component. Write down the form of an appropriate trend function, you should specify only the harmonic functions you think are required in this case (i.e. not all the frequencies). [3]
-6. In the same figure, what would be the lowest frequency harmonic function that you could fit to the data? What is the highest frequency component? Explain your answer. [4]
+    d.  For the data in @fig-w1-harmonic, what is the lowest frequency you could estimate, and what is the highest? Explain both answers.
+
+    e.  Suppose the true cyclical component has frequency $f' = 0.7$ cycles per sampling interval. Using the identity
+        $$
+        r\cos\!\big(2\pi([K \pm f]t + g)\big) = r\cos\!\big(2\pi(ft \pm g)\big), \qquad t \in \mathbb{Z},
+        $$
+        find the frequency $f \in [0, 1/2]$ that this component will be mistaken for. What practical decision does this force on you when you design a sampling scheme?
 
 ```{r}
+#| label: fig-w1-harmonic
 #| echo: false
-#| fig-cap: "Realisation from Harmonic trend model (with white noise errors)."
-n=20
-t = seq(1,n,by=1)
+#| fig-cap: "Realisation from a harmonic trend model with a single frequency component and white-noise errors."
+set.seed(3)
+n = 20
+t = seq(1, n, by = 1)
 fstar = 1/10
-e = rnorm(n,0,0.05)
+e = rnorm(n, 0, 0.05)
 y = cos(2*pi*fstar*t) + e
-plot(y, ylab="y_t",xlab="t")
+plot(t, y, ylab = "y_t", xlab = "t", pch = 16)
 ```
+
+### Lab
+
+1.  **Deriving a trend estimator, then checking it by simulation.** Consider the model
+    $$
+    y_t = b\,t + \epsilon_t, \qquad t = 1, \ldots, n, \qquad \epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon).
+    $$
+
+    a.  Write down the joint density of $y_{1:n}$ and hence the log-likelihood for $b$. Which assumption on $\{\epsilon_t\}$ lets you factorise the joint density as $f(y_{1:n}) = \prod_{t=1}^n f(y_t)$? By differentiating, show that
+        $$
+        \hat{b} = \frac{\sum_{t=1}^n t\,y_t}{\sum_{t=1}^n t^2},
+        \qquad
+        \text{Var}(\hat{b}) = \frac{\sigma^2_\epsilon}{\sum_{t=1}^n t^2}.
+        $$
+
+    b.  Simulate $n = 100$ observations from this model with $b = 0.1$ and $\sigma_\epsilon = 1$, and plot them against $t$.
+
+    c.  Estimate $b$ three ways: from your formula in (a); from the matrix expression $\hat{\beta} = (X^\top X)^{-1}X^\top y$ with $X$ the single column `time`; and with `lm(y ~ 0 + time)`. Confirm all three agree.
+
+    d.  Now repeat the whole simulation $1000$ times, storing $\hat{b}$ each time. Plot a histogram of the $1000$ estimates. Compare the sample mean with the true $b$, and the sample variance with the theoretical $\sigma^2_\epsilon/\sum_t t^2$ from (a).
+
+    e.  Repeat (d) with $\sigma_\epsilon = 3$, and then with $\sigma_\epsilon = 1$ but $n = 400$. In each case say --- *before* you run it --- what you expect to happen to the spread of $\hat{b}$, and check whether the formula in (a) predicts what you see.
+
+    ```{r}
+    #| eval: false
+    set.seed(1)
+    n <- 100; b <- 0.1; sigma <- 1
+    time <- seq(1, n, by = 1)
+    y <- b * time + rnorm(n, 0, sigma)
+    plot(time, y, xlab = "t", ylab = "y")
+
+    # (c) three routes to the same number
+    sum(time * y) / sum(time^2)
+    X <- matrix(time, ncol = 1)
+    solve(t(X) %*% X) %*% t(X) %*% y
+    coef(lm(y ~ 0 + time))
+
+    # (d) sampling distribution
+    bhat <- replicate(1000, {
+      y <- b * time + rnorm(n, 0, sigma)
+      sum(time * y) / sum(time^2)
+    })
+    hist(bhat, breaks = 30); abline(v = b, col = "red")
+    c(mean(bhat), var(bhat), sigma^2 / sum(time^2))
+    ```
+
+2.  **Seasonal versus harmonic regression on real monthly data.** We use the Cumbria monthly temperature series from @fig-cumbria-example: $240$ monthly mean daily maximum temperatures recorded at Newton Rigg, January 2000 to December 2019.
+
+    a.  Load the data and plot it. Describe what you see: is there a trend? a seasonal component? What is the period $s$?
+
+    b.  Fit a **seasonal-factor** model with a linear trend, $y_t = c + bt + \alpha_{m(t)} + \epsilon_t$, using `lm` with `factor(month)`. Reading the model as written, you might expect $14$ coefficients ($c$, $b$ and twelve $\alpha_j$). How many does R actually estimate, and why is it not $14$?
+
+    c.  Fit a **harmonic** model with a linear trend, using the full set of regressors $C_{j,t}, S_{j,t}$ for $j = 1,\ldots,5$ together with $C_{6,t} = (-1)^t$. Confirm that this model has the same number of coefficients as (b), and check numerically that the two fitted series are (essentially) identical --- compare their residual RMSE, $\sqrt{n^{-1}\sum_t \hat{\epsilon}_t^2}$.
+
+    d.  Use `summary()` on the harmonic fit to find which harmonics matter. Refit using only those, plus the intercept and the linear trend. How many coefficients do you now have, and how much RMSE did you give up relative to (b) and (c)? This is the practical argument for harmonic over seasonal regression --- state it in one sentence.
+
+    e.  Plot the residuals of your pruned model against $t$, and plot their sample autocorrelation with `acf()`. Do they look like a white noise? Compare with `acf(rnorm(240))`. Whatever you conclude here is the problem the next chapter sets out to solve.
+
+    f.  *(If you have time.)* Repeat (c)--(d) on `data/IceCreamProductionMonthly.txt` (108 monthly values, December 2010 to November 2019). The seasonal shape there is much less sinusoidal --- how many harmonics do you need before the harmonic model catches up with the seasonal-factor model?
+
+    ```{r}
+    #| eval: false
+    y <- scan("data/CumbriaTempMonthly.txt", skip = 2)
+    n <- length(y)          # 240
+    tt <- 1:n
+    month <- factor(rep(1:12, times = n / 12))
+    plot(tt, y, type = "l", xlab = "t (months from Jan 2000)", ylab = "Temperature (C)")
+
+    # (b) seasonal factor model
+    mod_seas <- lm(y ~ tt + month)
+
+    # (c) harmonic regressors
+    f <- (1:5) / 12
+    X <- data.frame(
+      c1 = cos(2*pi*f[1]*tt), c2 = cos(2*pi*f[2]*tt), c3 = cos(2*pi*f[3]*tt),
+      c4 = cos(2*pi*f[4]*tt), c5 = cos(2*pi*f[5]*tt), c6 = (-1)^tt,
+      s1 = sin(2*pi*f[1]*tt), s2 = sin(2*pi*f[2]*tt), s3 = sin(2*pi*f[3]*tt),
+      s4 = sin(2*pi*f[4]*tt), s5 = sin(2*pi*f[5]*tt), tt = tt)
+    mod_harm <- lm(y ~ ., data = X)
+
+    rmse <- function(m) sqrt(mean(residuals(m)^2))
+    c(seasonal = rmse(mod_seas), harmonic = rmse(mod_harm))
+    ```

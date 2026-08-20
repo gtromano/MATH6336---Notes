@@ -470,24 +470,38 @@ This results in episode `r simpsons_ratings[cusum_results$tau.hat, "title"]` bei
 
 ### Lab
 
-1.  Code the CUSUM algorithm for a unknown change location, based on the pseudocode of Section @sec-algorithmic-formulation-of-the-cusum-statistic.
+1.  **Implementing the CUSUM.**
 
-2.  Modify your function above to output the CUSUM statistics over all ranges of tau.
+    a.  Code the CUSUM algorithm for an unknown change location, following line by line the pseudocode of @sec-algorithmic-formulation-of-the-cusum-statistic. Your function should take as input the data `y`, a threshold `c` and the variance `sigma`, and return the changepoint estimate $\hat\tau$ (or `NULL` if no change is declared) together with $C_{max}$.
 
-3.  Recreate the "CUSUM Statistics over time" plot for the Simpsons data above.
+    b.  Modify your function so that, in addition, it returns the whole trace of the statistic, i.e. the value of $C^2_t$ for every candidate location $t = 1, \dots, n-1$.
 
-    a.  You'll be able to load the dataset via:
+    c.  Test it on a sequence with an obvious change, for example
 
-    ```{r eval=FALSE}
+    ```{r}
+    #| eval: false
+    set.seed(123)
+    y <- c(rnorm(50), rnorm(50) + 5)
+    ```
+
+    where you should recover a changepoint at $t = 50$.
+
+2.  **The CUSUM on the Simpsons data.**
+
+    a.  Load the ratings with
+
+    ```{r}
+    #| eval: false
     library(tidyverse)
     simpsons_episodes <- read_csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
 
     simpsons_ratings <- simpsons_episodes |>
       mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
     simpsons_ratings <- simpsons_ratings[-nrow(simpsons_ratings), ]
-
-    # run your CUSUM algorithm on the Rating variable!
     ```
 
-    b.  To run it on the whole sequence, you'll have to set the threshold $c = \infty$. Assume $\sigma^2 = 1$
-    c.  Can you make your implementation even faster than what described in the algorithm?
+    and run your function on the `Rating` variable. To obtain the statistic over the whole sequence, without stopping at a detection, set the threshold $c = \infty$, and assume $\sigma^2 = 1$.
+
+    b.  Recreate the two-panel "CUSUM Statistics over time" plot of this chapter, and report which episode is selected as $\hat\tau$.
+
+    c.  Can you make your implementation faster than the `for` loop of the pseudocode? Rewrite it using `cumsum()` and vectorised operations, check that the two versions agree, and time them both with `system.time()` on a long simulated sequence (say $n = 10^6$). Both implementations are $\mathcal{O}(n)$ — why is one still much faster than the other?

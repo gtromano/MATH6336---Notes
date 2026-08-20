@@ -25,7 +25,7 @@ In practice, working with real-world data presents various challenges that can c
 
 When dealing with real-world data and changepoint, it's essential to evaluate how well the model fits the data. Apart from the elbow plot and visual inspection to assess a segmentation, this evaluation is often done by examining the residuals -- the differences between the observed data points and the values predicted by the model. If the residuals exhibit certain patterns, it may indicate that the model is not capturing all the underlying structure of the data, or that assumptions about the error distribution are violated.
 
-This section introduces three key diagnostic tools for assessing the residuals from a changepoint model: the **histogram of residuals**, the **normal Q-Q plot**, and the **residuals vs. fitted values plot**. These tools help assess whether the assumptions of the model (such as normality and homoscedasticity) hold.
+This section introduces three key diagnostic tools for assessing the residuals from a changepoint model: the **histogram of residuals**, the **normal Q-Q plot**, and the **residuals over time plot**. These tools help assess whether the assumptions of the model (such as normality and homoscedasticity) hold.
 
 As an example, we will run diagnostics on the following sequence:
 
@@ -116,9 +116,9 @@ abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
     -   We need to look out for extreme values, as well as a sequence of points centered around 0! These could be segments which only have one or few observations in it, which could be a sign of overfitting. **Note that these will not show up in the two plots above!**
     -   Heteroscedasticity (Non-constant variance): If the residuals' spread increases or decreases across segment, it may indicate heteroscedasticity, which violates one of the key assumptions of the change-in-mean model (constant variance of residuals). If you observe heteroschedasticity only in one of the segments, it might mean that we are underestimating the number of the changes!
 
-### Example: violating heteroschedasticity:
+### Example: violating homoschedasticity
 
-Let's take the data from before, and add increase the variance in one of the segments:
+Let's take the data from before, and increase the variance in one of the segments:
 
 ```{r}
 #| echo: false
@@ -194,12 +194,28 @@ $$
 
 In our examples, we've typically set $\sigma^2 = 1$. However, this assumption is often unrealistic when working with real data. When the true value of $\sigma^2$ is unknown or incorrectly specified, the results of changepoint detection can be significantly affected.
 
--   If we underestimate the variance by choosing a value for $\sigma^2$ that is too small, the changepoint detection algorithm may overlook real changes in the data, resulting in fewer detected changepoints.
--   Conversely, if we overestimate the variance with a value that is too high, the algorithm may detect too many changes, identifying noise as changepoints.
+To see exactly how, recall when a penalised method accepts an extra change. Splitting a segment $y_{s:t}$ at some $\tau$ is worth doing only if the reduction in cost that the split buys exceeds the penalty $\beta$. Writing $\Delta\text{RSS}$ for the drop in the residual sum of squares that the split produces,
+
+$$
+\Delta\text{RSS} = \sum_{i = s}^{t} \left ( y_i - \bar{y}_{s:t} \right)^2 - \sum_{i = s}^{\tau} \left ( y_i - \bar{y}_{s:\tau} \right)^2 - \sum_{i = \tau + 1}^{t} \left ( y_i - \bar{y}_{\tau+1:t} \right)^2 ,
+$$
+
+the cost above drops by exactly $\Delta\text{RSS} / (2\sigma^2)$, and so the extra change is accepted precisely when
+
+$$
+\Delta\text{RSS} > 2 \beta \sigma^2 .
+$$
+
+The evidence for a change, $\Delta\text{RSS}$, is a property of the data, and the penalty $\beta$ is fixed in advance. The variance we plug in is therefore nothing but the *scale* against which that evidence is measured, and getting it wrong moves the bar:
+
+-   If we **under**-estimate the variance, choosing a value for $\sigma^2$ that is too small, the bar $2\beta\sigma^2$ drops. Fluctuations that are really just noise now clear it, and the algorithm returns **too many** changepoints, identifying noise as changepoints.
+-   Conversely, if we **over**-estimate the variance with a value that is too high, the bar rises. Genuine changes now fail to clear it, and the algorithm returns **too few** changepoints -- possibly none at all.
+
+Equivalently, and this is how it is usually done in practice: instead of passing $\sigma^2$ to the algorithm we rescale the data, $y_t \mapsto y_t / \tilde\sigma$, and run with $\sigma^2 = 1$. Dividing by too large a $\tilde\sigma$ squashes every jump in the signal towards zero while the penalty stays exactly where it was, and the changes vanish.
 
 ### Neuroblastoma Example: The Impact of Mis-specified Variance
 
-Consider the neuroblastoma dataset as an example. If we run a changepoint detection method like PELT or BS on this data without any pre-processing, we might observe that the algorithm does not detect any changes at all:
+The second of those two bullets is not a hypothetical, and the neuroblastoma dataset is a good illustration of it. The logratios there are copy-number measurements living on a very small scale: the whole series spans a fraction of a unit, and the standard deviation of its noise is roughly an order of magnitude below $1$. But `cpt.mean` assumes $\sigma^2 = 1$ unless we tell it otherwise, so running it on the raw data asserts a noise variance perhaps a hundred times larger than the truth. That is an **over**-estimate of the variance, and by the bullet above we should expect too few changes. In fact, if we run a changepoint detection method like PELT or BS on this data without any pre-processing, we observe that the algorithm does not detect any changes at all:
 
 ```{r}
 #| echo: false
@@ -250,19 +266,30 @@ p
 summary(out_op)
 ```
 
-In this example, PELT fails to detect any changes because the scale of the data suggests a lower variance than expected, affecting the algorithm's sensitivity to changes.
+PELT finds nothing, even though the changes are perfectly visible by eye in the plot above. Nothing is wrong with the algorithm: with $\sigma^2$ pinned at $1$ while the true noise level is far smaller, the bar $2\beta\sigma^2$ that a split has to clear is enormous compared with the actual size of the jumps in these data. This is exactly the over-estimation case, and it costs us every single change. The fault lies entirely in the variance we handed the algorithm -- so let us estimate it instead.
 
 ### Addressing Mis-specified Variance with Robust Estimators
 
-One problem with estimating the variance in the change-in-mean scenario, is that depending on the size of the changes, these can skew your estimate...
+One problem with estimating the variance in the change-in-mean scenario, is that depending on the size of the changes, these can skew your estimate: the sample variance of $y_{1:n}$ measures the spread of the data around a *single* global mean, so it charges every change in the signal to the noise. On a series with a handful of large jumps, $\bar S(y_{1:n})$ can be several times $\sigma^2$.
 
 One way to solve the issue of this, is that, on the assumption that the data is i.i.d. Gaussian, looking at the lag-1 differences $z_t = y_t - y_{t-1} \ \forall \quad t = 2, \dots, n$:
 
 ```{r}
-qplot(x = 1:(n-1), y = diff(y)) + theme_minimal()
+ggplot(tibble(t = 2:n, z = diff(y)), aes(x = t, y = z)) +
+  geom_point(alpha = 0.6) +
+  labs(x = "t", y = "lag-1 difference") +
+  theme_minimal()
 ```
 
-And compute the sample variance across all these differences as an estimator for our sigma square: $\hat \sigma^2 = \bar S(z_{1:n})$. However, we have not fixed our problem... yet!
+Differencing kills the signal. If $y_t = \mu_t + \epsilon_t$ with $\mu_t$ piecewise constant, then for every $t$ that does not immediately follow a change we have $\mu_t = \mu_{t-1}$, so $z_t = \epsilon_t - \epsilon_{t-1}$ carries no signal at all. Only the handful of differences straddling a changepoint are contaminated, out of the $n-1$ available.
+
+We must be careful with the scale, though. The two noise terms in $z_t = \epsilon_t - \epsilon_{t-1}$ are independent, so
+
+$$
+\text{Var}(z_t) = \text{Var}(\epsilon_t) + \text{Var}(\epsilon_{t-1}) = 2\sigma^2 ,
+$$
+
+which is **twice** the variance we are after. The sample variance across all these differences therefore estimates $2\sigma^2$, not $\sigma^2$, and the estimator we want is $\hat \sigma^2 = \bar S(z_{1:n}) / 2$. Do not drop that factor of $2$: by the previous section, feeding the algorithm a variance twice too large doubles the bar $2\beta\sigma^2$, and you will under-segment. However, we have not fixed our problem... yet!
 
 What happens exactly at $t = \tau +1$? Well, across these observations, our $z_{\tau + 1}$ appears as an outlier (why?). This can still skew our estimate of the variance.
 
@@ -274,17 +301,29 @@ $$
 \text{MAD} = \text{median}(|z_i - \text{median}(z_{1:n})|)
 $$
 
-This estimator computes the median of the absolute deviations from the median of the data.
+This estimator computes the median of the absolute deviations from the median of the data. A single wild difference at a changepoint barely moves a median, whereas it moves a sample variance a great deal -- which is exactly the robustness we were after.
 
-However, for asymptotical consistency, to fully convert MAD into a robust variance estimate, we can use:
+Converting the MAD into an estimate of $\sigma$ takes two steps. First, for asymptotic consistency, $1.4826 \times \text{MAD}$ is an approximately unbiased estimate of the standard deviation of the $z_t$ under the assumption of normally distributed data. Second, that standard deviation is $\sqrt{2}\sigma$ and not $\sigma$, so we must divide by $\sqrt 2$. Together:
 
 $$
-\hat \sigma_{\text{MAD}} = 1.4826 \times \text{MAD}
+\hat \sigma_{\text{MAD}} = \frac{1.4826 \times \text{MAD}(z_{1:n})}{\sqrt{2}}
 $$
 
-This scaling factor ensures that $\sigma_{\text{MAD}}$ provides an approximately unbiased estimate of the standard deviation under the assumption of normally distributed data.
+In R, `mad()` already applies the $1.4826$ factor for you, so the whole estimator is a single line -- provided you remember the $\sqrt 2$:
 
-We then can divide our observations by this value to obtain ready-to-analyse observations. Go back and check the scale of the data in the segmentations in Week 8!
+```{r}
+sigma_hat <- mad(diff(y)) / sqrt(2)
+sigma_hat
+```
+
+Note how far that is from the $\sigma = 1$ that `cpt.mean` implicitly assumed above. We then can divide our observations by this value to obtain ready-to-analyse observations, and rerun the segmentation:
+
+```{r}
+out_scaled <- cpt.mean(y / sigma_hat, method = "PELT")
+cpts(out_scaled)
+```
+
+The changes we could see by eye, and which the raw fit missed entirely, are now recovered. Go back and check the scale of the data in the segmentations in Week 8!
 
 While this trick provides a solution for handling variance estimation in the change-in-mean problem, more sophisticated models may require the estimation of additional parameters. And more advanced techniques are needed to ensure that all relevant parameters are accurately estimated (this is very much an open are of research)!
 
@@ -295,92 +334,6 @@ There is one final way in which real data can violate our assumptions, and after
 To a change-in-mean model, those excursions are indistinguishable from genuine shifts in the signal. The typical symptom is that, under positive temporal dependence, we **overestimate the number of changepoints**: the algorithm places spurious changes to track what is really just autocorrelated noise. Residual diagnostics can help you spot this: check the ACF of the residuals from your segmentation, exactly as you did when assessing trend models in the first part of the module.
 
 What can be done? The change-in-slope model of Week 7 is one pragmatic way of accounting for smoothly drifting behaviour without adding spurious mean shifts. Alternatively, more sophisticated models explicitly combine an autoregressive noise process with abrupt changes in the signal — one such model is DeCAFS, from @romano2021detecting, which detects abrupt changes in the presence of local fluctuations and autocorrelated noise. These models are beyond the scope of this module, but they are the natural meeting point of its two halves: the dependence models of Part I, and the changepoint methods of Part II.
-
-::: {.cut}
-**Removal candidate** (*NP-PELT is beyond the new module descriptor; candidate cut*).
-
-## Non-Parametric Models
-
-A alternative approach for detecting changes in real data, especially when we don't want to make specific parametric assumptions, is to use a non-parametric cost function. This method allows us to detect general changes in the distribution of the data, not just changes in the mean or variance. One such approach is the Non-Parametric PELT (NP-PELT) method, which focuses on detecting any changes in the underlying distribution of the data.
-
-For example, let us have a look at one of the sequences from the Yahoo! Webscope dataset ydata-labeled-time-series-anomalies-v1_0 \[http://labs.yahoo.com/Academic_Relations\]:
-
-```{r}
-
-A1 <- read_csv("extra/A1_yahoo_bench.csv")
-
-ggplot(A1, aes(x = timestamp, y = value)) +
-  geom_vline(xintercept = which(A1$is_anomaly == 1), alpha = .3, col = "red") +
-  geom_point() +
-  theme_minimal()
-
-```
-
-Following @haynes2017nonpar, we introduce the NP-PELT approach. Let $F_{i:n}(q)$ denote the unknown cumulative distribution function (CDF) for the segment $y_{1:n}$, where $n$ indexes the data points. Similarly, let $\hat{F}_{1:n}(q)$ be the empirical CDF, which provides an estimate of the true distribution over the segment. The empirical CDF is given by:
-
-$$
-\hat{F}_{1:n}(q) = \frac{1}{n} \left\{ \sum_{j=1}^{n} \mathbb{I}(y_j < q) + 0.5 \times \mathbb{I}(y_j = q) \right\}.
-$$
-
-Here, $\mathbb{I}(y_j < q)$ is an indicator function that equals 1 if $y_j < q$ and 0 otherwise, and the term $0.5 \times \mathbb{I}(y_j = q)$ handles cases where $y_j$ equals $q$.
-
-Under the assumption that the data are independent, the empirical CDF $\hat{F}_{1:n}(q)$ follows a Binomial distribution. Specifically, for any quantile $q$, we can write:
-
-$$
-n\hat{F}_{1:n}(q) \sim \mathrm{Binom}(n, F_{1:n}(q)).
-$$
-
-This means that the number of observations $y_j$ less than or equal to $q$ follows a Binomial distribution, with $n$ trials and success probability equal to the true CDF value $F_{1:n}(q)$ at $q$.
-
-Using this Binomial approximation, we can derive the log-likelihood of a segment of data $y_{\tau_1+1:\tau_2}$, where $\tau_1$ and $\tau_2$ are the changepoints marking the beginning and end of the segment, respectively. The log-likelihood is expressed as:
-
-$$
-\mathcal{L}(y_{\tau_1+1:\tau_2}; q) = (\tau_2 - \tau_1) \left[\hat{F}_{\tau_1+1:\tau_2}(q) \log(\hat{F}_{\tau_1+1:\tau_2}(q)) - (1-\hat{F}_{\tau_1+1:\tau_2}(q))\log(1-\hat{F}_{\tau_1+1:\tau_2}(q)) \right].
-$$
-
-This cost function compares the empirical CDF of at the right and at the left of this data points, for all the points:
-
-```{r}
-#| echo: false
-#| warning: false
-# Load necessary libraries
-library(ggplot2)
-library(dplyr)
-
-# Simulate some data
-set.seed(123)
-
-# Pre-change data
-pre_change <- data.frame(y = sort(rnorm(50, mean = 5, sd = 2)), group = "1. Pre-change")
-
-# Post-change data
-post_change <- data.frame(y = sort(rnorm(50, mean = 7, sd = 10)), group = "2. Post-change")
-
-# Combine both datasets
-combined_data <- rbind(pre_change, post_change)
-
-# Create ECDF plots
-ggplot(combined_data, aes(y)) +
-  stat_ecdf(geom = "step") +  # Plot the ECDF as steps
-  geom_point(stat = "ecdf", aes(y = y), size = 2) +  # Add points
-  facet_wrap(~group, scales = "free_x") +  # Separate plots for pre- and post-change
-  labs(x = "y", y = expression(F[n](y))) +  # Change axis label to 'y'
-  theme_minimal() +  # Use a clean minimal theme
-  xlim(0, 10) +
-  theme(panel.grid.minor = element_blank())  # Optional: clean up minor gridlines
-
-```
-
-In practice, NP-PELT on the previous sequence gives the following:
-
-```{r}
-library(changepoint.np)
-
-y <- A1$value
-
-cpt.np(y, penalty = "Manual", pen.value = 25 * log(length(y))) |> plot(ylab = "y")
-```
-:::
 
 ## Exercises
 
@@ -418,3 +371,51 @@ abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
 ```
 
 2. The residuals-over-time plot from the Simpsons fit above shows long runs of positive and negative residuals within segments. In light of the discussion on temporal dependence, how would you check whether the number of changepoints has been overestimated, and which diagnostic from the first part of the module would you use?
+
+### Lab
+
+1.  **Residual diagnostics on a real sequence.** We return to the neuroblastoma copy-number data of Weeks 8 and 9. Load one profile with:
+
+    ```{r}
+    #| eval: false
+    library(tidyverse)
+    library(changepoint)
+    data(neuroblastoma, package = "neuroblastoma")
+
+    y <- neuroblastoma[["profiles"]] |>
+      filter(profile.id == 4, chromosome == 2) |>
+      pull(logratio)
+    ```
+
+    a.  Rescale the series by a robust estimate of the noise standard deviation, `y <- y / (mad(diff(y)) / sqrt(2))`, then fit PELT for a change in mean with the MBIC penalty and plot the data together with the estimated changepoints.
+
+    b.  Produce the three diagnostics of this chapter -- histogram of the residuals, normal Q-Q plot, and residuals over time with the change locations superimposed. Is there any evidence of over- or under-fitting?
+
+    c.  Refit with `penalty = "Manual"` and a `pen.value` well *below* the MBIC value (try $\beta = \log(n)/2$), and then well *above* it (try $\beta = 80\log(n)$), and redraw the three diagnostics each time. Which plot, and which feature of it, gives away over-fitting, and which gives away under-fitting? Note in particular what does *not* show up in the histogram and Q-Q plot.
+
+    d.  For your preferred fit, plot the ACF of the residuals. Then simulate a sequence with **no changes at all** but autocorrelated noise,
+
+    ```{r}
+    #| eval: false
+    set.seed(1)
+    y_ar <- arima.sim(model = list(ar = 0.9), n = 1000)
+    ```
+
+    fit PELT with the MBIC penalty, and look at how many changes it reports. Plot the ACF of the residuals of this fit, and of the raw series. What does this tell you about using a change-in-mean model on dependent data?
+
+2.  **Estimating the variance, and getting it wrong.**
+
+    a.  Let $y_t = \mu_t + \epsilon_t$ with $\epsilon_t$ i.i.d. $\mathcal{N}(0, \sigma^2)$ and $\mu_t$ piecewise constant. Show, in one line, that for every $t$ that does not immediately follow a changepoint the lag-1 difference $z_t = y_t - y_{t-1}$ has mean $0$ and variance $2\sigma^2$, while at $t = \tau + 1$ it has mean $\Delta\mu$. Hence explain why a robust estimator of $\sigma$ is
+
+    ```{r}
+    #| eval: false
+    sigma_hat <- function(y) mad(diff(y)) / sqrt(2)
+    ```
+
+    remembering that R's `mad()` already includes the $1.4826$ factor.
+
+    b.  Simulate 200 replicates of a sequence of length $n = 1000$ with $\sigma = 1$ and nine equally spaced changes of size $\pm 3$. For each replicate compute three estimates of $\sigma$: `sd(y)`, `sd(diff(y))/sqrt(2)` and `mad(diff(y))/sqrt(2)`. Summarise the three sampling distributions (a boxplot is enough). Which are biased, in which direction, and why?
+
+    c.  Take one of those sequences. For $\tilde\sigma \in \{\hat\sigma/4,\ \hat\sigma/2,\ \hat\sigma,\ 2\hat\sigma,\ 4\hat\sigma\}$ run `cpt.mean(y / sigma_tilde, method = "PELT", penalty = "MBIC")` and record the number of changepoints. Plot $\hat K$ against $\tilde\sigma$. Does *under*-estimating the variance give you too many changes, or too few? Justify the direction of the effect by looking at when the penalised cost accepts an extra change.
+
+    d.  Finally, run PELT on the *raw* neuroblastoma logratios of lab exercise 1, with no rescaling at all, and compare with the rescaled fit. Explain what you see in the light of (c).

@@ -351,19 +351,19 @@ cusum_plot <- function(y, low) {
   return(combined_plot)
 }
 
-cusum_plot(y, 1)
+cusum_plot(y, 0)
 ```
 
 **Step 2:**
 
 From the first step, we have to check now two splits:
 
--   The first left split, **1-LEFT** in the plot below, covers data $y_{1:100}$. We can see that from here, the min of our statistic is below the threshold, therefore we won't declare any further change in this subset.
+-   The first left split, **1-LEFT** in the plot below, covers data $y_{1:100}$. We can see that from here, the min of our statistic stays above the threshold, therefore we won't declare any further change in this subset.
 
 -   The first right split, **1-RIGHT** covers data $y_{101:400}$. We can see that here, the min of the statistics, is below the threshold, and therefore we identify a second change at $\hat\tau = 297$. This is not exactly 300, so we don't have a perfect estimate. Despite this is not ideal, this is the best point we have found and therefore we have to continue!
 
 ```{r echo=F}
-ggarrange(cusum_plot(y[1:100], 1), cusum_plot(y[101:400], 101), labels = c("1-LEFT", "1-RIGHT"), widths = c(1.5, 2.5))
+ggarrange(cusum_plot(y[1:100], 0), cusum_plot(y[101:400], 100), labels = c("1-LEFT", "1-RIGHT"), widths = c(1.5, 2.5))
 ```
 
 **Step 3:**
@@ -372,22 +372,22 @@ In step 3, we have to check again two splits:
 
 -   The second left split, **2-LEFT** in the plot below, covers data $y_{101:297}$. Now, it's in this split that the statistics goes below the threshold! The third estimated change is at $\hat\tau = 203$, again slightly off the real one at 200. We continue investigating this split...
 
--   The second right split, **2-RIGHT** covers data $y_{298:400}$. In this last split, the min is not over the threshold, therefore we stop the search.
+-   The second right split, **2-RIGHT** covers data $y_{298:400}$. In this last split, the min does not go below the threshold, therefore we stop the search.
 
 ```{r echo=F}
-ggarrange(cusum_plot(y[101:297], 100), cusum_plot(y[298:400], 301), labels = c("2-LEFT", "2-RIGHT"), widths = c(2.7, 1.3))
+ggarrange(cusum_plot(y[101:297], 100), cusum_plot(y[298:400], 297), labels = c("2-LEFT", "2-RIGHT"), widths = c(2.7, 1.3))
 ```
 
 **Step 4:**
 
 In step 4, we check:
 
--   The third left split, **3-LEFT** in the plot below, covers data $y_{101:203}$. The minimum, in here is not over the threshold.
+-   The third left split, **3-LEFT** in the plot below, covers data $y_{101:203}$. The minimum, in here, does not go below the threshold.
 
--   The third right split, **3-RIGHT** covers data $y_{204:298}$. Similarly, the minimum is not over the threshold.
+-   The third right split, **3-RIGHT** covers data $y_{204:297}$. Similarly, the minimum does not go below the threshold.
 
 ```{r echo=F}
-ggarrange(cusum_plot(y[101:203], 100), cusum_plot(y[204:298], 203), labels = c("3-LEFT", "3-RIGHT"))
+ggarrange(cusum_plot(y[101:203], 100), cusum_plot(y[204:297], 203), labels = c("3-LEFT", "3-RIGHT"))
 ```
 
 The algorithm therefore terminates!
@@ -570,7 +570,7 @@ tau_hat = which.min(costs)
 
 We range across `1:t` as R index starts from 1, so everything is shifted by 1 (that's why in the cost we have just $\tau$ instead of $\tau + 1$. Remember that the `map_dbl()` function is used to apply a function to each element of a vector and return a new vector. This would be more efficient and faster. We will code the Optimal Partitioning algorithm in the lab.
 
-Running the Optimal Partitioning method on our example scenario, with the same penalty $\beta = 2 \log(400) =$ `{r} round(2 * log(400), 2)` as above, gives changepoint locations $\tau_{1:4} = \{100, 203, 301\}$.
+Running the Optimal Partitioning method on our example scenario, with the same penalty $\beta = 2 \log(400) =$ `{r} round(2 * log(400), 2)` as above, gives changepoint locations $\tau_{1:3} = \{100, 203, 301\}$.
 
 ```{r echo=FALSE}
 library(changepoint)
@@ -585,14 +585,16 @@ So we can see how on this dataset in particular, OP performs slightly better tha
 
 Returning to the original example at the start of the chapter, the neuroblastoma dataset, we run both Binary Segmentation, and Optimal Partitioning.
 
-We report results in the plot below (blue for BS, green for OP). In this case, the algorithms return the same four changepoints:
+Before running anything, we rescale the logratios by a robust estimate of the noise standard deviation, so that the $\sigma^2 = 1$ assumed by our cost is a reasonable one. We will come back to why this matters, and to how that estimate is built, in the next two weeks.
+
+We report the results in the plot below: Binary Segmentation in blue (dotted lines, with the estimated locations labelled along the top) and Optimal Partitioning in green (solid lines, labelled along the bottom). Both procedures split the chromosome into regions of clearly different copy number, and here they agree completely: the two sets of labels are the same, so every blue dotted line sits underneath a green solid one. That agreement is a property of this profile, not a guarantee. On the simulated sequence earlier in the chapter the two did disagree, Binary Segmentation placing the last change at 297 and Optimal Partitioning at 301.
 
 ```{r echo=FALSE}
 
 one.dt <- nb.dt |> filter(profile.id==4, chromosome==2)
 
 y <- one.dt$logratio
-y <- y/mad(diff(y))
+y <- y/(mad(diff(y))/sqrt(2))
 n <- length(y)
 
 # Apply Binary Segmentation and Optimal Partitioning
@@ -632,9 +634,9 @@ p
 
 Some of you might come up with two (very interesting) questions that hopefully we will answer next week...
 
--   If the methods perform roughly the same, which one do I choose?
+-   If two algorithms give me similar, but not identical, segmentations, which one do I trust?
 
--   Why is the data on a different scale than that presented at the start of the chapter?
+-   Why did we have to rescale the data before segmenting it, and what would have happened had we not?
 
 ## Exercises
 
@@ -662,55 +664,84 @@ Some of you might come up with two (very interesting) questions that hopefully w
 
 ### Lab
 
-1.  Code the Optimal Partitioning algorithm for the Gaussian change-in-mean case.\
+1.  **Code the Optimal Partitioning algorithm for the Gaussian change-in-mean case.**
 
-Your function should take as input three things:
+    Your function should take as input three things:
 
--   A vector `y`, our observations
--   A double `penalty`, corresponding to the $\beta$ penalty of our penalised cost
--   A function `COST`. This function should take as input arguments `y, s, t`, and act as $\mathcal{L}(y_{s:t})$. You will find a skeleton below. Note: with adequate indexing, you can pass to COST just the data `y`!
+    -   A vector `y`, our observations
+    -   A double `penalty`, corresponding to the $\beta$ penalty of our penalised cost
+    -   A function `COST`. This function should take as input arguments `y, s, t`, and act as $\mathcal{L}(y_{s:t})$. You will find a skeleton below. Note: with adequate indexing, you can pass to COST just the data `y`!
 
-```{r, eval=FALSE}
-OP <- function (y, penalty, COST) {
+    ```{r}
+    #| eval: false
+    OP <- function (y, penalty, COST) {
 
-  ### pre-compute all the costs here
+      ### pre-compute all the costs here
 
-  ### your initialization here
+      ### your initialization here
 
-  for (t in 1:n) {
+      for (t in 1:n) {
 
-    ### your recursion here
+        ### your recursion here
 
-  }
+      }
 
+      return(changepoints)
+    }
+    ```
 
-  return(changepoints)
-}
-```
+    a.  Start from the cost. For the Gaussian change-in-mean case, a skeleton is:
 
-For this exercise, we are implementing the Gaussian change-in-mean case. Therefore, a skeleton for our cost function will be:
+    ```{r}
+    #| eval: false
+    costMean = function(y, s, t) {
 
-```{r, eval=FALSE}
-costMean = function(y, s, t) {
+      # code for computing the Gaussian change-in-mean cost here
 
-  # code for computing the Gaussian change-in-mean cost here
+      return(your_cost)
+    }
+    ```
 
-  return(your_cost)
-}
-```
+    b.  Now write the recursion of @eq-optimal-partitioning, storing at each $t$ both the optimal cost $\mathcal{Q}_{t, \beta}$ and the vector of changepoints $cp_t$.
 
-You should be then able to call your `OP` function as:
+    c.  You should be then able to call your `OP` function as:
 
-```{r, eval=FALSE}
-set.seed(123)
-y <- c(rnorm(100), rnorm(100, 5), rnorm(100, -1))
-OP(y, 15, costMean)
-```
+    ```{r}
+    #| eval: false
+    set.seed(123)
+    y <- c(rnorm(100), rnorm(100, 5), rnorm(100, -1))
+    OP(y, 15, costMean)
+    ```
 
-This should return 100, 200.
+    This should return 100, 200.
 
-**Tips:**
+    **Tips:**
 
-a.  Again, you can pre-compute all the possible $\mathcal{L}(y_{l:u})$, for $u \geq l$ to save computational time.
+    -   Again, you can pre-compute all the possible $\mathcal{L}(y_{l:u})$, for $u \geq l$ to save computational time.
 
-b.  Be very careful with indexing... R starts indexing at 1, however, in the pseudocode, you have one element that starts at 0...
+    -   Be very careful with indexing... R starts indexing at 1, however, in the pseudocode, you have one element that starts at 0...
+
+2.  **Making it faster, and changing the cost.**
+
+    a.  Write two further versions of your `OP`: one that computes the segment costs on the fly inside a `map_dbl()` call, and one that pre-computes the whole cost matrix and then replaces the inner loop by the vectorised
+
+    ```{r}
+    #| eval: false
+    costs <- Q[1:t] + L[1:t, t] + penalty
+    ```
+
+    Time the three versions with `system.time()` on a sequence of length $n = 1200$. Which of the two ingredients — pre-computing the costs, or vectorising the recursion — buys you the most?
+
+    b.  Nothing in your `OP` function is specific to the change in mean: only `COST` is. Starting from @eq-segment_cost, and using the Gaussian change-in-variance derivation of Week 7 (mean known and equal to zero), show that the cost of a segment is
+        $$
+        \mathcal{L}(y_{s:t}) = (t - s + 1) \log\left( \frac{1}{t - s + 1}\sum_{i=s}^{t} y_i^2 \right),
+        $$
+        code it as `costVar(y, s, t)`, and run your `OP` with it on
+
+    ```{r}
+    #| eval: false
+    set.seed(123)
+    y <- c(rnorm(100), rnorm(100, sd = 2), rnorm(100, sd = 0.5))
+    ```
+
+    with $\beta = 2\log(n)$. Does it recover the two changes? What happens to the segmentation as you double, and then halve, the penalty?

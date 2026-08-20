@@ -13,15 +13,14 @@ book:
         - 02-second-order.qmd
         - 03-arma.qmd
         - 04-arima-estimation.qmd
-        - 05-forecasting.qmd
-        - 06-arch.qmd
+        - 05-forecasting-volatility.qmd
     - part: "Changepoint Detection"
       chapters:
-        - 07-intro-changepoints.qmd
-        - 08-cusum-control.qmd
-        - 09-multiple-changes.qmd
-        - 10-pelt-penalties.qmd
-        - 11-real-data.qmd
+        - 06-intro-changepoints.qmd
+        - 07-cusum-control.qmd
+        - 08-multiple-changes.qmd
+        - 09-pelt-penalties.qmd
+        - 10-real-data.qmd
     - references.qmd
 
 bibliography: references.bib

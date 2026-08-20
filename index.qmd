@@ -16,18 +16,18 @@ Across ten weeks we will cover the following topics:
 | 2 | Second-order structure: autocovariance, stationarity and white noise |
 | 3 | Linear time series models: MA and AR processes |
 | 4 | ARMA and ARIMA models, estimation and model building |
-| 5 | Forecasting, and volatility modelling |
+| 5 | Forecasting, and volatility modelling (ARCH) |
 | 6 | An introduction to changepoint detection and the CUSUM statistics |
 | 7 | Controlling the CUSUM and some additional models |
 | 8 | Dealing with multiple changes |
-| 9 | PELT, WBS and penalty selection |
+| 9 | PELT and penalty selection |
 | 10 | Working with real world data |
 
 : {tbl-colwidths="[10,90]"}
 
 We will be using R as the programming language for this module. If you're unfamiliar with it, make sure you cover the first three weeks of [MATH245](https://lumath245.github.io/_book/index.html).
 
-Every week, you are expected to follow two hours of lectures, and, on most weeks, one computer-aided lab. Over the lectures, we will cover the core concepts and the pen-and-paper derivations behind the methods. At the end of each chapter, you will find exercises: written exercises deal with computations and details about the methodologies, and are ideal preparation for the weekly quizzes and the assessments, while during the lab sessions you'll give a go at programming the various algorithms and running real-world examples. The labs will also function as workshops, where you can receive feedback on the formative quiz questions.
+Every week, you are expected to follow two hours of lectures, and, on most weeks, one computer-aided lab. Over the lectures, we will cover the core concepts and the pen-and-paper derivations behind the methods. At the end of each chapter, you will find four exercises: two *written exercises*, dealing with computations and details about the methodologies, which are ideal preparation for the weekly quizzes and the assessments; and two *lab exercises*, where you'll give a go at programming the various algorithms and running real-world examples. The four are designed to fill a two-hour lab session. The labs will also function as workshops, where you can receive feedback on the formative quiz questions.
 
 **You will find the solutions to the exercises on the Moodle page, released weekly**. If you cannot access the Moodle page, and you still would like to have these solutions, please get in touch with me.
 

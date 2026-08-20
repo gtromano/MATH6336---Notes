@@ -1,4 +1,4 @@
-# PELT, WBS and Penalty Selection
+# PELT and Penalty Selection
 
 *This chapter covers Week 9 of the module.*
 
@@ -6,13 +6,11 @@
 
 - Be able to compare Binary Segmentation and Optimal Partitioning in terms of segmentation accuracy and computational cost
 - Understand the PELT pruning condition, and why pruning preserves the exactness of the Optimal Partitioning solution
-- [Understand how WBS improves on Binary Segmentation by drawing random intervals]{.cut}
 - Know the AIC, BIC and MBIC penalties and their behaviour as the sample size grows
 - Be able to select a penalty in practice, including via CROPS and elbow plots
 
 ```{r echo=FALSE, message=FALSE}
 library(tidyverse)
-library(ggpubr)
 library(changepoint)
 ```
 
@@ -22,133 +20,23 @@ When deciding which segmentation approach to use, Binary Segmentation (BS) and O
 
 ### Quality of the Segmentation
 
-Generally, Optimal Partitioning (OP) provides the *most accurate segmentation*, especially when we have a well-defined model and expect precise changepoint detection. OP ensures that the solution is optimal by globally minimizing the cost function across all possible segmentations. This is ideal for datasets with clear changes, even if noise is present.
+Generally, Optimal Partitioning (OP) provides the *most accurate segmentation*, especially when we have a well-defined model and expect precise changepoint detection. OP ensures that the solution is optimal by globally minimizing the penalised cost across all possible segmentations. Binary Segmentation, instead, is *greedy*: at each iteration it looks only for the single largest change, and every later split is confined to the pieces that the earlier splits created. When the signal is not perfectly clear, a mistake made early on is never revisited.
 
-Let's consider a case with true changepoints at $\tau = 100, 200, 300$, and segment means $\mu_{1:4} = 2, 1, -1, 1.5$:
+Let's see this on a sequence with true changepoints at $\tau = 100, 200, 300$, segment means $\mu_{1:4} = (2, 1, -1, 1.5)$, and penalty $\beta = 2\log(400)$. The plot below shows the data (points), the true signal (red, dashed), the Binary Segmentation estimates (blue, dotted) and the Optimal Partitioning estimates (green, solid):
 
-```{r echo=FALSE}
-
-cusum_plot <- function(y, low) {
-  # Calculate CUSUM statistics
-cusum_results <- LR(y)
-
-n <- length(y)
-
-mu <- c(rep(mean(y[1:cusum_results$tau]), cusum_results$tau),
-  rep(mean(y[(cusum_results$tau+1):n]), n - cusum_results$tau))
-
-# Create a data frame for the CUSUM trace
-cusum_df <- data.frame(
-  x = 1:(n - 1) + low,
-  y = y[1:(n - 1)],
-  mu = mu[1:(n - 1)],
-  LR = - cusum_results$LR / 2
-)
-
-# Plot 1: Time series
-p1 <- ggplot(cusum_df, aes(x = x, y = y)) +
-  geom_point() +
-  geom_line(aes(x = x, y = mu), col="blue") +
-  theme_minimal()
-
-# Plot 2: CUSUM trace
-p2 <- ggplot(cusum_df, aes(x = x, y = LR)) +
-  geom_line() +
-  geom_line(data = cusum_df |> filter(LR < -beta), aes(x = x, y = LR), col = "pink") +
-  geom_hline(yintercept = -beta, col="pink") +
-  geom_vline(xintercept = cusum_results$tau + low, col="red") +
-  theme_minimal()
-
-combined_plot <- ggarrange(p1, p2, align = "hv", nrow = 2)
-return(combined_plot)
-}
-LR <- function(x) {
-  #input is data vector length >=2
-  S <- cumsum(x) #calculate cummulate sum of data
-  n <- length(x) #number of data points
-  tau <- 1:(n - 1) #possible change-point locations to test
-  D <- S[tau] / tau - (S[n] - S[tau]) / (n - tau) #difference in means
-  LR <- D ^ 2 * tau * (n - tau) / n #LR statistic at locations tau
-  #return LR statistic and estimate of tau
-  return(list(LR = LR, LR_max = max(LR), tau.hat = which.max(LR)))
-}
-
-beta <- round(2 * log(400), 2)
-
-#| fig-height: 2
+```{r echo=FALSE, warning=FALSE}
 mu <- c(rep(2, 100), rep(1, 100), rep(-1, 100), rep(1.5, 100))
 
 set.seed(27)
 y <- mu + rnorm(400)
-# Calculate CUSUM statistics
-cusum_results <- LR(y)
-
-# Create a data frame for the CUSUM trace
-cusum_df <- data.frame(
-  x = 1:(length(y) - 1),
-  y = y[1:(length(y) - 1)],
-  mu = mu[1:(length(mu) - 1)],
-  CUSUM = cusum_results$LR
-)
-
-cs_res_tot <- cusum_df
-
-# Plot 1: Time series
-p1 <- ggplot(cusum_df, aes(x = x, y = y)) +
-  geom_point() +
-  geom_line(aes(x = x, y = mu), col="red") +
-  theme_minimal()
-p1
-```
-
-While the underlying signal follows these clear shifts, noise complicates segmentation. Binary Segmentation uses a greedy process where each iteration looks for the largest changepoint. Although fast, this local search can make mistakes if the signal isn't perfectly clear, particularly in the early stages of the algorithm. For example, running BS on this dataset introduces a mistake at $\tau = 136$, as shown in the plot below:
-
-```{r echo=FALSE}
-#| fig-height: 3
-cusum_plot(y, 1)
-```
-
-This error is carried in the subsequent steps, and the full binary segmentation algorithm will output an additional change at $\tau = 136$... Optimal Partitioning (OP), on the other hand, evaluates all possible segmentations considers the overall fit across the entire sequence. It is therefore less susceptible to adding "ghost" changepoints, as rather than focusing on the largest change at each step.
-
-To illustrate, we compare the segmentations generated by both approaches:
-
-```{r echo=FALSE, warning=FALSE}
 
 # Apply Binary Segmentation and Optimal Partitioning
 out_bs <- cpt.mean(y, penalty = "Manual", pen.value = 2 * log(400), method = "BinSeg")
 out_op <- cpt.mean(y, penalty = "Manual", pen.value = 2 * log(400), method = "PELT")
 
-# Create a data frame for plotting
-df <- data.frame(
-  x = 1:400,
-  y = y,
-  true_mu = mu
-)
-
 bs_cpts <- cpts(out_bs)
 op_cpts <- cpts(out_op)
 
-# Plot data with changepoints
-p <- ggplot(df, aes(x = x, y = y)) +
-  geom_point(alpha = 0.6) +
-  geom_line(aes(y = true_mu), color = "red", linetype = "dashed", size = 1.2) +
-
-  # Add Binary Segmentation changepoints
-  geom_vline(xintercept = bs_cpts, linetype = "dotted", color = "blue", size = 1.1) +
-  annotate("text", x = bs_cpts, y = max(y), label = paste("BS:", bs_cpts), color = "blue", hjust = -0.1, vjust = 1) +
-
-  # Add Optimal Partitioning changepoints
-  geom_vline(xintercept = op_cpts, linetype = "solid", color = "green", size = 1.1) +
-  annotate("text", x = op_cpts, y = min(y), label = paste("OP:", op_cpts), color = "green", hjust = -0.1, vjust = -1) +
-
-  # Titles and theme
-  labs(
-    title = "Comparison of Binary Segmentation and Optimal Partitioning",
-    x = "Time",
-    y = "Signal"
-  ) +
-  theme_minimal()
-
 # Create a data frame for plotting
 df <- data.frame(
   x = 1:400,
@@ -157,7 +45,7 @@ df <- data.frame(
 )
 
 # Plot data with changepoints
-p <- ggplot(df, aes(x = x, y = y)) +
+ggplot(df, aes(x = x, y = y)) +
   geom_point(alpha = 0.6) +
   geom_line(aes(y = true_mu), color = "red", linetype = "dashed") +
 
@@ -174,9 +62,11 @@ p <- ggplot(df, aes(x = x, y = y)) +
     x = "Time") +
   theme_minimal()
 
-p
-
 ```
+
+The very first split chosen by Binary Segmentation is the best *single* split of the whole sequence, and here it lands at $\tau = 136$ — inside the second segment, where no change occurs at all. No single one of the three true changes dominates the sequence on its own, and the CUSUM statistic is maximised in between them. That mistake is then carried into every subsequent step, and the full algorithm reports a "ghost" change at $\tau = 136$ alongside the real ones. Optimal Partitioning, which scores whole segmentations rather than one split at a time, is not fooled: it recovers the three true changes.
+
+This is not bad luck, and more data would not cure it: greedy search is *why* it happens. Whenever we can afford it, then, we want the exact solution.
 
 ### Computational Complexity
 
@@ -188,11 +78,9 @@ Specifically:
 
 -   **Optimal Partitioning**, on the other hand, solves the changepoint problem by recursively considering every possible split point up to time $t$. The result is an optimal segmentation, but at the cost of $\mathcal{O}(n^2)$ computations. This holds true for both the average and worst cases, as it always requires a full exploration of all potential changepoints.
 
-## PELT and WBS
+## PELT: an efficient solution to OP
 
-Good news is, despite both algorithms having drawbacks, following *recent developments*, those have been solved. In the next sections, we will introduce two new algorithms, PELT [and WBS]{.cut}.
-
-### PELT: an efficient solution to OP
+So we seem to be asked to choose between the accurate algorithm and the fast one. The good news is that, following *recent developments*, we do not have to: in this section we introduce PELT, an algorithm that returns **exactly** the Optimal Partitioning segmentation, at a computational cost that in many cases is comparable to that of Binary Segmentation. The accuracy question is then settled in favour of OP, and what is left to decide is the penalty $\beta$ — the subject of the second half of the chapter.
 
 In OP, we can reduce the numbers of checks to be performed at each iteration, reducing the complexity. This operation is called *pruning*. Specifically, given a cost function $\mathcal{L}(\cdot)$, on the condition that there exists a constant $\kappa$ such that for every $l < \tau < u$:
 
@@ -287,53 +175,6 @@ However, PELT still has some disadvantages:
 
 -   We mentioned above how PELT prunes over iterations at which a change is detected. For signals where changes are not frequent, PELT does not benefits from pruning, and in datasets where no change are present, PELT shows still $\mathcal{O}(n^2)$ complexity. A more sophisticated approach is that of **FPOP**, that prunes at every iteration. FPOP employs a different type of pruning, called functional pruning, that at every iteration only check costs that are likely associated to a change. However, despite the pruning is stronger FPOP works only over few selected models.
 
-::: {.cut}
-**Removal candidate** (*WBS is not in the new module descriptor, which names only binary segmentation and optimal partitioning; kept here for reference*).
-
-### WBS: Improving on Binary Segmentation
-
-In BS, one of the issues that may arise, is an incorrect segmentation. WBS, @Fryzlewicz:2014, is a multiple changepoints procedures that improve on the BS changepoint estimation via computing the initial segmentation cost of BS multiple times over $M + 1$ random subsets of the sequence, $y_{s_1:t_1}, \dots, y_{s_M:t_M}, y_{1:n}$, picking the best subset according to what achieves the smallest segmentation cost and reiterating the procedure over that sample accordingly. The idea behind WBS lies in the fact that a favorable subset of the data $y_{s_m:t_m}$ could be drawn which contains a true change sufficiently separated from both sides $s_m, t_m$ of the sequence. By the inclusion of the $y_{1:n}$ entire sequence among the subsets, it is guaranteed that WBS will do no worse than the simple BS algorithm.
-
-We can formally provide a description of WBS as a recursive procedure.
-
-We first start by drawing the set of intervals $\mathcal{F} = \{ [s_1, t_1], \dots, [s_M, t_M] \}$ where:
-
-$$
-s_m \sim \text{U}(1, n), \ t_m \sim \text{U}(s_m+1, n)
-$$
-
-Then, WBS will have just a couple of alterations to the original Binary Segmentation:
-
-------------------------------------------------------------------------
-
-| $\text{WBS}(y_{s:t}, \beta)$
-|
-
-------------------------------------------------------------------------
-
-| **INPUT:** Subseries $y_{s:t} = \{y_s, \dots, y_t\}$ of length $t - s + 1$, penalty $\beta$
-| **OUTPUT:** Set of detected changepoints $cp$
-|
-| **IF** $t - s < 1$
-|     **RETURN** $\{\}$ // No changepoint in segments of length 1 or less
-|
-| $\mathcal{M}_{s,e} =$ Set of those indices m for which $[s_m, t_m] \in \mathcal{F}$ is such that $[s_m, t_m] \subset [s, t]$.
-| $\mathcal{M} \leftarrow \mathcal{M} \cup \{[s, t]\}$
-| **COMPUTE**
-| $\mathcal{Q} \leftarrow \underset{\substack{[s_m, t_m] \in \mathcal{M}\\ \tau \in \{s_m, \dots, t_m-1\}}}{\min} \left[ \mathcal{L}(y_{s_m:\tau}) + \mathcal{L}(y_{(\tau+1):t_m}) - \mathcal{L}(y_{s_m:t_m}) + \beta \right]$
-|
-| **IF** $\mathcal{Q} < 0$
-|     $\hat{\tau} \leftarrow \underset{\substack{[s_m, t_m] \in \mathcal{M}\\ \tau \in \{s_m, \dots, t_m-1\}}}{\text{arg}\min} \left[ \mathcal{L}(y_{s_m:\tau}) + \mathcal{L}(y_{(\tau+1):t_m}) - \mathcal{L}(y_{s_m:t_m}) \right]$
-|      $cp \leftarrow \{ \hat{\tau}, \text{WBS}(y_{s:\hat{\tau}}, \beta), \text{WBS}(y_{\hat{\tau}+1:t}, \beta)\}$
-|      **RETURN** $cp$
-|
-| **RETURN** $\{\}$ // No changepoint if $-LR/2$ is above penalty $- \beta$
-
-------------------------------------------------------------------------
-
-One of the major drawbacks of WBS is that in scenarios where we find frequent changepoints, in order to retain a close-to-optimal estimation, one should draw a higher number of $M$ intervals (usually of the order of thousands of intervals). This can be problematic given that WBS has computational complexity that grows linearly in the total length of the observations of the subsets.
-:::
-
 ## Penalty Selection
 
 In previous sections, we applied the changepoint detection algorithms using a penalty term of $2 \log(n)$. As we'll see, this is the **BIC penalty** (Bayes Information Criterion), a widely used penalty in changepoint detection. However, it is important to note that BIC is just one of several penalty types that can be applied...
@@ -413,7 +254,7 @@ We can see how from this example, the AIC likely overestimated the number of cha
 
 ### CROPS: running with multiple penalties
 
-Hopefully, the example above should have highlighted that finding the right penalty can be tricky. One solution, would be to run our algorithm for a range of penalties, and then choose a posteriori what the best segmentation is. The CROPS algorithm, from @haynes2017computationally, is based on this idea. CROPS works alongside an existing penalised changepoint detection algorithm, like PELT or WBS: as long as the changepoint method can map a penalty value to a (decreasing) segmentation cost, CROPS could be applied.
+Hopefully, the example above should have highlighted that finding the right penalty can be tricky. One solution, would be to run our algorithm for a range of penalties, and then choose a posteriori what the best segmentation is. The CROPS algorithm, from @haynes2017computationally, is based on this idea. CROPS works alongside an existing penalised changepoint detection algorithm, like PELT: as long as the changepoint method can map a penalty value to a (decreasing) segmentation cost, CROPS could be applied.
 
 CROPS takes as input a range of penalties $[\beta_{\text{min}}, \beta_{\text{max}}]$, and explores all possible segmentations within those two penalties in a clever way, to fit the changepoint model as least as we can. As CROPS calculates changepoints for a particular penalty, it keeps track of the range of penalty values where that specific set of changepoints is valid. This works because, for certain ranges of penalties, the set of changepoints stays the same.
 
@@ -466,7 +307,11 @@ However, some might rightfully argue as well that the elbow could for 1 change..
 
 ### Written exercises
 
-1.  Looking at last week's written exercise solution, which points in the OP recursion would have been pruned by PELT? Check that the PELT pruning condition is true.
+1.  In Week 8, written exercise 1, you ran the Optimal Partitioning recursion by hand on $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, with $\sigma^2 = 1$ and $\beta = 5$, obtaining the optimal costs $\mathcal{Q}_{t, \beta}$ and the cost matrix $\mathcal{L}(y_{l:u})$.
+
+    a.  Using those same numbers, check the PELT pruning condition of @eq-PELT_condition, with $\kappa = 0$, at each iteration $t = 1, 2, 3$. Which candidate changepoints $\tau$ would PELT have discarded, and at which iteration?
+
+    b.  How many segment-cost evaluations does PELT save over Optimal Partitioning on this tiny example? Explain why, on a long sequence with changes spread through it, that saving turns into the difference between $\mathcal{O}(n^2)$ and $\mathcal{O}(n \log n)$.
 
 2.  The model (not the cost!) for a single segment of a *continuous* change-in-slope is given by:
 
@@ -474,7 +319,7 @@ $$
     y_t = \tau_i \theta_{\tau_i} + \theta_{\tau_{i+1}} (t - \tau_i) + \epsilon_t, \text{ for } t = \tau_i + 1, \dots, \tau_{i+1}, \epsilon_t \sim N(0, 1)
 $$ {#eq-continuous-slope}
 
-where $\theta_{\tau_i}$ represents the value of the slope at changepoint $\tau_i$ and $\phi_{\tau_{i+1}}$ is the value at the next changepoint $\tau_{i+1}$. Note, in this example, for simplicity, we assume the intercept is set equal to 0.
+where $\theta_{\tau_i}$ represents the value of the slope at changepoint $\tau_i$ and $\theta_{\tau_{i+1}}$ is the value at the next changepoint $\tau_{i+1}$. Note, in this example, for simplicity, we assume the intercept is set equal to 0.
 
 This model is a variation from the change-in-slope model we saw in Week 7 as it enforces continuity, e.g. the value at the end of one segment, needs to be the at the next:
 
@@ -507,34 +352,31 @@ ggplot(data_trend, aes(x = t, y = signal)) +
 
 a.  Can you identify the elements where there is dependency across segments? Once you've done that, rewrite the model for one change (model a). Then, still for one change, rewrite the model setting $\tau_{i} = 0$ (model b). Would you be able to use PELT pruning with this one?
 
-b.  Write down the continuous model from equation @eq-continuous-slope, and the one from the previous point for a case where you have two segments, $\theta_1, \theta_2$. Then have a look at the model from Week 7 (model c). What are the differences across the three models?
+b.  Write down the continuous model from @eq-continuous-slope, and the one from the previous point for a case where you have two segments, $\theta_1, \theta_2$. Then have a look at the model from Week 7 (model c). What are the differences across the three models?
 
-<!-- -->
+c.  PELT will only be able to deal with the discontinuous model. Fitting it to the Simpsons ratings with `cpt.reg(data, method = "PELT")` gives the multiple-change segmentation below. Comment on it: in what way is it an improvement on the single change of Week 7, and what would you change?
 
-3.  The PELT algorithm will only be able to deal with the discontinuous model. We will now revisit the Simpsons dataset, fitting this multiple changes model. This can be achieved via:
+    ```{r}
+    #| echo: false
+    #| message: false
+    #| warning: false
+    # Load Simpsons ratings data
+    simpsons_episodes <- read.csv("extra/simpsons_episodes.csv")
+    simpsons_episodes <- simpsons_episodes |>
+      mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
+    simpsons_episodes <- simpsons_episodes[-nrow(simpsons_episodes), ]
 
-```{r echo=FALSE}
-# Load Simpsons ratings data
-simpsons_episodes <- read.csv("extra/simpsons_episodes.csv")
-simpsons_episodes <- simpsons_episodes |>
-  mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
-simpsons_episodes <- simpsons_episodes[-nrow(simpsons_episodes), ]
+    y <- simpsons_episodes$Rating
 
-y <- simpsons_episodes$Rating
-```
+    library(changepoint)
 
-```{r}
-library(changepoint)
+    data <- cbind(y, 1, 1:length(y))
+    out <- cpt.reg(data, method="PELT")
 
-data <- cbind(y, 1, 1:length(y))
-out <- cpt.reg(data, method="PELT")
-
-cat("Our changepoint estimates:", cpts(out))
-plot(out, ylab="y", xlab="t", pch=16)
-abline(v = cpts(out), col = "red")
-```
-
-Comment this segmentation. In which way we improved from the segmentation in Week 7? What would you change?
+    cat("Our changepoint estimates:", cpts(out))
+    plot(out, ylab="y", xlab="t", pch=16)
+    abline(v = cpts(out), col = "red")
+    ```
 
 ### Lab
 
@@ -592,30 +434,42 @@ return(list(y = y, mu = mu, cps = cps, pattern = pattern))
 summary(full_seqs[[1]])
 ```
 
-1.  Plot four sample sequences, each with a different change pattern, with superimposed signals. You should replicate the plot above.
+1.  **Getting to know the scenarios.**
 
-2.  Install the `changepoint` package. By researching `?cpt.mean`, learn about the change in mean function. Run the PELT algorithm for change in mean on the four sequences you picked above, with MBIC penalty.
+    a.  Plot four sample sequences, each with a different change pattern, with the true signal superimposed. You should replicate the figure above.
 
-3.  Compare, in a simulation study, across the four different scenarios, performances of:
+    b.  Install the `changepoint` package. By researching `?cpt.mean`, learn about the change-in-mean function, then run PELT with the MBIC penalty on the four sequences you picked above. How many changes does it find in each, and how does that compare with the truth stored in `cps`?
+
+2.  **A simulation study.** Compare, across the four different scenarios and over all 400 sequences, the performances of:
 
     a.  Binary Segmentation, with AIC and BIC penalty
 
     b.  PELT, with AIC and BIC penalty
 
-You will need to compare performances in term of Mean Square Error of the fitted signal $\text{MSE} = ||\mu_{1:n} - \hat\mu_{1:n}||^2_2$. A function has been already coded for you below:
+    You will need to compare performances in term of Mean Square Error of the fitted signal $\text{MSE} = ||\mu_{1:n} - \hat\mu_{1:n}||^2_2$. A function has been already coded for you below:
 
-```{r}
-mse_loss <- function(mu_true, mu_hat) {
-  return(sum((mu_true - mu_hat) ^ 2))
-}
-```
+    ```{r}
+    mse_loss <- function(mu_true, mu_hat) {
+      return(sum((mu_true - mu_hat) ^ 2))
+    }
+    ```
 
-Report results by scenario and algorithm.
+    Report results by scenario and algorithm, and comment: which penalty wins where, and does the greedy algorithm ever beat the exact one?
 
-**NOTE:** You will be able to access parameters estimates via the function `param.est()`. To get $\hat\mu_{1:n}$, necessary for the MSE computation above, we can use:
+    **NOTE:** You will be able to access parameters estimates via the function `param.est()`. To get $\hat\mu_{1:n}$, necessary for the MSE computation above, we can use:
 
-```{r eval=FALSE}
+    ```{r}
+    #| eval: false
+    results <- # cpt.mean output here
+    rep(param.est(result)$mean, times = diff(c(0, cp_est, length(y))))
+    ```
 
-results <- # cpt.mean output here
-rep(param.est(result)$mean, times = diff(c(0, cp_est, length(y))))
-```
+    c.  **Choosing the penalty with CROPS.** Rather than committing to AIC or BIC in advance, we can look at a whole range of penalties at once. Take a single `rand1` sequence and run
+
+    ```{r}
+    #| eval: false
+    out <- cpt.mean(y, method = "PELT", penalty = "CROPS", pen.value = c(2, 40))
+    plot(out, diagnostic = TRUE)
+    ```
+
+    Read off the number of changes at the elbow of the diagnostic plot, and extract that segmentation with `cpts(out, k)`, where `k` is the number of changes you picked. How many changes does the elbow suggest, compared with the AIC and BIC fits of the same sequence in (a) and (b), and with the truth in `cps`? (You can also score the elbow segmentation with `mse_loss()`: the fitted signal is just the segment means of `y` between consecutive elements of `cpts(out, k)`.) Finally, repeat the exercise on a `none` sequence — what does an elbow plot look like when there is nothing to find?
