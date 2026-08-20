@@ -262,9 +262,9 @@ _Recall, OLS estimation is typically introduced when the error obey certain inde
 3. $\text{Cov}(\epsilon_t,\epsilon_s)=0$ for all $s \ne t$.
 
 These conditions are commonly made more stringent by requiring that the $\epsilon_t$ are independent and identically distributed _IID_ and even further, that they are Normally distributed. For example we refer to the series
-\[
+$$
 \epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon)\;,
-\]
+$$
 as a Gaussian white noise.
 
 
@@ -286,14 +286,14 @@ plot(1:n, y + eps, xlab='t',ylab='y',type='l')
 There are two main decompositions people usually consider for time-series models.
 
 - __Additive:__ where the deterministic trend is added to a stochastic (random) noise component
-\[
+$$
 y_{t}=\underset{\mathrm{deterministic}}{\underbrace{\mu_{t}}}+\overset{\mathrm{stochastic}}{\overbrace{v_{t}}}
-\]
+$$
 
 - __Multiplicative:__ where the deterministic function multiplies/scales the (random) noise component
-\[
+$$
 y_{t}=\mu_{t}v_{t}\;.
-\]
+$$
 
 This categorization can be further split into different classes of models for each type of decomposition. For example, common assumptions may be that there is a slowly varying background trend superimposed with a periodic (or seasonal) regular pattern. If both of these structures can be considered deterministic, i.e. not driven by past observations then we can combine these to create a more complex model for $\mu_t = \mathbb{E}[y_t]$. In the following sections, we will look at some common choices for determining $\mu_t$.
 
@@ -315,12 +315,12 @@ $$
   y_t =m + b(t-\bar{t}) + \epsilon_t
 $$ {#eq-linear-trend}
 in which case the estimates are given by the relatively simple expressions
-\[
+$$
   \hat{m}=\bar{y}=\frac{1}{n}\sum_{t=1}^n y_t
-\]
-\[
+$$
+$$
   \hat{b}=\frac{\sum_{t=1}^n y_t(t-\bar{t})}{\sum_{t=1}^n (t-\bar{t})^2}
-\]
+$$
 
 _Under a Gaussian white-noise assumption it is relatively straightforward to derive the Maximum-likelihood estimator (MLE) for these parameters, e.g., as you will see in the labs._
 
@@ -379,15 +379,15 @@ mlogG
 
 The estimates for `mG` and `mlogG` are similar. However, if we wanted to model the uncertainty in $\hat{y}_t$, we would need to model the residuals `mlogG$residuals` with a log-Gaussian distribution to account for the skew and heavy tails. _An alternative (and more statistically efficient solution) is to derive the MLE of the linear regression with log-Gaussian errors directly._
 
-_Note: Even though the errors in the above are log Gaussian, we can't simply take the log of the whole process $\{y_t\}$ as $\log(x+y)\not{=} \log(x) + \log(y)$_.
+_Note: Even though the errors in the above are log Gaussian, we can't simply take the log of the whole process $\{y_t\}$ as $\log(u+v) \neq \log(u) + \log(v)$_.
 :::
 
 ### Multiplicative Models
 
 The above discussion gives rise to another interesting example, the case where we have multiplicative error structure
-\[
+$$
 y_t = bt \times \epsilon_t
-\]
+$$
 taking logs leads to
 \begin{align*}
 y_t' &= \log(bt)+\log(\epsilon_t)\;, \\
@@ -418,25 +418,25 @@ Trend models may be more appropriately fitted to some series after applying a lo
 
 **Definition (Seasonal Regression Models).** A seasonal component of a series is one which repeats itself at regular intervals of integer _period_ $s$. This may be in addition to a trend, e.g. a monthly series, for which $s=12$, might be modelled by
 
-\[
+$$
   y_t=c + b t + \left\{ \begin{array}{ll}
 \alpha_1 & \text{in each January} \\
 \alpha_2 & \text{in each February} \\
 \vdots & \vdots \\
 \alpha_{12} & \text{in each December}
 \end{array}\right. + \epsilon_t
-\]
+$$
 
 The coefficients $\alpha_1 \ldots \alpha_{12}$ are fixed monthly effects. We say that *month* is a factor with $12$ levels.
 
 Using dummy variables this is a
 linear regression model
-\[
+$$
 y_t=c + b t + M_{t,1} \alpha_1 + \cdots + M_{t,12} \alpha_{12} + \epsilon_t
-\]
+$$
 where
 
-\[
+$$
 M_{t,1} =
 \left\{ \begin{array}{ll}
 1 & \text{in each January} \\
@@ -448,7 +448,7 @@ M_{t,1} =
 1 & \text{in each December} \\
 0 & \text{in other months}
 \end{array}\right\}
-\]
+$$
 
 If the constant term $c$ is in the model, one of the dummy variables must be removed to avoid collinearity - sometimes called aliasing.
 
@@ -493,9 +493,9 @@ We restrict $r\ge 0$, $f\ge 0$ and $0\le g < 1$ .
 We shall sometimes write $r\cos ( 2\pi(f\,t\,+\,g)) =r\cos(\omega t + \eta)$ using the *angular* frequency $\omega=2\pi f$ of radians per unit time and angular phase $\eta=2\pi g$ - the notation is more convenient at times.
 
 Rather than estimate $r$ and $\eta$ directly we use
-\[
+$$
 \cos(\omega t + \eta) = \cos( \omega t) \cos (\eta) - \sin (\omega t) \sin(\eta)
-\]
+$$
 to rewrite the model as
 $$
 y_t = c + a \cos (\omega t) + b \sin (\omega t) + \epsilon_t
@@ -503,29 +503,29 @@ $$ {#eq-harmonic-ab}
 where $a=r\cos(\eta)$ and $b=-r\sin(\eta).$ So _if $\omega$ is known_ this is a linear regression model with coefficients $a$ and $b$.
 
 Sometimes the fit to a smooth cycle is improved by adding further cycles known as *harmonics* because their frequencies are multiples of the *fundamental* frequency $\omega$, e.g.
-\[
+$$
 y_t = c + a_1 \cos (\omega t) + b_1 \sin(\omega t) +
 a_2 \cos (2\omega t) + b_2 \sin( 2\omega t) +
 a_3 \cos (3\omega t) + b_3 \sin (3\omega t) + \epsilon_t
-\]
+$$
 
 #### Limitations on Sampling
 
 With a dataset of size $n$, the lowest frequency we consider is bounded by $f_1=1/n$ and hence $\omega_1 = 2\pi/n$, we often refer to this as the _fundamental frequency_ for our data.
 
 Another common situation is that we have a lower bound on the nature of the periodic component, for instance, we can guess that the periodicity of the CO2 data may be restricted to be at most one year. If our $n$ data points are each separated by one month, then the frequency corresponding to a yearly cycle is given by setting the smallest period according to $s=12$ months, and thus we have our base frequency
-\[
+$$
 f_{\mathrm{yr}} = 1/s\;\iff\omega_{\mathrm{yr}}=2\pi/s
-\]
+$$
 
 With our discussions above, we have set limits on the lowest frequency we want to model, but what about the highest? It turns out that this is also fundamentally limited by our data. Let us consider the proposition below,
 
 **Proposition.** Any cycle $r\cos 2\pi(f' t + g)$ of frequency $f'>1/2$ when sampled at integer time points $t$ is indistinguishable from a cycle with frequency lying in the range $0\le f \le 1/2$.
 
 **Proof.** Any frequency $f'$ can be expressed as $f'=K\pm f$ where $K$ is an integer and $f$ is unique in the interval $0\le f \le 1/2$. Then for integer $t$
-\[
+$$
   r\cos (2\pi([K\pm f] t + g))=r\cos( 2\pi(\pm f t + g))=r\cos(2\pi(f t \pm g))
-\]
+$$
 
 The frequency $f$ is called an *alias* of $f'$.
 
@@ -534,27 +534,27 @@ Assume that for a discrete regularly sampled time series the frequency of any cy
 **Definition.** The frequency of $1/2$ cycle per sampling interval is called the Nyquist frequency.
 
 _With the Nyquist frequency setting an upper limit on our frequency range, for our yearly cycle example, the frequencies we can examine (from the data) are limited to the harmonics in the range:_
-\[
+$$
 f_{\mathrm{yr}} = \frac{1}{s}\;\le f_j= \frac{j}{s}\le f_{\mathrm{Nyq}}=\frac{1}{2}.
-\]
+$$
 
 In this example, we therefore see that only $j=1,\ldots,6$ are allowed.
 
 We have previously used the *seasonal factor* model $\alpha_1 M_{1,t} + \cdots + \alpha_{12} M_{12,t}$ to represent a periodic component of a monthly series based on a non-smooth model. An analogous harmonic (smooth) model is one which treats this component in terms of cycles of period $12$ and uses instead as regression variables the set of $12$ sinusoids defined for $t=1\ldots n$ by
 
-\[
+$$
 C_{0,t}=1
-\]
-\[
+$$
+$$
 \left. \begin{array}{l}
 C_{j,t}=\cos (2 \pi f_j t) \\
 S_{j,t}=\sin (2 \pi f_j t)
 \end{array}\right\}
 \;\text{for}\;j=1...5
-\]
-\[
+$$
+$$
 C_{6,t}=(-1)^t
-\]
+$$
 where $f_j=j/12$ is the frequency of the $j$th harmonic of the fundamental frequency $1/12$. For a more general period $s$ the pairs of cosine and sine regressors are present for $j=1,...,(s/2 - 1)$ when $s$ is even. When $s$ is odd there are only $j=1,...,(s - 1)/2$ such terms. The final, alternating, term $C_{s/2,t}$ is only present when $s$ is even. Note that $0 \le f_j \le 1/2$.
 
 ::: {.cut}
@@ -662,9 +662,9 @@ knitr::kable(
 For now, from a practical viewpoint we will adopt least squares estimation for our trend models. __For the purposes of this module you may assume additive trend models and use _ordinary least squares (OLS)_ estimation via the `lm` function for estimation.__ As you will see in the labs (and again in the exercises), this can be connected to a maximum-likelihood paradigm via the specification of a Gaussian noise term.
 
 Assume that we have samples $y_{1:n} = (y_1, \ldots, y_n)$ then the least squares estimate can be expressed as the minimiser
-\[
+$$
 \hat{\theta}:=\arg\min_{\theta\in\mathcal{C}}\left[\frac{1}{n}\sum_{t=1}^n (y_t-\mu(t;\theta))^2\right]\;,
-\]
+$$
 where $\mu(t;\theta)$ represents a parametric form for the trend function. The exact form of this function typically depends on the type of trend you suspect in the data. For instance, in the linear case we have $\mu(t;\theta)=c+bt$, where $\theta:=(c,b)$ and $t$ is the time index for each observation.
 
 For multiplicative models with time-varying scaling, you can use the logarithmic transformation (to transform the multiplicative model into an additive one) and then apply the regression based methods on the transformed data.
@@ -687,14 +687,14 @@ _Note: For more mathematical(ish) questions I have denoted in [x] the approximat
 ### (1.2) Maximum Likelihood Estimation (Independent Errors)
 
 1. Given observations $y_{1:n} = (y_1, \ldots, y_n)$ and assuming $\epsilon_t$ is a Gaussian white noise (with variance $\sigma^2_\epsilon$) derive the MLE for the parameter $b$ given a time-series model with linear trend.
-   \[
+   $$
     y_t = a + bt + \epsilon_t
-   \] [4]
+   $$ [4]
 
 2. Under the same assumptions on $\epsilon_t$ calculate the MLE for $c$ in
-   \[
+   $$
      y_t = c t^2 + \epsilon_t
-   \] [3]
+   $$ [3]
 
 
 3. If the variance of $\epsilon_t$ increases, how would you expect this to impact the variance of the MLE? [3]

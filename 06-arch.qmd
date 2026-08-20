@@ -296,9 +296,9 @@ $$
 \end{aligned}
 $$ {#eq-arch-uncond-fourth}
 where we have used that $\mathbb{E}(a_t^2) = \alpha_0/(1-\alpha_1)$. Re-arranging gives:
-\[
+$$
 \mathbb{E}(a^4_t) =\frac{3\alpha_0^2(1+\alpha_1)}{(1-\alpha_1)(1-3\alpha_1^2)}.
-\]
+$$
 
 Therefore we require $0\le \alpha_1^2 < \frac{1}{3}$ for the ARCH(1) to have a positive fourth moment when the noise process $\{\epsilon_t\}$ is normally distributed. Finally, we can show that the unconditional kurtosis is given by:
 
@@ -323,13 +323,13 @@ f(a_1,\ldots,a_n| \alpha_0,\ldots,\alpha_m) = f(a_n|F_{n-1}) f(a_{n-1}|F_{n-2}) 
 \end{aligned}
 $$ {#eq-arch-likelihood}
 Furthermore, as $\epsilon_t$ is Gaussian we know that:
-\[
+$$
 f(a_t|F_{t-1}) = \frac{1}{\sqrt{2\pi \sigma^2_t} }\exp\left(-\frac{1}{2}\frac{a_t^2}{\sigma_t^2}\right),
-\]
+$$
 for $t > m$. The exact form of the final expression $f(a_1,\dots,a_m|\alpha_1,\ldots,\alpha_m)$ in @eq-arch-likelihood is difficult to compute or find analytically. As in Week 4, assuming that $n >> m$, we can drop this term from the likelihood and use the conditional likelihood given by:
-\[
+$$
 f(a_{m+1},\ldots,a_n|\alpha_0,\ldots,\alpha_m,a_1,\ldots,a_m) = \prod_{t=m+1}^n \frac{1}{\sqrt{2\pi \sigma^2_t}} \exp\left({-\frac{1}{2}\frac{a_t^2}{\sigma_t^2}}\right).
-\]
+$$
 
 Taking the log often makes the minimisation procedure numerically easier, so in practice we maximise the log-likelihood akin to the procedure introduced in Week 4.
 
@@ -352,9 +352,9 @@ We set these three equations to zero and solve for $\alpha_0$, $\alpha_1$ and $\
 
 More generally we can find the conditional log-likelihood for any probability distribution of $\epsilon_t$ which we call $f(\epsilon_t)$. To do this we use the relationship that if $a=\sigma\epsilon$, where $\sigma$ is a
 constant, then the pdf $g$ of random variable $a$ can be expressed in terms of the pdf $f$ of the random variable $\epsilon$ by:
-\[
+$$
 g(a) = \frac{1}{\sigma}f\left(\frac{a}{\sigma}\right).
-\]
+$$
 We can therefore use this expression to express the conditional likelihood as:
 
 $$
@@ -438,15 +438,15 @@ More examples can also be found in Chapter 3 of "Analysis of Financial Time Seri
 ### (6.1) Derivations and Mathematical Properties
 
 1. Consider a stationary ARCH model of order m given by $a_{t}=\sigma_{t}\epsilon_{t}$ where
-    \[
+    $$
       \sigma_{t}^{2}=\alpha_{0}+\alpha_{1}a_{t-1}^{2}+\ldots\alpha_{m}a_{t-m}^{2}
-    \]
+    $$
     Let $m=1$. By calculating the unconditional variance $\text{Var}(a_{t})$, show that we require $\alpha_{1}<1$ for stationarity.
 2. Write down explicitly the conditional log-likelihood function of $\alpha_{0}$ and $\alpha_{1}$ for the ARCH($1$) model, based on the driving noise $\epsilon_{t}$ being a standard Gaussian random variable. Take its partial derivatives to come up with the two equations that one needs to solve in order to obtain the MLE.
 3. The squares of an ARCH($1$) can be written as
-    \[
+    $$
       a_{t}^{2}=\sigma_{t}^{2}(1+\epsilon_{t}^{2}-1)=\sigma_{t}^{2}+\sigma_{t}^{2}(\epsilon_{t}^{2}-1)=\sigma_{t}^{2}+\eta_{t}.
-    \]
+    $$
     Assume that the variance of $\eta_{t}$ is constant for all $t$. Show that $\{\eta_{t}\}$ is a white-noise series.
 4. Consider an ARCH($2$) model. Write down explicitly the forecast for $a_{n+2}$, $a_{n+2}^{2}$ and $\sigma_{n+2}^{2}$ based on the information in $\mathcal{F}_n$, i.e. $\{a_{n},a_{n-1},\ldots\}$.
 
