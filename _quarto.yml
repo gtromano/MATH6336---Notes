@@ -1,0 +1,32 @@
+project:
+  type: book
+
+book:
+  title: "MATH6336: Changepoint and Time Series Analysis"
+  author: "Gaetano Romano"
+  date: today
+  chapters:
+    - index.qmd
+    - part: "Time Series Analysis"
+      chapters:
+        - 01-intro-trends.qmd
+        - 02-second-order.qmd
+        - 03-arma.qmd
+        - 04-arima-estimation.qmd
+        - 05-forecasting.qmd
+        - 06-arch.qmd
+    - part: "Changepoint Detection"
+      chapters:
+        - 07-intro-changepoints.qmd
+        - 08-cusum-control.qmd
+        - 09-multiple-changes.qmd
+        - 10-pelt-penalties.qmd
+        - 11-real-data.qmd
+    - references.qmd
+
+bibliography: references.bib
+
+format:
+  html:
+    theme: flatly
+    css: styles.css

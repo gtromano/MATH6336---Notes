@@ -1,0 +1,13 @@
+'CABLE VOLUMES' :
+48 :
+18512  21023  20997  21680  20833  18662  22127  21596  20672  21125
+25135  21461  22317  21515  22218  23548  20671  22448  26796  24417
+23686  24219  23402  22902  18486  20007  22739  18526  21802  18554
+22685  24544  22675  22321  25036  21904  24170  24767  29040  24154
+27509  36161  24746  31864  25115  26401  27911  28489
+:
+"This is number of overseas 'cables', i.e. telegrams received
+in connection with certain financial transactions. Believed to
+be weekly, not particularly seasonal."
+
+

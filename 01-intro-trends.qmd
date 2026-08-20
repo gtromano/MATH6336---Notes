@@ -1,0 +1,724 @@
+# An Introduction to Time Series, and Trend Modelling
+
+*This chapter covers Week 1 of the module.*
+
+**Learning outcomes**
+
+- Understand the notation $y_{1:n}$ and the goals of time series analysis
+- Be able to recognise trend structure in time-series
+- Know the statistical properties of a white-noise process
+- Understand how trends may be modelled via regression
+- Understand the difference between seasonal and harmonic regression
+- Be aware of sampling restrictions for cyclical functions
+
+**Recommended Reading**
+
+- Chatfield (p11-13)
+- Chatfield Section 2.6 (p20-21)
+- Chatfield Section 3.1 (p33-34)
+
+```{r echo=FALSE, warning=FALSE, message=FALSE}
+library(tidyverse)
+library(ggpubr)
+```
+
+## Introduction to Time Series
+
+In this module, we will be dealing with **time series**. A time series is a sequence of observations recorded over time (or space), where the order of the data points is crucial.
+
+### What is a time series?
+
+In previous modules, such as Likelihood Inference, we typically dealt with data that was not ordered in a particular way. For example, we might have worked with a sample of independent Gaussian observations, where each observation is drawn randomly from the same distribution. This sample might look like the following:
+
+$$
+  y_i \sim \mathcal{N}(0,1), \ i = 1, \dots, 100
+$$
+
+Here, $y_i$ represents the $i$-th observation, and the assumption is that all observations are independent and identically distributed (i.i.d.) with a mean of 0 and variance of 1.
+
+```{r echo=FALSE}
+set.seed(123)
+# Convert y to a data frame
+data <- data.frame(y = rnorm(100))
+
+# Create the histogram using ggplot2
+ggplot(data, aes(x = y)) +
+  geom_histogram(binwidth = 0.5, color = "black") +
+  theme_minimal() +
+  labs(title = "Histogram of Random Normal Values", x = "Values", y = "Frequency")
+```
+
+In this case, the observations do not have any particular order, and our primary interest may be in estimating parameters such as the mean, variance, or mode of the distribution. This is typical for traditional inference, where the order of observations is not of concern.
+
+However, a **time series** involves a specific order to the data---usually indexed by time, although it could also be by space or another sequential dimension. For example, we could assume that the Gaussian sample above is a sequential process, ordered by the time we drew an observation. Each observation corresponds to a specific time point $t$.
+
+```{r, echo=FALSE}
+# Set seed for reproducibility
+set.seed(123)
+
+# Generate a stationary time series (normally distributed)
+y <- rnorm(100)
+
+# Create a data frame with an index for time and the time series values
+data <- data.frame(time = 1:100, y = y)
+
+# Time series plot (line graph) on the left
+time_series_plot <- ggplot(data, aes(x = time, y = y)) +
+  geom_line() +
+  theme_minimal() +
+  labs(title = "Time Series", x = "Time", y = "Value")
+
+# Rotated histogram plot (using coord_flip to rotate)
+rotated_histogram <- ggplot(data, aes(x = y)) +
+  geom_histogram(binwidth = 0.5, color = "black") +
+  coord_flip() +  # Flip the histogram to align it vertically
+  theme_minimal() +
+  theme(axis.title.y = element_blank(),    # Remove y-axis label
+        axis.text.y = element_blank(),     # Remove y-axis numbers
+        #axis.ticks.y = element_blank()
+        ) +  # Remove y-axis ticks
+  labs(title = "Distribution", x = "Frequency")
+
+# Combine the two plots: time series on the left, rotated histogram on the right
+combined_plot <- ggarrange( time_series_plot, rotated_histogram, widths = c(3, 1), align = "hv")
+
+# Print the combined plot
+combined_plot
+
+
+```
+
+**Formal Notation.** In time series analysis, use an index $t$ to represent time or order on a given set of observations. The time series vector is written as:
+
+$$
+  y_{1:n} = (y_1, y_2, \dots, y_n).
+$$
+
+Here, $n$ is the total length of the sequence, and $y_t$ represents the observed value at time $t$, for $t = 1, 2, \dots, n$. In our previous example, for instance, $n = 100$.
+
+Often, we are also interested in subsets of a time series, especially when investigating specific "windows" or "chunks" of the data. A subset of a time series, starting from time $l$ to time $u$, with $l \leq u$, will be denoted by the following:
+
+$$
+  y_{l:u} = (y_l, y_{l+1}, \dots, y_u),
+$$
+
+Where if $l = u$, $y_{l:l} = (y_l)$.
+
+Some high level objectives of time series analysis are:
+
+- to describe or model temporal structure present in the data, to estimate and interpret model parameters,
+- to create a model for forecasting or prediction
+- to simulate from a model, e.g. to help with decision making
+
+The first of these suggests that we try to extract some kind of insight from the data, we are interested in the structure of the model itself as it may tell us something about the observed process. For instance, at what periodicity should we expect ice-ages, or to see natural phenomena such as the Aurora Borealis? The latter questions are perhaps more well defined, we wish to simply predict the time-series at future time-points, e.g. what will the rainfall measured in my garden be tomorrow, or $k$ days from now? Can we generate realistic simulations of the water level in a river over a period of time?
+
+A statistical approach is needed in order to perform inference and reveal model structure. The statistical approach naturally allows for uncertainty in our predictions and estimates of parameters. Note: we may not always have a parametric statistical model which we assume generates the process, but by and large we will always be interested in statistical properties of our estimators, or forecasts.
+
+::: {.callout-warning}
+In practice we use $y_t$ to represent both the data and the random variables, with the context being sufficient to distinguish the meaning, e.g. $n^{-1} \sum_{t=1}^n y_t$ is usually a value - a number, but in $\mathbb{E}(y_t)$ we mean $y_t$ to be taken as a random variable.
+:::
+
+For a finite sample (of size $n$) from a time-series we may denote this $y_{1:n}$, whereas the stochastic process (supported on $t\in\mathbb{Z}$) is denoted by $\{y_t\}$. When we come to looking at modelling, we typically propose models for the latter, and base estimates on the former, i.e. sets of observations.
+
+@fig-co2-example and @fig-cumbria-example show a selection of observed series.
+
+```{r}
+#| label: fig-co2-example
+#| fig-cap: "Monthly recordings of CO2 in Mauna Loa, an observatory on a volcano in Hawaii. Think about the distinct patterns in this dataset and how we might model them."
+#| code-fold: true
+y=scan('data/MONTHLYCO2.txt',skip=2,nlines=20)
+yts=ts(y)
+date=seq(2000,2019+11/12,1/12)
+plot(date, yts, ylab="CO2 level",type='b')
+```
+
+
+```{r}
+#| label: fig-cumbria-example
+#| fig-cap: "Monthly temperature recordings from a weather station in Cumbria. Think about how this data might have been pre-processed, what impact might this have on the series we plot?"
+#| code-fold: true
+y=scan('data/CumbriaTempMonthly.txt',skip=2,nlines=242)
+yts=ts(y)
+date=seq(2000,2019+11/12,1/12)
+plot(date, yts, ylab="Temperature (degrees C)", main="Monthly Temperature in Cumbria",type='b')
+```
+
+### Properties of time series
+
+Time series can have various statistical properties that explain how they behave over time, and they can be characterized based on those. Let us look at three examples of time series:
+
+```{r, echo=FALSE}
+# Load the necessary library
+library(ggplot2)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Generate the three time series
+y1 <- rnorm(100)                           # Stationary
+y2 <- y1 + 1:100 * 0.1                     # Non-stationary
+y3 <- y1 + c(rep(0, 50), rep(5, 50))       # Piecewise stationary
+
+# Combine the time series into a data frame with labels
+data <- data.frame(
+  time = rep(1:100, 3),                    # Time index
+  value = c(y1, y2, y3),                   # Values from the three time series
+  type = factor(rep(c("A: stationary w.r.t the mean", "B: Linearly increasing trend", "C: Piecewise stationary in the mean"), each = 100)) # Labels
+)
+
+# Plot the three time series using ggplot
+ggplot(data, aes(x = time, y = value)) +
+  geom_line() +
+  facet_wrap(~ type, scales = "free_y", ncol = 3) +    # Create 3 plots side by side
+  theme_minimal() +
+  labs(title = "Comparison of Time Series",
+       x = "Time", y = "Value") +
+  theme(legend.position = "none")                      # Remove legend since facet labels are clear
+```
+
+A.  The leftmost time series, was generated by sampling random normal variables $y_t = \epsilon_t, \ \epsilon_t \sim \mathcal{N}(0, 1)$. In this case: $$
+        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \ \text{Var}(y_t) = \text{Var}(\epsilon_t) = 1, \ \forall \  t \in \{1, ..., 100\}.
+    $$\
+    Say we generate more observations under the same random process, this will give us still a value that will be centered on 0, with variance 1, e.g. $\mathbb{E}(y_{150}) = 0, \ \text{Var}(y_{150}) = 1$.\
+
+B.  In the centre time series, the series is generated as: $$
+        y_t = \epsilon_t + 0.1 \cdot t , \ \epsilon_t \sim \mathcal{N}(0, 1).
+    $$This creates a time series with a linear upward trend. Similarly to what done before: $$
+        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) + \mathbb{E}(0.1 \cdot t) = 0.1 \cdot t.
+    $$
+
+    Again, saying that we wish to predict the behaviour of the time series at time 150, we know this will be centered on $\mathbb{E}(y_{150}) = 1.5$ (and with which variance?).
+
+C.  In the rightmost example, the time series was generated for the first half of the observations as in A., however after $t = 50$, a sudden shift occurs. Mathematically: $$
+    y_t = \begin{cases}
+        \epsilon_t & \text{for } t \leq 50 \\
+        \epsilon_t + 5 & \text{for } t > 50
+        \end{cases}, \quad \epsilon_t \sim \mathcal{N}(0, 1)
+    $$ This abrupt change at $t = 50$ introduces a piecewise structure to the data, where the data is seen following a distribution prior to the change, $y_t \sim \mathcal{N}(0, 1)$ up to a certain time point $t=50$, and $y_t \sim \mathcal{N}(5, 1)$ after. In many examples of this module, we will be studying processes that are piecewise stationary in the mean and variance, as in this example.
+
+**Stationarity in the mean and variance.** A time series is said to be *stationary* in mean and variance, if its mean and variance are constant over time. That is, for a time series $y_{1:n}$: $$
+    \mathbb{E}(y_t) = \mu \quad \text{and} \quad \text{Var}(y_t) = \sigma^2 \quad \forall \ t \in \{1, ..., n\}
+$$
+
+Similarly, a time series is *non-stationary* in the mean and variance if those change over time.
+
+**Piecewise stationary in the mean and variance.** A *piecewise stationary* time series is a special case of a non-stationary time series. We will say that a time series is *piecewise stationary* in mean and variance if it is stationary within certain segments but has changes in the mean or variance at certain points, known as *changepoints*. After each changepoint, the series may have a different mean, variance, or both.
+
+*Back to our example.*
+
+-   In A., we can see, very simply how, in this case $$
+        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \forall t \in \{1, ..., 100\},
+    $$therefore our series is stationary in the mean and variance.
+
+-   In B, we notice that: $$
+      \forall t_1, t_2 \in \{1, ..., 100\}, t_1 \neq t_2 \rightarrow \mathbb{E}(y_{t_1}) \neq \mathbb{E}(y_{t_2}).
+    $$\
+    We can therefore say that the series is non-stationary in the mean.
+
+-   In C, $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] = 0$ for $t \leq 50$, and $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] + 5 = 5$ for $t > 50$. The series is therefore piecewise stationary in the mean.
+
+These three behaviours sketch the journey of this module. In the first part, we will deal with series like B: we will model smooth, deterministic structure — trends and seasonality — and then turn to describing the stochastic dependence that remains once this structure is removed, culminating in forecasting future values of a series. In the second part, we will deal with series like C: there, the underlying signal is still simple — piecewise constant — but it changes abruptly, and smooth trend models are of little use. Detecting where those abrupt changes occur is the *changepoint detection* problem. In both cases, our starting point is the same: a decomposition of the observed series into signal plus noise.
+
+### Beyond this module
+
+In the interests of time, there is much great work that we will have to miss out on. To really get across the core ideas in time-series analysis, in this module we will be focusing on analysing only a single stream of real-valued data. However, in reality we are often faced with more complex data-sets.
+
+- _Multivariate Time-Series_: where we observe $p$ data-streams $y_t\in\mathbb{R}^p$. There may be dependency between and across time in such processes.
+- _High-Dimensional Time-Series_: when $p$ gets large or even moderate in size the number of parameters in our models can explode, $\mathcal{\Omega}(p^2)$ growth is typical. However, often $n$ does not grow in line with $p$, this raises interesting inferential challenges.
+- _Spatial Statistics_: what if we observe ordered data not in time, but instead in space $t\in \mathbb{Z}^2$ or even for spaces $d>2$. Similar concepts to what we study here also exist in this setting, and indeed one can look at space-and-time analysis.
+- _Non-parametric time-series models_: we will only deal with models which are specifically parameterised, and have simple distributional assumptions; this needn't be the case.
+- _Point Processes_, _Continuous-time processes_: what if we measure events in continuous time, or at irregular points in time.
+- _Count/Discrete valued time-series_: often we will have counts or binary outcomes measured over time, many of the models we study here can also be adapted to this setting (this is broadly similar to how GLMs generalise linear modelling).
+
+## Trend Modelling
+
+In this chapter we will consider simple structures such as trends, basically how the expectation of our series might change over time. We will look at how we might classically estimate such trends (not accounting for dependence), with a particular focus to harmonic regression. This will set the scene for looking at second-order structure in the next chapter and beyond.
+
+The visually evident features or structure in a time series are commonly referred to as _trends, seasonality and cycles_. We start by presenting _deterministic_ models for these features, and fit them using Gaussian linear regression (c.f. OLS). We shall later consider models which allow for us to incorporate dependence between our observations.
+
+```{r}
+#| label: fig-sin-example
+#| fig-cap: "Example of a time-series featuring a sinusoidal trend"
+#| code-fold: true
+n = 100 # Number of data points
+sigma = 1 # variance
+e = rnorm(n, 0, sigma) # White noise process
+# Sinusoidal trend with white noise:
+b = 5; c = 10; y = vector(,n); p=n
+for (t in 1:n){
+  y[t] = c + b*sin((t/p)*2*pi)
+}
+plot(1:n, y + e ,xlab='t',ylab='y',type='l')
+```
+
+On seeing behaviour like @fig-sin-example, one may be tempted to fit deterministic functions of time $t$ via ordinary least squares regression (OLS). If the data appears to have a periodic trend structure that looks sinusoidal, it would seem sensible to estimate this pattern based on fitting a sinusoidal curve. Provided that the residuals of the fit are small the data may reasonably be predicted by extrapolating the fitted deterministic components.
+
+_Recall, OLS estimation is typically introduced when the error obey certain independence properties. For the OLS estimator to be efficient we need to assume the errors are uncorrelated across data-points. In a time-series setting we refer to such errors as a "white-noise"._
+
+**Definition (White Noise).** A series $\{\epsilon_t\}$ is said to be _white noise_ if
+
+1. $\mathbb{E}(\epsilon_t)=0$ for all $t$,
+2. $\text{Var}(\epsilon_t)=\sigma^2_\epsilon$ is constant for all $t$,
+3. $\text{Cov}(\epsilon_t,\epsilon_s)=0$ for all $s \ne t$.
+
+These conditions are commonly made more stringent by requiring that the $\epsilon_t$ are independent and identically distributed _IID_ and even further, that they are Normally distributed. For example we refer to the series
+\[
+\epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon)\;,
+\]
+as a Gaussian white noise.
+
+
+__Ex 1.1:__ How about we have error structure $z_t = \epsilon_t - (1/2)\epsilon_{t-1}$. _Does the error process $\{z_t\}$ constitute a white noise process?_
+
+_Ans: Left as an exercise, see Exercise (1.1)._
+
+```{r}
+#| fig-cap: "Comparison of time-series with a sinusoidal trend and both dependent, and independent noise. Can you tell which one has the dependent noise?"
+#| code-fold: true
+eps = sapply(2:(n+1), function(i) e[i]- (0.9)*e[i-1] )
+par(mfrow=c(1,2))
+plot(1:n, y + e ,xlab='t',ylab='y',type='l')
+plot(1:n, y + eps, xlab='t',ylab='y',type='l')
+```
+
+### Deterministic Features of a Time-Series
+
+There are two main decompositions people usually consider for time-series models.
+
+- __Additive:__ where the deterministic trend is added to a stochastic (random) noise component
+\[
+y_{t}=\underset{\mathrm{deterministic}}{\underbrace{\mu_{t}}}+\overset{\mathrm{stochastic}}{\overbrace{v_{t}}}
+\]
+
+- __Multiplicative:__ where the deterministic function multiplies/scales the (random) noise component
+\[
+y_{t}=\mu_{t}v_{t}\;.
+\]
+
+This categorization can be further split into different classes of models for each type of decomposition. For example, common assumptions may be that there is a slowly varying background trend superimposed with a periodic (or seasonal) regular pattern. If both of these structures can be considered deterministic, i.e. not driven by past observations then we can combine these to create a more complex model for $\mu_t = \mathbb{E}[y_t]$. In the following sections, we will look at some common choices for determining $\mu_t$.
+
+_Note: In the multiplicative case, $\mu_t$ does not necessarily represent the mean of the time-series, but rather it's scale. For example, if $\mathbb{E}[v_t]=0$ then we would also have $\mathbb{E}[y_t]=0$, i.e. the trend is zero, however, the scale of the process may change over time. In this case, the time-series may exhibit heteroskedasticity (non-constant variance), if $\mu_t$ is deterministic this can be thought of applying the idea of a trend to the variance/scale of the process._
+
+
+**Definition (Polynomial Trend Model).** One popular model is the polynomial trend e.g:
+
+\begin{align*}
+\text{constant level} \;& y_t = c + \epsilon_t \\
+\text{linear trend} \;& y_t=c + bt + \epsilon_t \\
+\text{quadratic trend} \;& y_t=c + bt +d t^2 + \epsilon_t
+\end{align*}
+
+where the unknown coefficients $c,b,d$ are to be estimated.
+
+It is sometimes useful to write them in different but equivalent forms, e.g for the linear trend with $\bar t=(n+1)/2$ and $m=c+b(n+1)/2$
+$$
+  y_t =m + b(t-\bar{t}) + \epsilon_t
+$$ {#eq-linear-trend}
+in which case the estimates are given by the relatively simple expressions
+\[
+  \hat{m}=\bar{y}=\frac{1}{n}\sum_{t=1}^n y_t
+\]
+\[
+  \hat{b}=\frac{\sum_{t=1}^n y_t(t-\bar{t})}{\sum_{t=1}^n (t-\bar{t})^2}
+\]
+
+_Under a Gaussian white-noise assumption it is relatively straightforward to derive the Maximum-likelihood estimator (MLE) for these parameters, e.g., as you will see in the labs._
+
+::: {.cut}
+**Removal candidate** (*digression on constructing non-Gaussian white noise; the practical message about transformations is retained in the Multiplicative Models section below*).
+
+### Transforming Data
+
+Often our observations of a time-series may exhibit a more complicated (non-linear, or non-polynomial) trend, alternatively, they may not fit with the identically distributed error assumption. In such cases, it is appropriate to transform the data prior to modelling.
+
+For example, consider the data generating processes below:
+\begin{align*}
+y_t &= c + bt + \epsilon_t\\
+y_t &= c + bt + \epsilon_t^{(3)}
+\end{align*}
+where $\epsilon_t\sim \mathcal{N}(0,\sigma^2)$ and
+$$
+\epsilon_t^{(3)}= \frac{\exp(\epsilon_t)-\exp(\sigma^2/2)}{\sqrt{(\exp(\sigma^2)-1)\exp(\sigma^2)}}
+$$ {#eq-et3}
+
+
+```{r}
+#| fig-cap: "Example of a time-series featuring a linear trend, with Gaussian white noise errors, and non-Gaussian white noise errors. (Which colour corresponds to which noise process?)"
+#| code-fold: true
+n = 150 # Number of data points
+sigma = 1 # variance
+e2 = exp(rnorm(n, 0, sigma)) # Is this a white noise process?
+# How about the below?
+e3 = ( e2 - exp(sigma^2 / 2) ) / sqrt((exp(sigma^2) - 1)*exp(sigma^2))
+# Linear trend with white noise:
+b = 0.2; c = 0.5; y = vector(,n); p=n
+for (t in 1:n){
+  y[t] = c + b*t
+}
+plot(1:n, y + e3 ,xlab='t',ylab='y',type='l')
+lines(1:n, y + e ,xlab='t',ylab='y',type='l',col='blue')
+```
+
+In this case, we can estimate the trend without performing a transformation, although the residual appears non-Gaussian.
+
+```{r}
+#| fig-cap: "Residual distribution after OLS fit."
+#| code-fold: true
+z = 1:n
+mG <- lm(y+e~z)
+mlogG <- lm(y+e3~z)
+par(mfrow=c(1,2))
+hist(mG$residuals, main='Gaussian Errors')
+hist(mlogG$residuals, main='log-Gaussian Errors')
+```
+
+```{r}
+mG
+mlogG
+```
+
+The estimates for `mG` and `mlogG` are similar. However, if we wanted to model the uncertainty in $\hat{y}_t$, we would need to model the residuals `mlogG$residuals` with a log-Gaussian distribution to account for the skew and heavy tails. _An alternative (and more statistically efficient solution) is to derive the MLE of the linear regression with log-Gaussian errors directly._
+
+_Note: Even though the errors in the above are log Gaussian, we can't simply take the log of the whole process $\{y_t\}$ as $\log(x+y)\not{=} \log(x) + \log(y)$_.
+:::
+
+### Multiplicative Models
+
+The above discussion gives rise to another interesting example, the case where we have multiplicative error structure
+\[
+y_t = bt \times \epsilon_t
+\]
+taking logs leads to
+\begin{align*}
+y_t' &= \log(bt)+\log(\epsilon_t)\;, \\
+&= \log(b) + \log(t) + \log(\epsilon_t)\;,
+\end{align*}
+thus we can model the multiplicative process as an additive one after the transformation. In particular, if $\epsilon_t\sim \mathrm{logNormal}(0,\sigma^2)$ then $\log(\epsilon_t)\sim \mathcal{N}(0,\sigma^2)$.
+
+_Note: When performing transformations, make sure that the transformation is supported across all outcomes of interest, for example, we don't want to take the log of a negative number._
+
+Logarithmic or square root transforms are popular when dealing with non-negative outcomes. These can be especially useful when modelling distributions with heavy or skewed structure, for instance, if we want to look at modelling house prices, or the value of some assets. Often the motivation for using a transformation is to take a time-series $\{y_t\}$ which looks non-Gaussian, i.e. the error process will not be Gaussian, and transform this to a process $\{y'_t\}$ whose error structure looks more Gaussian.
+
+```{r}
+#| fig-cap: "Residual distribution after OLS fit."
+#| code-fold: true
+z = 1:n
+ym = z*b*e2 # log-Gaussian multiplicative model
+par(mfrow=c(1,2))
+plot(ym, ylab='y',xlab='t', type='l')
+model <- lm(log(ym)~log(z))
+hist(model$residuals)
+
+b = exp(model$coefficients[1])
+```
+
+Trend models may be more appropriately fitted to some series after applying a logarithmic transformation which converts exponential growth to linear. Such transformations may also have the benefit of making the error variance more homogeneous throughout the series. The square root and other power transformations are also used.
+
+### Deterministic Seasonal Models
+
+**Definition (Seasonal Regression Models).** A seasonal component of a series is one which repeats itself at regular intervals of integer _period_ $s$. This may be in addition to a trend, e.g. a monthly series, for which $s=12$, might be modelled by
+
+\[
+  y_t=c + b t + \left\{ \begin{array}{ll}
+\alpha_1 & \text{in each January} \\
+\alpha_2 & \text{in each February} \\
+\vdots & \vdots \\
+\alpha_{12} & \text{in each December}
+\end{array}\right. + \epsilon_t
+\]
+
+The coefficients $\alpha_1 \ldots \alpha_{12}$ are fixed monthly effects. We say that *month* is a factor with $12$ levels.
+
+Using dummy variables this is a
+linear regression model
+\[
+y_t=c + b t + M_{t,1} \alpha_1 + \cdots + M_{t,12} \alpha_{12} + \epsilon_t
+\]
+where
+
+\[
+M_{t,1} =
+\left\{ \begin{array}{ll}
+1 & \text{in each January} \\
+0 & \text{in other months}
+\end{array}\right\}
+\ \cdots
+\ M_{t,12} =
+\left\{ \begin{array}{ll}
+1 & \text{in each December} \\
+0 & \text{in other months}
+\end{array}\right\}
+\]
+
+If the constant term $c$ is in the model, one of the dummy variables must be removed to avoid collinearity - sometimes called aliasing.
+
+@fig-seasonal-co2 shows the fit of this to the CO2 series, together with the residuals from the fit. Note that these are far from being IID - there are long runs of positive, or negative, values.
+
+```{r}
+#| code-fold: true
+y = scan('data/MONTHLYCO2.txt',skip=2,nlines=20)
+n = length(y)
+time = seq(1:n)
+# Note: n=240 and period is 12.
+month = c(rep(seq(1:12),20))
+# So month has got the values from 1 to 12
+fmonth = as.factor(month)
+# Think about the assumptions going into the below... what are we assuming..
+ymod1 = lm(y~time+fmonth)
+summary(ymod1)
+```
+
+```{r}
+#| label: fig-seasonal-co2
+#| fig-cap: "Residuals of seasonal model for CO2 data. Do these look like a white noise process?"
+#| echo: false
+par(mfrow=c(1,2))
+plot(ymod1, which=c(1,2))
+```
+
+### Harmonic Regression
+
+Our final example of the additive trend model is known as a Harmonic trend model, it again assumes the structure is periodic, but also smoothly varying over time. For example, consider @fig-sin-example but where we have a longer series, we might expect the periodic pattern to repeat.  A suitable model for such a smooth cycle is
+$$
+y_t = c+ r\cos (2\pi(f\,t\,+\,g)) +\epsilon_t
+$$ {#eq-harmonic}
+where
+
+- The _Amplitude_ of the cycle is $r>0$
+- The _Frequency_ in cycles per unit time (that is over $t\in [0, 1]$) is $f$ where $0<f<0.5$.
+- The _Phase_, that is the fraction of a cycle by which it lags, is $g$, $0 \le g <1$.
+
+We restrict $r\ge 0$, $f\ge 0$ and $0\le g < 1$ .
+
+We shall sometimes write $r\cos ( 2\pi(f\,t\,+\,g)) =r\cos(\omega t + \eta)$ using the *angular* frequency $\omega=2\pi f$ of radians per unit time and angular phase $\eta=2\pi g$ - the notation is more convenient at times.
+
+Rather than estimate $r$ and $\eta$ directly we use
+\[
+\cos(\omega t + \eta) = \cos( \omega t) \cos (\eta) - \sin (\omega t) \sin(\eta)
+\]
+to rewrite the model as
+$$
+y_t = c + a \cos (\omega t) + b \sin (\omega t) + \epsilon_t
+$$ {#eq-harmonic-ab}
+where $a=r\cos(\eta)$ and $b=-r\sin(\eta).$ So _if $\omega$ is known_ this is a linear regression model with coefficients $a$ and $b$.
+
+Sometimes the fit to a smooth cycle is improved by adding further cycles known as *harmonics* because their frequencies are multiples of the *fundamental* frequency $\omega$, e.g.
+\[
+y_t = c + a_1 \cos (\omega t) + b_1 \sin(\omega t) +
+a_2 \cos (2\omega t) + b_2 \sin( 2\omega t) +
+a_3 \cos (3\omega t) + b_3 \sin (3\omega t) + \epsilon_t
+\]
+
+#### Limitations on Sampling
+
+With a dataset of size $n$, the lowest frequency we consider is bounded by $f_1=1/n$ and hence $\omega_1 = 2\pi/n$, we often refer to this as the _fundamental frequency_ for our data.
+
+Another common situation is that we have a lower bound on the nature of the periodic component, for instance, we can guess that the periodicity of the CO2 data may be restricted to be at most one year. If our $n$ data points are each separated by one month, then the frequency corresponding to a yearly cycle is given by setting the smallest period according to $s=12$ months, and thus we have our base frequency
+\[
+f_{\mathrm{yr}} = 1/s\;\iff\omega_{\mathrm{yr}}=2\pi/s
+\]
+
+With our discussions above, we have set limits on the lowest frequency we want to model, but what about the highest? It turns out that this is also fundamentally limited by our data. Let us consider the proposition below,
+
+**Proposition.** Any cycle $r\cos 2\pi(f' t + g)$ of frequency $f'>1/2$ when sampled at integer time points $t$ is indistinguishable from a cycle with frequency lying in the range $0\le f \le 1/2$.
+
+**Proof.** Any frequency $f'$ can be expressed as $f'=K\pm f$ where $K$ is an integer and $f$ is unique in the interval $0\le f \le 1/2$. Then for integer $t$
+\[
+  r\cos (2\pi([K\pm f] t + g))=r\cos( 2\pi(\pm f t + g))=r\cos(2\pi(f t \pm g))
+\]
+
+The frequency $f$ is called an *alias* of $f'$.
+
+Assume that for a discrete regularly sampled time series the frequency of any cyclical component lies in the range $0\le f \le 1/2$ cycles per sampling interval. We usually abbreviate this just to $0\le f \le 1/2$.
+
+**Definition.** The frequency of $1/2$ cycle per sampling interval is called the Nyquist frequency.
+
+_With the Nyquist frequency setting an upper limit on our frequency range, for our yearly cycle example, the frequencies we can examine (from the data) are limited to the harmonics in the range:_
+\[
+f_{\mathrm{yr}} = \frac{1}{s}\;\le f_j= \frac{j}{s}\le f_{\mathrm{Nyq}}=\frac{1}{2}.
+\]
+
+In this example, we therefore see that only $j=1,\ldots,6$ are allowed.
+
+We have previously used the *seasonal factor* model $\alpha_1 M_{1,t} + \cdots + \alpha_{12} M_{12,t}$ to represent a periodic component of a monthly series based on a non-smooth model. An analogous harmonic (smooth) model is one which treats this component in terms of cycles of period $12$ and uses instead as regression variables the set of $12$ sinusoids defined for $t=1\ldots n$ by
+
+\[
+C_{0,t}=1
+\]
+\[
+\left. \begin{array}{l}
+C_{j,t}=\cos (2 \pi f_j t) \\
+S_{j,t}=\sin (2 \pi f_j t)
+\end{array}\right\}
+\;\text{for}\;j=1...5
+\]
+\[
+C_{6,t}=(-1)^t
+\]
+where $f_j=j/12$ is the frequency of the $j$th harmonic of the fundamental frequency $1/12$. For a more general period $s$ the pairs of cosine and sine regressors are present for $j=1,...,(s/2 - 1)$ when $s$ is even. When $s$ is odd there are only $j=1,...,(s - 1)/2$ such terms. The final, alternating, term $C_{s/2,t}$ is only present when $s$ is even. Note that $0 \le f_j \le 1/2$.
+
+::: {.cut}
+**Removal candidate** (*colour commentary on aliasing; the Nyquist limit is already established above*).
+
+#### Some Consequences of Aliasing
+
+Of course the assumption that the cyclical component lies in the range $0\le f_{\mathrm{Nyq}}$ may be wrong - see Michael Faraday's Royal Society article 'On a curious class of optical deceptions'. But the convention does ensure that if the sampling interval is sufficiently short the correct interpretation will be made. The possibility that, under this convention, the assumed frequency is an alias of a higher frequency, is a consideration in the choice of sampling interval.
+
+This result explains why no more than six harmonics are used to describe the seasonal (within year) pattern, with the highest frequency being $f_6=1/2$, or one cycle every two months.
+
+Another example can be found in this video of the spinning wheel. If the true periodic component is at a higher frequency than can be measured by the data (i.e. upto Nyquist limit), then it may appear as an alias.
+
+A common example is that of a spinning wheel, the higher-frequency components (beyond half the sampling frequency) are projected into the sampling range, this results in a distorted view of the wheel. This is the same reason why when you look at a car wheel/helicopter blades they can appear to rotate slowly. The high frequency components are mixed back into the interval up to the Nyquist frequency.
+:::
+
+#### Potential Benefits
+
+The fit to the data using these regressors will be exactly the same as that given by the seasonal factor. The relative advantages arise when it may be possible to obtain a good fit using fewer than the full set of regressors. This can happen if the seasonal effect is confined to just a few months in the year for the factor model, and if the seasonal cycle is very smooth in the case of the harmonic regression. The example in the table below demonstrates that only using a couple of harmonics enables us to model the cyclical trend of the CO2 data almost as well as the full seasonal model.
+
+
+```{r}
+#| fig-cap: "Harmonic vs Seasonal Model"
+#| code-fold: true
+# Recall the Monthly CO2 data from earlier in this chapter
+y=scan('data/MONTHLYCO2.txt',skip=2,nlines=20)
+yts=ts(y,start=2000, frequency=12)
+n = length(yts)
+
+# Construct Covariates
+xc = array(data=0,dim=c(6,n))
+xs = array(data=0, dim=c(5,n))
+xt = 1:n
+
+f = (1:5)/12
+for (t in 1:n){
+  for (j in 1:5){
+    xc[j, t] = cos(2*pi*f[j]*t)
+    xs[j, t] = sin(2*pi*f[j]*t)
+  }
+  xc[6,t] = (-1)^t
+}
+
+Xc = as.data.frame(t(xc))
+Xs = as.data.frame(t(xs))
+
+X = cbind(Xc,Xs,xt)
+colnames(X) = c("c1","c2","c3","c4","c5","c6","s1","s2","s3","s4","s5","t")
+
+mod1 <- lm(y ~ ., data=X)
+
+# Now for seasonal regression
+month = c(rep(seq(1:12),20))
+fmonth = as.factor(month)
+mod2 = lm(y~xt+fmonth)
+
+
+# With only "significant" harmonics
+mod3 = lm(y~., data=X[c(1,2,7,12)])
+```
+
+
+```{r}
+#| echo: false
+
+res1 = mod1$residuals
+res2 = mod2$residuals
+res3 = mod3$residuals
+
+
+df = cbind(round(sqrt(mean(res1^2)),3), round(sqrt(mean(res2^2)),3), round(sqrt(mean(res3^2)),3))
+df = as.data.frame(df)
+colnames(df) = c("Harmonic","Seasonal","Harmonic (c0,c1,s1,t)")
+rownames(df) = "RMSE"
+knitr::kable(
+  df,
+  caption = 'RMSE of residuals from seasonal and harmonic regression, also includes a pruned harmonic model with only 4 components', booktabs = TRUE
+)
+
+df2 = round(summary(mod1)$coefficients,3)
+df4 = round(summary(mod2)$coefficients,3)
+
+df3 = round(summary(mod3)$coefficients,3)
+
+knitr::kable(
+  df2,
+  caption = 'Coefficient estimates from harmonic regression', booktabs = TRUE
+)
+
+knitr::kable(
+  df3,
+  caption = 'Coefficient estimates from harmonic regression (with pruning)', booktabs = TRUE
+)
+
+knitr::kable(
+  df4,
+  caption = 'Coefficient estimates from seasonal regression', booktabs = TRUE
+)
+```
+
+
+
+## A Note on Estimation (and Limitations)
+
+For now, from a practical viewpoint we will adopt least squares estimation for our trend models. __For the purposes of this module you may assume additive trend models and use _ordinary least squares (OLS)_ estimation via the `lm` function for estimation.__ As you will see in the labs (and again in the exercises), this can be connected to a maximum-likelihood paradigm via the specification of a Gaussian noise term.
+
+Assume that we have samples $y_{1:n} = (y_1, \ldots, y_n)$ then the least squares estimate can be expressed as the minimiser
+\[
+\hat{\theta}:=\arg\min_{\theta\in\mathcal{C}}\left[\frac{1}{n}\sum_{t=1}^n (y_t-\mu(t;\theta))^2\right]\;,
+\]
+where $\mu(t;\theta)$ represents a parametric form for the trend function. The exact form of this function typically depends on the type of trend you suspect in the data. For instance, in the linear case we have $\mu(t;\theta)=c+bt$, where $\theta:=(c,b)$ and $t$ is the time index for each observation.
+
+For multiplicative models with time-varying scaling, you can use the logarithmic transformation (to transform the multiplicative model into an additive one) and then apply the regression based methods on the transformed data.
+
+_In the following weeks we will turn our attention to the irregular (or random component), i.e. the $v_t$ of $y_t = \mu_t + v_t$. In particular, we will develop a class of models to allow for dependence across time in this $\{v_t\}$ process._
+
+
+## Exercises
+
+_Note: For more mathematical(ish) questions I have denoted in [x] the approximate number of marks one may get for this question if it came up in an exam (out of 100 marks in total)._
+
+### (1.1) Properties of a white noise
+
+1. What are the requirements for a process $\{\epsilon_t\}$ to be a white-noise?
+2. Let $z_t = \epsilon_t - (1/2)\epsilon_{t-1}$ where $\epsilon_t$ is a white noise process with variance $\sigma^2_\epsilon$. Calculate $\text{Var}[z_t]$ and $\text{Cov}(z_t,z_{t-1})$. Is $z_t$ a white noise process? [4]
+3. [Calculate the expectation and variance of $\epsilon_t^{(2)}=\exp (\epsilon_t)$ where $\epsilon_t\sim\mathcal{N}(0,\sigma^2)$. Note: This is actually quite involved, more of revision for probability than something I would ask in an exam.  [6]]{.cut}
+4. [Hence show that $\epsilon_t^{(3)}$ in @eq-et3 is a white noise process. Hint: you can look up the answer to 1.1.3 if you need, just search log-normal distribution. [3]]{.cut}
+5. Assume $\{\epsilon_t\}$ is a Gaussian white noise process, what is $\text{Cov}(\epsilon_t,\epsilon_{t+5})$? Are $\epsilon_t$ and $\epsilon_{t+5}$ independent random variables? Why? [4]
+
+### (1.2) Maximum Likelihood Estimation (Independent Errors)
+
+1. Given observations $y_{1:n} = (y_1, \ldots, y_n)$ and assuming $\epsilon_t$ is a Gaussian white noise (with variance $\sigma^2_\epsilon$) derive the MLE for the parameter $b$ given a time-series model with linear trend.
+   \[
+    y_t = a + bt + \epsilon_t
+   \] [4]
+
+2. Under the same assumptions on $\epsilon_t$ calculate the MLE for $c$ in
+   \[
+     y_t = c t^2 + \epsilon_t
+   \] [3]
+
+
+3. If the variance of $\epsilon_t$ increases, how would you expect this to impact the variance of the MLE? [3]
+
+4. What assumption on the process $\{\epsilon_t\}$ allows you to factorise the likelihood as $f(y_{1:n})=\prod_{i=1}^n f(y_i)$? [3]
+
+5. If you were told that we had $\epsilon_t\sim \mathrm{Laplace(\theta)}$ (iid) and $\mathbb{E}[\epsilon_t]=0$, would you still be able to factorise the likelihood as above? What would change in the form of the likelihood compared to the Gaussian case? [3]
+
+### (1.3) Harmonic Regression
+
+1. Write down the functional form $f(t)$ in terms of constants $c_1,\ldots, c_N$ and the relevant sin/cos functions they multiply for a harmonic regression model with maximum period equal to 12 months (you should assume data is sampled monthly). How many constants $N$ do you require? _Hint: the constants $c_1,\ldots,c_N$ should cover both $\cos$ and $\sin$ components._ [5]
+2. Write the functional form for an additive model $f(t)$ which combines a linear trend and the highest frequency harmonic component of Ex. 1.3.1. [4]
+3. Load the "Monthly CO2" data and fit the model in Ex. 1.3.2 to the data using least-squares regression.
+4. Examine the residuals of your model. do these look like white noise?
+5. Consider the Figure below which shows data generated from a harmonic regression model with a single frequency component. Write down the form of an appropriate trend function, you should specify only the harmonic functions you think are required in this case (i.e. not all the frequencies). [3]
+6. In the same figure, what would be the lowest frequency harmonic function that you could fit to the data? What is the highest frequency component? Explain your answer. [4]
+
+```{r}
+#| echo: false
+#| fig-cap: "Realisation from Harmonic trend model (with white noise errors)."
+n=20
+t = seq(1,n,by=1)
+fstar = 1/10
+e = rnorm(n,0,0.05)
+y = cos(2*pi*fstar*t) + e
+plot(y, ylab="y_t",xlab="t")
+```

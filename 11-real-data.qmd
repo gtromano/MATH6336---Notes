@@ -1,0 +1,420 @@
+# Working with Real Data
+
+*This chapter covers Week 10 of the module.*
+
+**Learning outcomes**
+
+- Be able to assess a changepoint model fit through residual diagnostics (histogram, Q-Q plot, residuals over time)
+- Recognise over- and under-fitting of a segmentation from patterns in the residuals
+- Understand the impact of a mis-specified variance on changepoint detection, and be able to estimate it robustly via the MAD on lag-1 differences
+- Understand how temporal dependence in the noise affects changepoint estimation
+
+```{r}
+#| echo: false
+#| warning: false
+#| message: false
+library(tidyverse)
+library(changepoint)
+```
+
+In practice, working with real-world data presents various challenges that can complicate our analyses. Unlike idealised examples, real data often contain noise, outliers, and other irregularities that can impair the accuracy of the segmentations we aim to generate. The assumptions we make in our models may not hold up well, and this can lead to poor estimates of changepoints. To tackle these issues, it is important to either use robust methods, or consider carefully how we handle the estimation of key parameters within our changepoint detection models.
+
+## Assessing the model fit
+
+### Assessing Residuals from a Changepoint Model
+
+When dealing with real-world data and changepoint, it's essential to evaluate how well the model fits the data. Apart from the elbow plot and visual inspection to assess a segmentation, this evaluation is often done by examining the residuals -- the differences between the observed data points and the values predicted by the model. If the residuals exhibit certain patterns, it may indicate that the model is not capturing all the underlying structure of the data, or that assumptions about the error distribution are violated.
+
+This section introduces three key diagnostic tools for assessing the residuals from a changepoint model: the **histogram of residuals**, the **normal Q-Q plot**, and the **residuals vs. fitted values plot**. These tools help assess whether the assumptions of the model (such as normality and homoscedasticity) hold.
+
+As an example, we will run diagnostics on the following sequence:
+
+```{r}
+#| echo: false
+#| fig-height: 3
+
+set.seed(42)
+y <- c(rnorm(123), rnorm(452, mean = 2), rnorm(52, mean = 1, sd=1), rnorm(100, mean = 3))
+
+
+# Create a data frame for plotting
+df <- data.frame(
+  x = 1:length(y),
+  y = y
+)
+
+# Plot data with changepoints
+p <- ggplot(df, aes(x = x, y = y)) +
+  geom_point() +
+  theme_minimal()
+
+p
+```
+
+On which PELT returns the segmentation:
+
+```{r}
+#| echo: false
+#| fig-height: 3
+
+# Apply Binary Segmentation and Optimal Partitioning
+out <- cpt.mean(y, method = "PELT")
+
+# Create a data frame for plotting
+df <- data.frame(
+  x = 1:length(y),
+  y = y
+)
+
+op_cpts <- cpts(out)
+
+# Plot data with changepoints
+p <- ggplot(df, aes(x = x, y = y)) +
+  geom_point() +
+
+  # Add Optimal Partitioning changepoints
+  geom_vline(xintercept = op_cpts, linetype = "solid", color = "grey") +
+  theme_minimal()
+
+p
+```
+
+#### 1. Histogram of the Residuals
+
+The histogram of the residuals is a simple but effective tool for visualizing the distribution of residuals. The histogram checks whether the residuals are approximately normally distributed. You should see a bell-shaped histogram centered around zero, indicating that the residuals are symmetrically distributed around the mean with no significant skewness or heavy tails.
+
+```{r}
+hist(residuals(out), main = "Histogram of the residuals")
+```
+
+-   **What to Watch for:**
+    -   Skewness: If the histogram is not symmetric, it could indicate skewness in the residuals, suggesting that the model may not fully capture the data's structure.
+    -   Heavy or light tails: Large bars far from zero indicate extreme residuals, which could be outliers. In case we see the histogram showing heavier tails, this may suggest that the data contains more extreme values than expected under the assumption of normally distributed errors. But note that if we see lighter tails, this might also suggest that we are overfitting over those outlier points!
+
+#### 2. **Normal Q-Q Plot**
+
+The normal quantile-quantile (Q-Q) plot compares the distribution of the residuals to a theoretical normal distribution. The idea is to see if the residuals deviate significantly from the straight line that would indicate normality. Points should fall along a straight diagonal line, indicating that the residuals closely follow a normal distribution.
+
+```{r}
+qqnorm(residuals(out), main = "Normal Q-Q Plot of the Residuals")
+qqline(residuals(out), col = "red")
+```
+
+-   **What to Watch for:**
+    -   **Deviations from the line:** Systematic deviations suggest non-normality. For instance, if points deviate upwards or downwards at the tails of the plot, it might indicate heavy tails (more extreme values than a normal distribution would predict) or light tails (fewer extreme values). As above, both cases might suggest that we have outliers, as we might be in a scenario where we are overfitting our sequence.
+
+#### 3. **Residuals over Time Plot**
+
+Finally, this plot shows the residuals on the y-axis against time, with the additional change locations. It is particularly useful for checking if there are patterns in the residuals that suggest issues with the model fit. In the change-in-mean case, we would like to see a random scatter of points around zero over time (as we subtracted the mean from each segment!), with no discernible pattern, and roughly equal spread across all segments (suggesting homoschedasticity).
+
+```{r}
+plot(residuals(out), xlab = "t", ylab="residuals",  main = "Residuals over time", pch=16)
+abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
+```
+
+-   **What to Watch for:**
+    -   We need to look out for extreme values, as well as a sequence of points centered around 0! These could be segments which only have one or few observations in it, which could be a sign of overfitting. **Note that these will not show up in the two plots above!**
+    -   Heteroscedasticity (Non-constant variance): If the residuals' spread increases or decreases across segment, it may indicate heteroscedasticity, which violates one of the key assumptions of the change-in-mean model (constant variance of residuals). If you observe heteroschedasticity only in one of the segments, it might mean that we are underestimating the number of the changes!
+
+### Example: violating heteroschedasticity:
+
+Let's take the data from before, and add increase the variance in one of the segments:
+
+```{r}
+#| echo: false
+#| fig-height: 3
+
+set.seed(42)
+y <- c(rnorm(123), rnorm(452, mean = 2), rnorm(52, mean = 1, sd=6), rnorm(100, mean = 3))
+
+
+# Create a data frame for plotting
+df <- data.frame(
+  x = 1:length(y),
+  y = y
+)
+
+# Plot data with changepoints
+p <- ggplot(df, aes(x = x, y = y)) +
+  geom_point() +
+  theme_minimal()
+
+p
+```
+
+A simple PELT change-in-mean fit gives us the segmentation:
+
+```{r}
+#| echo: false
+#| fig-height: 3
+
+# Apply Binary Segmentation and Optimal Partitioning
+out <- cpt.mean(y, method = "PELT")
+
+# Create a data frame for plotting
+df <- data.frame(
+  x = 1:length(y),
+  y = y
+)
+
+op_cpts <- cpts(out)
+
+# Plot data with changepoints
+p <- ggplot(df, aes(x = x, y = y)) +
+  geom_point() +
+
+  # Add Optimal Partitioning changepoints
+  geom_vline(xintercept = op_cpts, linetype = "solid", color = "grey") +
+  theme_minimal()
+
+p
+```
+
+With the diagnostics:
+
+```{r}
+#| echo: false
+hist(residuals(out), main = "Histogram of the residuals", breaks = 30)
+qqnorm(residuals(out), main = "Normal Q-Q Plot of the Residuals")
+qqline(residuals(out), col = "red")
+plot(residuals(out), xlab = "t", ylab="residuals",  main = "Residuals over time", pch=16)
+abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
+```
+
+We can clearly see from the vertical lines that we have an oversegmentation in the third segment. The histogram and Q-Q plot both show some signs of deviations from a strict normal distribution, especially in the tails, which are lighter. This means that there might be some evidence of overfitting.\
+The residuals over time gives us a better figure and provides the strongest evidence of overfitting: we can see that we have a lot of "extreme" residuals followed by a streak of 0s... The extreme ones come from segments over large variance, the 0-centered ones, come from single point segments. This is a clear sign of heteroschedasticity, where we overfitted across the sequence with larger variance.
+
+## Estimating Other Known Parameters
+
+Let's revisit the classic problem of detecting a change in mean. One of the key assumptions we've relied on so far is that the variance, $\sigma^2$, is fixed, and known. Specifically, we used the following cost function in our models:
+
+$$
+\mathcal{L}(y_{s:t}) = \frac{1}{2\sigma^2}  \sum_{i = s}^{t} \left ( y_i - \bar{y}_{s:t} \right)^2
+$$
+
+In our examples, we've typically set $\sigma^2 = 1$. However, this assumption is often unrealistic when working with real data. When the true value of $\sigma^2$ is unknown or incorrectly specified, the results of changepoint detection can be significantly affected.
+
+-   If we underestimate the variance by choosing a value for $\sigma^2$ that is too small, the changepoint detection algorithm may overlook real changes in the data, resulting in fewer detected changepoints.
+-   Conversely, if we overestimate the variance with a value that is too high, the algorithm may detect too many changes, identifying noise as changepoints.
+
+### Neuroblastoma Example: The Impact of Mis-specified Variance
+
+Consider the neuroblastoma dataset as an example. If we run a changepoint detection method like PELT or BS on this data without any pre-processing, we might observe that the algorithm does not detect any changes at all:
+
+```{r}
+#| echo: false
+data(neuroblastoma, package="neuroblastoma")
+
+nb.dt <- neuroblastoma[["profiles"]]
+one.dt <- nb.dt |> filter(profile.id==4, chromosome==2)
+
+y <- one.dt$logratio
+n <- length(y)
+
+# Apply Binary Segmentation and Optimal Partitioning
+out_bs <- cpt.mean(y, method = "BinSeg")
+out_op <- cpt.mean(y, method = "PELT")
+
+# Create a data frame for plotting
+df <- data.frame(
+  x = 1:n,
+  y = y
+)
+
+bs_cpts <- cpts(out_bs)
+op_cpts <- cpts(out_op)
+
+# Create a data frame for plotting
+df <- data.frame(
+  x = 1:n,
+  y = y
+)
+
+# Plot data with changepoints
+p <- ggplot(df, aes(x = x, y = y)) +
+  geom_point(alpha = 0.6) +
+  geom_vline(xintercept = bs_cpts, linetype = "dotted", color = "blue") +
+  annotate("text", x = bs_cpts, y = max(y), label = paste(bs_cpts), color = "blue", hjust = -0.1, vjust = 1) +
+    geom_vline(xintercept = op_cpts, linetype = "solid", color = "green") +
+  annotate("text", x = op_cpts, y = min(y), label = paste(op_cpts), color = "green", hjust = -0.1, vjust = -1) +
+
+  # Titles and theme
+  labs(
+    x = "Time") +
+  theme_minimal()
+
+p
+```
+
+```{r}
+summary(out_op)
+```
+
+In this example, PELT fails to detect any changes because the scale of the data suggests a lower variance than expected, affecting the algorithm's sensitivity to changes.
+
+### Addressing Mis-specified Variance with Robust Estimators
+
+One problem with estimating the variance in the change-in-mean scenario, is that depending on the size of the changes, these can skew your estimate...
+
+One way to solve the issue of this, is that, on the assumption that the data is i.i.d. Gaussian, looking at the lag-1 differences $z_t = y_t - y_{t-1} \ \forall \quad t = 2, \dots, n$:
+
+```{r}
+qplot(x = 1:(n-1), y = diff(y)) + theme_minimal()
+```
+
+And compute the sample variance across all these differences as an estimator for our sigma square: $\hat \sigma^2 = \bar S(z_{1:n})$. However, we have not fixed our problem... yet!
+
+What happens exactly at $t = \tau +1$? Well, across these observations, our $z_{\tau + 1}$ appears as an outlier (why?). This can still skew our estimate of the variance.
+
+A solution, is to use robust estimators of the variance. A common choice is the Median Absolute Deviation (MAD), which is less sensitive to outliers and can provide a more reliable estimate of $\bar S$ in our case.
+
+The formula for MAD is given by:
+
+$$
+\text{MAD} = \text{median}(|z_i - \text{median}(z_{1:n})|)
+$$
+
+This estimator computes the median of the absolute deviations from the median of the data.
+
+However, for asymptotical consistency, to fully convert MAD into a robust variance estimate, we can use:
+
+$$
+\hat \sigma_{\text{MAD}} = 1.4826 \times \text{MAD}
+$$
+
+This scaling factor ensures that $\sigma_{\text{MAD}}$ provides an approximately unbiased estimate of the standard deviation under the assumption of normally distributed data.
+
+We then can divide our observations by this value to obtain ready-to-analyse observations. Go back and check the scale of the data in the segmentations in Week 8!
+
+While this trick provides a solution for handling variance estimation in the change-in-mean problem, more sophisticated models may require the estimation of additional parameters. And more advanced techniques are needed to ensure that all relevant parameters are accurately estimated (this is very much an open are of research)!
+
+## Changepoints under temporal dependence
+
+There is one final way in which real data can violate our assumptions, and after the first part of this module you are well equipped to recognise it: the noise around the signal may not be independent. All the changepoint models we have seen assume that, within a segment, the observations are i.i.d. around the segment parameter. But as we know from Weeks 2–4, real series often exhibit autocorrelation: an AR(1) noise process, for instance, produces long, slowly-decaying excursions away from the mean.
+
+To a change-in-mean model, those excursions are indistinguishable from genuine shifts in the signal. The typical symptom is that, under positive temporal dependence, we **overestimate the number of changepoints**: the algorithm places spurious changes to track what is really just autocorrelated noise. Residual diagnostics can help you spot this: check the ACF of the residuals from your segmentation, exactly as you did when assessing trend models in the first part of the module.
+
+What can be done? The change-in-slope model of Week 7 is one pragmatic way of accounting for smoothly drifting behaviour without adding spurious mean shifts. Alternatively, more sophisticated models explicitly combine an autoregressive noise process with abrupt changes in the signal — one such model is DeCAFS, from @romano2021detecting, which detects abrupt changes in the presence of local fluctuations and autocorrelated noise. These models are beyond the scope of this module, but they are the natural meeting point of its two halves: the dependence models of Part I, and the changepoint methods of Part II.
+
+::: {.cut}
+**Removal candidate** (*NP-PELT is beyond the new module descriptor; candidate cut*).
+
+## Non-Parametric Models
+
+A alternative approach for detecting changes in real data, especially when we don't want to make specific parametric assumptions, is to use a non-parametric cost function. This method allows us to detect general changes in the distribution of the data, not just changes in the mean or variance. One such approach is the Non-Parametric PELT (NP-PELT) method, which focuses on detecting any changes in the underlying distribution of the data.
+
+For example, let us have a look at one of the sequences from the Yahoo! Webscope dataset ydata-labeled-time-series-anomalies-v1_0 \[http://labs.yahoo.com/Academic_Relations\]:
+
+```{r}
+
+A1 <- read_csv("extra/A1_yahoo_bench.csv")
+
+ggplot(A1, aes(x = timestamp, y = value)) +
+  geom_vline(xintercept = which(A1$is_anomaly == 1), alpha = .3, col = "red") +
+  geom_point() +
+  theme_minimal()
+
+```
+
+Following @haynes2017nonpar, we introduce the NP-PELT approach. Let $F_{i:n}(q)$ denote the unknown cumulative distribution function (CDF) for the segment $y_{1:n}$, where $n$ indexes the data points. Similarly, let $\hat{F}_{1:n}(q)$ be the empirical CDF, which provides an estimate of the true distribution over the segment. The empirical CDF is given by:
+
+$$
+\hat{F}_{1:n}(q) = \frac{1}{n} \left\{ \sum_{j=1}^{n} \mathbb{I}(y_j < q) + 0.5 \times \mathbb{I}(y_j = q) \right\}.
+$$
+
+Here, $\mathbb{I}(y_j < q)$ is an indicator function that equals 1 if $y_j < q$ and 0 otherwise, and the term $0.5 \times \mathbb{I}(y_j = q)$ handles cases where $y_j$ equals $q$.
+
+Under the assumption that the data are independent, the empirical CDF $\hat{F}_{1:n}(q)$ follows a Binomial distribution. Specifically, for any quantile $q$, we can write:
+
+$$
+n\hat{F}_{1:n}(q) \sim \mathrm{Binom}(n, F_{1:n}(q)).
+$$
+
+This means that the number of observations $y_j$ less than or equal to $q$ follows a Binomial distribution, with $n$ trials and success probability equal to the true CDF value $F_{1:n}(q)$ at $q$.
+
+Using this Binomial approximation, we can derive the log-likelihood of a segment of data $y_{\tau_1+1:\tau_2}$, where $\tau_1$ and $\tau_2$ are the changepoints marking the beginning and end of the segment, respectively. The log-likelihood is expressed as:
+
+$$
+\mathcal{L}(y_{\tau_1+1:\tau_2}; q) = (\tau_2 - \tau_1) \left[\hat{F}_{\tau_1+1:\tau_2}(q) \log(\hat{F}_{\tau_1+1:\tau_2}(q)) - (1-\hat{F}_{\tau_1+1:\tau_2}(q))\log(1-\hat{F}_{\tau_1+1:\tau_2}(q)) \right].
+$$
+
+This cost function compares the empirical CDF of at the right and at the left of this data points, for all the points:
+
+```{r}
+#| echo: false
+#| warning: false
+# Load necessary libraries
+library(ggplot2)
+library(dplyr)
+
+# Simulate some data
+set.seed(123)
+
+# Pre-change data
+pre_change <- data.frame(y = sort(rnorm(50, mean = 5, sd = 2)), group = "1. Pre-change")
+
+# Post-change data
+post_change <- data.frame(y = sort(rnorm(50, mean = 7, sd = 10)), group = "2. Post-change")
+
+# Combine both datasets
+combined_data <- rbind(pre_change, post_change)
+
+# Create ECDF plots
+ggplot(combined_data, aes(y)) +
+  stat_ecdf(geom = "step") +  # Plot the ECDF as steps
+  geom_point(stat = "ecdf", aes(y = y), size = 2) +  # Add points
+  facet_wrap(~group, scales = "free_x") +  # Separate plots for pre- and post-change
+  labs(x = "y", y = expression(F[n](y))) +  # Change axis label to 'y'
+  theme_minimal() +  # Use a clean minimal theme
+  xlim(0, 10) +
+  theme(panel.grid.minor = element_blank())  # Optional: clean up minor gridlines
+
+```
+
+In practice, NP-PELT on the previous sequence gives the following:
+
+```{r}
+library(changepoint.np)
+
+y <- A1$value
+
+cpt.np(y, penalty = "Manual", pen.value = 25 * log(length(y))) |> plot(ylab = "y")
+```
+:::
+
+## Exercises
+
+### Written exercises
+
+1. Provide an interpretation of the residuals diagnostics from the Simpsons dataset:
+
+```{r}
+#| echo: false
+# Load Simpsons ratings data
+simpsons_episodes <- read.csv("extra/simpsons_episodes.csv")
+simpsons_episodes <- simpsons_episodes |>
+  mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
+simpsons_episodes <- simpsons_episodes[-nrow(simpsons_episodes), ]
+
+y <- simpsons_episodes$Rating
+
+library(changepoint)
+
+data <- cbind(y, 1, 1:length(y))
+out <- cpt.reg(data, method="PELT")
+
+plot(out, ylab="y", xlab="t", pch=16)
+abline(v = cpts(out), col = "red")
+
+hist(residuals(out), main = "Histogram of the residuals")
+
+# Generate a Q-Q plot for the residuals
+qqnorm(residuals(out), main = "Normal Q-Q Plot of the Residuals")
+qqline(residuals(out), col = "red")  # Adds a reference line
+
+
+plot(residuals(out), xlab = "t", ylab="residuals",  main = "Residuals over time", pch=16)
+abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
+```
+
+2. The residuals-over-time plot from the Simpsons fit above shows long runs of positive and negative residuals within segments. In light of the discussion on temporal dependence, how would you check whether the number of changepoints has been overestimated, and which diagnostic from the first part of the module would you use?

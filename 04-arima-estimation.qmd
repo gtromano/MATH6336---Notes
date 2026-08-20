@@ -1,0 +1,700 @@
+# ARMA, ARIMA and Model Building
+
+*This chapter covers Week 4 of the module.*
+
+```{r}
+#| include: false
+knitr::opts_chunk$set(error = TRUE)
+knitr::opts_chunk$set(fig.align = "center")
+
+set.seed(1)
+```
+
+Here we will consider under what conditions the simple AR and MA models are stationary, through their characteristic polynomial structure. We will also consider the more general ARMA($p$,$q$) linear time-series model. We will then explore what happens when these models are non-stationary, and how differencing can be used to model non-stationary series.
+
+**Learning outcomes**
+
+- Understand when an AR/MA process is second-order stationary
+- Understand the Backshift operator
+- Be able to write combined (ARMA) models as polynomials using backshift operators
+- [Understand the relationship between AR and MA processes via the Wold Representation Theorem]{.cut}
+- Have an awareness of how differencing can induce stationarity
+- Be able to study non-stationary time-series using Integrated ARMA Models
+- Understand how estimation of model-parameters in ARMA($p,q$) models can be achieved.
+- Be able to use the Yule-Walker equations to estimate parameters
+- Construct a conditional likelihood for ARMA parameters based on a normal error distribution
+- Understand the classical Box-Jenkins iterative approach to model building. Understand how to use Information Criteria to choose a final model.
+
+**Recommended Reading**
+
+- Chatfield Section 3.4.5, Section 3.5 - ARMA/ARIMA
+- Chatfield (p262-264) - Discussion of Unit Root tests
+- Chatfield Sections 4.4-4.8
+
+## Polynomial Representation of Linear Time-Series
+
+You might have noticed that the construction of the AR and MA models often refers to shifted versions of the time-series or the error series. Since we will be investigating more specific properties of these models, it is convenient to introduce the so-called shift operator.
+
+**Definition (Backward Shift Operator).** The *backward shift* operator $B$ applied to a series $\epsilon_t$ replaces it by the shifted series with values $f_t=\epsilon_{t-1}$. Powers of $B$ are similarly defined, i.e.
+\[
+B \epsilon_t = \epsilon_{t-1} \quad\mathrm{and}\quad B^m \epsilon_t = \epsilon_{t-m}\;
+\]
+
+### MA($q$) time-series
+
+The shift operator enables us to quickly write down and study the properties of many time-series models. For instance, the MA($q$) model may be expressed as
+
+$$\begin{aligned}
+	y_t &= \mu + \epsilon_t - \theta_1 B \epsilon_t - \theta_2 B^2 \epsilon_t - \cdots - \theta_q
+	B^q \epsilon_t \\
+	&= \mu + (1-\theta_1 B - \theta_2 B^2 - \cdots - \theta_q B^q ) \epsilon_t \\
+	&= \mu + \theta (B) \epsilon_t
+\end{aligned}$$ {#eq-ma-operator}
+
+where $\theta (B)$ is a polynomial function in terms of the operator $B$.
+
+For example the MA($1$) model is
+\[
+y_t=\mu + (1-\theta B)\epsilon_t\;
+\]
+
+### AR($p$) time-series
+
+Using the backward shift operator notation by writing the AR model as $(1-\phi B)(y_t-\mu)=\epsilon_t$ so that
+\[
+y_t-\mu=(1-\phi B)^{-1} \epsilon_t =(1+ \phi B + \phi^2 B^2 + \cdots) \epsilon_t.
+\]
+
+For the AR(1) model, we easily recover the below representation:
+\[
+y_t=\mu + \epsilon_t + \phi \epsilon_{t-1}+\phi^2 \epsilon_{t-2} + \cdots = \mu +
+\sum_{i=0}^\infty \phi^i \epsilon_{t-i}\;.
+\]
+
+We can derive from this, for example, $\mathbb{E}(y_t)=\mu$ and
+\[
+\sigma_y^2=\text{Var}(y_t)=\sigma^2_\epsilon +\phi^2 \sigma^2_\epsilon + \phi^4 \sigma^2_\epsilon +\cdots
+=\frac{\sigma^2_\epsilon}{1-\phi^2}.
+\]
+
+## Invertibility
+
+With an AR($\infty$) representation, the most recent error $\epsilon_t$ can be clearly written in terms of its past and present observations $\{y_t,y_{t-1},\ldots\}$.
+
+A time-series model is _invertible_ if its errors can be written in terms of previous observations.
+
+Let's take the MA(1) model as an example, then provided $|\theta|<1$, we can expand to obtain:
+
+\begin{align*}
+\epsilon_t&=(1-\theta B)^{-1} (y_t-\mu)\\
+&=(1+\theta B +\theta^2 B^2 +\theta^3 B^3 + \cdots ) (y_t-\mu)\\
+&= (y_t-\mu) + \theta (y_{t-1}-\mu) + \theta^2 (y_{t-2}-\mu) + \theta^3 (y_{t-3}-\mu) + \cdots.
+\end{align*}
+
+We can directly verify from this expression that $\epsilon_t-\theta \epsilon_{t-1}=y_t-\mu$.
+
+The fact that the unobserved series $\epsilon_t$ can be 'recovered' from the observed series $y_t$ is the reason for choosing $|\theta|<1$. The general result is:
+
+**Definition (Invertible MA Model).** The MA($q$) model of @eq-ma-operator is said to be *invertible* if it is possible to express $\epsilon_t$ in terms of the present and past values of $y_t$ as
+
+$$\begin{aligned}
+	\epsilon_t &= (y_t-\mu) - \pi_1 (y_{t-1}-\mu) - \pi_2 (y_{t-2}-\mu) -\cdots \\
+	&= (1-\pi_1 B - \pi_2 B^2 - \cdots) (y_t - \mu) \\
+	&= \pi(B) (y_t-\mu).
+\end{aligned}$$ {#eq-ma-invert}
+
+where $\pi(B):=1-\sum_{i=1}^\infty \pi_i B^i$ in terms of backshift polynomials.
+
+**Remark.** The signs in this last equation are chosen for convenience on rewriting the expansion as
+
+$$
+y_t=\mu + \pi_1 (y_{t-1}-\mu) + \pi_2(y_{t-2}-\mu) + \cdots + \epsilon_t
+$$ {#eq-ar-form}
+
+is a form of the model which will be useful for prediction.
+
+**Proposition (Invertibility Condition for MA Model).** Model @eq-ma-operator is invertible if the operator $\theta(B)$ satisfies
+
+$$
+  \theta(B)\ne 0 \quad\text{for}\quad |B| \le 1\;.
+$$ {#eq-invert-cond}
+
+Here, we are treating $B$ as a real or complex number rather than an operator.
+
+What does this mean in practice? Well, we are essentially looking for the roots of the polynomial, if the roots lie within the radius $|B|< 1$ then the model is _not_ invertible.
+
+On a more mathematical note, this means that the rational function
+\[
+\frac{1}{\theta(B)}=\pi(B)\;,
+\]
+is convergent.
+
+The invertibility condition means that it is possible to expand
+\[
+\theta(B)^{-1}=\pi(B)=1-\pi_1 B - \pi_2 B^2 - \cdots
+\]
+with
+$\pi_j \rightarrow 0$ in order to derive @eq-ma-invert from @eq-ma-operator.
+
+One way to derive the coefficient $\{\pi_j\}$ of $1/\theta(B)$ is to use partial fractions which is standard in power-series expansion.
+
+**Example (AR representation of MA model).** Invertibility implies we can write the MA model as an AR($\infty$) one. @fig-ar-rep gives the example of this equivalence in relation to the model
+\[
+  y_t= \mu +\epsilon_t - 0.713 \epsilon_{t-1}
+\]
+You may recall this was the model estimated from the CABLE data in the previous chapter. The left plot shows the $\theta_k$ weights of the MA(1) representation of @eq-ma-operator, and the right plot shows the implied $\pi_k$ weights of the infinite AR representation given in @eq-ar-form.
+
+```{r}
+theta = rep(0,20); pi = theta # initialise varaibles
+theta[1] = 0.713 # MA(1) coefficient
+for (i in 1:20){ pi[i] = theta[1]^i } # In power-series form
+```
+
+```{r}
+#| label: fig-ar-rep
+#| fig-cap: "Left: Coefficients for MA(1) model. Right: Infinite AR representation of MA(1) model"
+#| echo: false
+
+par(mfrow=c(1,2))
+plot(theta, xlab="k", ylab="theta", type="p", main="")
+plot(pi, xlab="k", ylab="pi",type="p", main="")
+```
+
+**Example.** Consider a MA(2) model where we observe $\{y_t\}$ satisfying
+\[
+  y_t=\epsilon_t-0.7 \epsilon_{t-1}-0.6 \epsilon_{t-2}\;.
+\]
+The roots of $\theta(B)=1-0.7B-0.6B^2=0$ are given by $B=5/6$ and $B=-2$ so that $\theta(B)$ is *not* invertible.
+
+## Stationarity
+
+While the AR($p$) process is by definition invertible (as long as $\sum_{k=1}^p\phi_k$ is finite), it is not necessarily stationary.
+
+**Proposition (Stationarity Condition for AR($p$) process).** The AR($p$) model is stationary if the operator $\phi(B)$ satisfies
+\[
+\phi(B) \ne 0 \;\text{for}\; |B| \le 1.
+\]
+
+**Proof.** Using operator notation the AR model may be written:
+
+$$
+(1-\phi_1 B -\phi_2 B^2 - \cdots - \phi_p B^p)(y_t-\mu) =
+\phi(B)(y_t-\mu)=\epsilon_t.
+$$ {#eq-ar-operator}
+
+The stationarity condition is the same as that required of $\theta(B)$ for a moving average model to be invertible, see @eq-invert-cond. In this case it means that it is possible to carry out the convergent expansion following from @eq-ar-operator:
+\begin{align*}
+	\phi(B)(y_t-\mu) &= \epsilon_t\\
+ \Rightarrow\ y_t-\mu &= \phi(B)^{-1} \epsilon_t\\
+&= (1+ \psi_1 B + \psi_2 B^2 + \cdots) \epsilon_t\\
+\Rightarrow\ y_t &= \mu + \sum_{i=0}^\infty \psi_i \epsilon_{t-i}
+\end{align*}
+where $\psi_j \rightarrow 0$.
+
+This is an *infinite moving average* representation of the model (compare with the finite representation of @eq-ma-operator for MA processes). This MA representation is stationary, thus the AR(p) will also be stationary.
+
+::: {.cut}
+**Removal candidate** (*elegant but not needed for the new module's outcomes*).
+
+### Wold Representation Theorem
+
+We have shown above that under certain conditions an AR($p$) time-series will be stationary, and this is shown by relating that series to the infinite MA representation. A further useful theorem to be aware of is the following:
+
+**Proposition (Wold's Representation Theorem).** Every covariance stationary time-series ${y_t}$ can be written as the sum of two time-series, one stochastic, and one deterministic, such that:
+\[
+y_t = \sum_{i=0}^\infty \psi_i \epsilon_{t-i} + \eta_t\;,
+\]
+where $\epsilon_t$ is a white noise and $\{\eta_{t}\}$ is a deterministic series.
+
+This mirrors our derivation of the stationarity condition for an AR process, however, generalises to the representation of all second-order stationary time-series. The theorem is a statement about the existence of such a representation, that is, while this decomposition may exist, it does not mean the representation as an MA($\infty$) is unique. What it does mean is that we can approximate any second-order stationary series with a simple linear series.
+:::
+
+## Autoregressive Moving-Average (ARMA) Models
+
+So far we have examined both AR and MA models. We have considered the characteristic behaviour of the acf and pacf for these models, i.e. they either decay, or cut off as $k\rightarrow\infty$. For many situations this is sufficient, however, sometimes we may have a situation where the empirical properties both appear to decay rather than have a hard cut-off.
+
+In these situations, a combined model, or so-called Autoregressive Moving Average (ARMA) model may be appropriate.
+
+**Definition (ARMA Model).** The autoregressive moving average model of order $p,q$, sometimes denoted ARMA($p,q$) is defined in terms of both AR and MA components.
+\[
+ y_t - \phi_1 y_{t-1} \ldots - \phi_p y_{t-p} = \epsilon_t - \theta_1 \epsilon_{t-1} \ldots -\theta_q \epsilon_{t-q}\;,
+\]
+where $\epsilon_t$ is a white noise process.
+
+In terms of backshift notation, the ARMA model can be written as:
+
+\begin{align*}
+( 1-\phi_1 B \ldots - \phi_p B^p ) y_t &= ( 1-\theta_1 B \ldots - \theta_q B^q)\epsilon_t \\
+\implies y_t &= \frac{\theta(B)}{\phi(B)} \epsilon_t \;,
+\end{align*}
+
+where $\theta(B)$ and $\phi(B)$ are the polynomials representing the MA and AR coefficients respectively. Depending on the specification of the model parameters, the model can thus be represented as an MA($\infty$) or AR($\infty$) model. For instance, to be stationary, we need the infinite MA representation and the expansion of $1/\phi(B)$ should be convergent and finite. Similarly, to be invertible, we would need $1/\theta(B)$ to be convergent, i.e. so we can write as an infinite AR model where the error at time $t$ only depends on observations $y_t,y_{t-1},\ldots$.
+
+**Remark.** The existence of these infinite forms means that in theory an ARMA process can be approximated with arbitrary accuracy by either a pure MA or AR model of finite order. Given a finite data series this can lead to some uncertainty as to which model to use.
+
+**Example (ARMA(1,1)).** Consider the ARMA(1,1) model:
+
+$$
+y_{t} - \phi y_{t-1} = \epsilon_t -\theta \epsilon_{t-1}\;.
+$$ {#eq-arma11}
+
+This model is stationary if $\phi(B)^{-1}$ is convergent, i.e. $|\phi|<1$ and $\theta<\infty$. If we consider the relevant power series expansions then it is clear that both the ACF and PACF will exhibit decay structure, but no clear cutoff.
+
+### The Variance of ARMA Processes
+
+If the ARMA process is stationary, and thus $\text{Var}[y_t]$ is not a function of $t$. Its second order structure, i.e. ACVF, ACF, etc can be calculated using the tools already developed. For instance, the autocorrelation can be obtained via the Yule-Walker equation with the infinite AR representation, or simply via
+\[
+\gamma_{k}=\sigma^2_\epsilon\left(\sum_{i=0}^\infty \psi_i \psi_{k+i}\right)\;,
+\]
+where $\psi_i$ need to be derived from $\theta(B)/\phi(B)$.
+
+::: {.cut}
+**Removal candidate** (*lengthy derivation; the result reappears via the moment-matching proposition later in this chapter, also red-marked*).
+
+**Example.** Consider the ARMA(1,1) model @eq-arma11. The covariance of this model can be found by setting
+\begin{align*}
+  \psi_0 &= 1\\
+  \psi_1 &= \phi-\theta\\
+ \psi_2 &= (\phi-\theta) \phi^{1}\\
+ &\vdots&\\
+ \psi_i &= (\phi-\theta) \phi^{i-1}\;,
+\end{align*}
+We find $\psi_i=\phi^{i-1}(\phi-\theta)$ for $i\ge1$, we can now use the general MA($\infty$) representation to find the covariance
+\begin{align*}
+\gamma_{k} &= \sigma^2_\epsilon \sum_{i=0}^\infty \psi_i \psi_{i+k} \\
+\gamma_{0} &= \sigma^2_\epsilon \left(1 +\sum_{i=1}^\infty \phi^{2(i-1)}(\phi-\theta)^2 \right)\\
+&= \sigma^2_\epsilon \left(1+(\phi-\theta)^2\sum_{i=0}^\infty \phi^{2i} \right)\\
+&= \sigma^2_\epsilon \left(1+\frac{(\phi-\theta)^2}{1-\phi^2} \right)\\
+\gamma_{k} &= \sigma^2_\epsilon \left(\psi_1 + \sum_{i=1}^\infty \phi^{i-1}\phi^{i+k-1}(\phi-\theta)^2\right)\\
+&=\sigma^2_\epsilon \left(\psi_k + (\phi-\theta)^2 \phi^{k} \sum_{i=1}^\infty \phi^{2(i-1)}\right)\\
+&=\sigma^2_\epsilon \left(\psi_k + (\phi-\theta)^2 \phi^{k} \sum_{i=0}^\infty \phi^{2}\right)\\
+&=\sigma^2_\epsilon \left(\psi_k + \frac{(\phi-\theta)^2}{1-\phi^2} \phi^{k}\right)\;.
+\end{align*}
+Taking the lag $k=1$ as an example, we find
+\begin{align*}
+\gamma_{1}&= \sigma^2_\epsilon\left((\phi-\theta) + \frac{(\phi-\theta)^2}{1-\phi^2} \phi^{k}\right)\\
+&=\sigma^2_\epsilon \left(\frac{(\phi-\theta)(1-\theta \phi)}{1-\phi^2}\right)\;,
+\end{align*}
+and more generally for $k\ge 1$:
+  \begin{align*}
+\gamma_{k} &= \left((\phi-\theta)\phi^{k-1} + \frac{(\phi-\theta)^2}{1-\phi^2} \phi^{k}\right)\\
+&=\phi^{k-1}\left((\phi-\theta) + \frac{(\phi-\theta)^2 \phi}{1-\phi^2}\right)\;.
+\end{align*}
+
+Note: dividing through by the variance gives the expression for the ACF:
+\[
+  \rho_{k}=\frac{(\phi-\theta)(1-\theta\phi)}{(1-2\theta\phi+\theta^2)}
+\phi^{k-1} \quad \text{for}\; k>0.
+\]
+:::
+
+**Remark.** Note that in this example if $\phi=\theta$ then simply $y_t=\mu + \epsilon_t$, because $(1-\phi B)$ and $(1-\theta B)$ cancel. In general we require that $\phi(B)$ and $\theta(B)$ have no cancelling
+factors, else the model would not be distinguishable from a simpler one. The problem can come with model estimation from finite data series when near-cancelling factors can occur.
+
+### Characteristics of ARMA Models
+
+The first point to make is that in general *neither* of the characteristic properties of the MA or AR model holds for ARMA models. This is a negative statement but nevertheless of value in suggesting that a *mixed* ARMA model is needed.
+
+A second point is that even if it appears that a *pure* AR or MA model is appropriate from recognition of one characteristic property or the other, a model can sometimes be improved by adding a MA term to a pure
+AR model or vice versa. This is because inspection of the sample acf and pacf, though providing an indication of the basic model, may 'lose' other indications in the sampling fluctuations.
+
+The main concern though is that there may be no simple guide as to the *choice* of the model orders which are needed in order to estimate the model parameters.
+
+At the end of the day, the choice of model will often come down to a parsimony argument. Which model provides the best fit to the data, with the least degrees of freedom (i.e. parameters to estimate).
+
+An example of the characteristic behaviour for the ARMA model can be seen in the example below. @fig-arma11 shows the characteristic whereby both the ACF and PACF decay. In this case, we see the PACF oscillates, whereas the ACF exhibits straightforward decay.
+
+::: {.callout-warning}
+When using `arima` and `arima.sim` type functions check the definition of the parameters matches the specification you have on paper. For instance, `arima` defines the AR coefficients as we have in the notes, however, $\theta_1,\ldots,\theta_q$ are defined as negative what we use in the notes, i.e. `arima` assumes the specification:
+\[
+ (1-a_1 B -\ldots- a_p B^p)y_t = (1+b_1 B + \ldots +  b_q B^q)\epsilon_t\;.
+\]
+:::
+
+```{r}
+n=1000
+phi = 0.5
+theta = -0.3
+# Note: when using ARIMA (and ARMAacf)
+# the theta terms are negative what they are in our definitions
+x = arima.sim(n=n,list(ar = phi, ma=-theta), sd=1)
+pacf.theory = ARMAacf(ar = phi, ma=-theta, lag.max = 30, pacf=TRUE)
+acf.theory = ARMAacf(ar = phi, ma=-theta, lag.max = 30, pacf=FALSE)
+```
+
+```{r}
+#| label: fig-arma11
+#| fig-cap: "Sample ACF (left) and PACF (right) for the ARMA(1,1) model. Red lines represent the theoretical quantities."
+#| echo: false
+
+par(mfrow=c(1,2))
+acf(x, main="")
+lines(acf.theory[-1],col="red")
+
+pacf(x, main="")
+lines(pacf.theory,col="red")
+```
+
+## Integrated ARMA (ARIMA) Models
+
+The final type of linear model we will consider here actually deals with situations where the time-series appears at first glance to be non-stationary, i.e. the variance/mean of $y_t$ changes over time. We have come across a situation like this already several times. Most recently, we considered the CABLE (Weekly Business transactions) data, and we modelled this first by taking the logarithmic transformation, and then differencing the data. Hopefully, you noticed the impact of the differencing was to make the time-series look more like a stationary process.
+
+In fact, this is a relatively common situation, and simple differencing of a series can often transform a series to be _closer_ to stationarity. To understand this, consider first a time-series with a linear trend, i.e. $\mathbb{E}[y_t] = \beta t$. Differencing the time-series a single time allows us to study the gradient of this process rather than the values itself. For instance consider:
+\[
+z_t = (1-B)y_t\;,
+\]
+then the expectation of $z_t$ will be:
+\[
+\mathbb{E}[z_t] = \mathbb{E}[y_t - y_{t-1}]= \beta t - \beta (t-1)=\beta\;,
+\]
+and hence the non-stationary trend is removed.
+
+This trick of differencing can be performed multiple times, i.e. we may look at the difference in the difference.
+
+**Definition.** The order $d$ of integration for an ARIMA model is defined as the number of times we need to difference the time-series to arrive at a stationary ARMA model.
+
+**Definition.** The integrated autoregressive moving-average model ARIMA($p,d,q$) is defined as:
+\[
+(1-\phi_1 B \ldots \phi_p B^p)(1-B)^d y_t = (1 - \theta_1 B \ldots \theta_q B^q)\epsilon_t\;.
+\]
+
+### Testing for Stationarity (ARIMA)
+
+If we consider $z_t = (1-B)^d y_t$ then the ARIMA($p,1,q$) model simply applies an ARMA($p,q$) model to this series. We already know that MA($q$) models are stationary, thus to decide on whether $d=1$ or $d=0$ we need to assess whether the AR($p$) component has a unit root (i.e. is non-stationary). In practice, it is commonplace to assess the evidence against a model which possesses a unit root. For instance:
+\[
+H_0:\mathrm{Differenced\; Series\;(level\;d)\; is\; Non-Stationary\; ARMA}
+\]
+vs
+\[
+H_1:\mathrm{Differenced\; Series\;(level\;d)\; is\; Stationary\; ARMA}
+\]
+
+The most common test of this kind is known as the Dickey Fuller test. The details of this test are quite complicated, due to the various specifications of the non-stationarity. The simplest case is discussed below.
+
+**Example (Dickey Fuller Test).** The class of Dickey Fuller tests consider evidence against the null hypothesis that the AR($p$) component has a unit root, i.e. is non-stationary.
+
+Consider the AR(1) model $y_t = \phi y_{t-1} + \epsilon_t$, applying the differencing operator we obtain
+\[
+ (1-B) y_t = \underset{\delta}{\underbrace{(\phi-1)}} y_{t-1} + \epsilon_t\;,
+\]
+
+the Dickey Fuller test considers the distribution for the estimator of $\delta$, and specifically for evidence against the Null that $\delta = 0$.
+
+In practice it is notoriously hard to assess whether an AR(1) model is close to being non-stationary (i.e has root near one), vs actually is non-stationary, i.e. has a unit root. There is a good discussion of this in Chatfield pages 262-264. Empirically, the models second-order structure will look very similar, with a slow decay of the ACF. Consequently, tests like the Dickey Fuller test (and its closely related augmented version) may have low power against the alternatives.
+
+**Remark.** In many situations, it is not required to difference more than once, you should probably consider the Dickey-Fuller type tests to test of order $d=1$ vs $d=0$. There are also variations of the test which allow for testing against a unit root with drift $(1-B) y_t = a + \delta y_{t-1} + \epsilon_t$, and unit root with a deterministic (linear) trend in time
+\[
+  (1-B) y_{t} = a + bt +\delta y_{t-1} + \eta_1(1-B)y_{t-1} + \ldots + \eta_k (1-B)y_{t-k} + \epsilon_t
+\]
+these are known as augmented Dickey-Fuller tests. The terms multiplied by $\eta_1,\ldots$ allow for testing against higher-order AR processes, i.e. $p>1$.
+
+### Example: ARIMA
+
+Here we will consider a synthetic data from an ARIMA($1,1,1$) model and examine the second-order structure of the process.
+
+```{r}
+#| fig-cap: "Example of simulations from an order 1 integrated ARMA model, left, the raw series, and right, its first order difference."
+n=1000
+phi = 0.5
+theta = -0.3
+x = arima.sim(n=n,list(order= c(1,1,1), ar = phi, ma=-theta), sd=1)
+
+par(mfrow=c(1,2))
+plot(x)
+plot(diff(x))
+```
+
+The null hypothesis for both the Augmented and standard Dickey Fuller tests is that the data are non-stationary. If we want to find evidence for stationarity, we want to reject the null hypothesis for this test, e.g. we want a small p-value. The ADF tests can be easily applied through the package `library(tseries)`. An example is given below:
+
+```{r}
+#| echo: false
+#| message: false
+library(tseries)
+```
+
+```{r}
+#| message: false
+# Note: alternative = c("stationary", "explosive")
+x.adf = adf.test(x, alternative = "stationary", k = 3)
+x2.adf = adf.test(diff(x), alternative = "stationary", k = 3)
+```
+
+```{r}
+#| echo: false
+df = cbind(x.adf$p.value, x2.adf$p.value)
+df = as.data.frame(df)
+colnames(df) = c("Raw series","First Difference")
+rownames(df) = "pvalue"
+knitr::kable(
+  df,
+  caption = 'P-values testing against a stationary alternative with ARIMA(1,1,1) model using ADF test', booktabs = TRUE
+)
+```
+
+**Remark.** When setting $k$ you may want to choose this to be larger than the AR order $p$ you suspect, however, having $k$ too large increases the model complexity and generally lowers the power of the test for a fixed length of data. Basically, the test needs to estimate some parameters which use up more degrees of freedom for a larger $k$.
+
+## Estimating ARMA Models
+
+We now look at how to estimate coefficient values in ARMA models, and at how to gauge whether one model or another is more appropriate. Two principle directions are considered: a) least-squares estimates, or matching via the auto-covariance structure (Yule-Walker), and b) to consider a likelihood construction for the data and use ML estimates. Model-selection issues are also considered through information criteria for ML based estimates, alongside the iterative Box-Jenkins approach to model building.
+
+### Moment matching via Auto-covariance
+
+As we have already touched on, one way to try and estimate the parameters of ARMA class models is to look at the sample second-order statistics, i.e. ACF, and PACF.
+
+#### MA example
+
+Estimation of the parameters in a MA($q$) model may sometimes be achieved by solving the MA($q$) autocovariance equations of the previous chapter for the unknown parameters $\sigma^2_\epsilon$ and $\psi_j=-\theta_j,\ j=1...q$ using sample autocovariance values $c_{k}$ in place of $\gamma_k$. Unfortunately these equations may not have a real solution, though when they do it is easily found. For example in the MA($1$) case the solution for $\theta$ is found by solving
+\[
+r_{1}= -\frac{\theta}{1+\theta^2}
+\]
+which has no real solution if $r_{1}$ is outside the range $[-1/2,1/2]$, and this may well happen through statistical variability in $r_{1}$.
+
+#### Example ARMA
+
+In general, the ARMA model will possess both an infinite AR, and infinite MA representation (given both invertibility and stationarity). However, the infinite sums can be avoided by solving appropriate equations similar to the Yule-Walker equations. The infinite moving
+average is initially useful for deriving:
+
+\begin{align*}
+\text{Cov}(\epsilon_t,y_{t-i})&=0 \quad\text{for}\quad i>0, \\
+\text{Cov}(y_t,\epsilon_t)&=\sigma^2_\epsilon, \\
+\text{Cov}(y_t,\epsilon_{t-i})&=\psi_i \sigma^2_\epsilon \quad\text{for}\quad i>0.
+\end{align*}
+
+::: {.cut}
+**Removal candidate** (*derivation-heavy; the statement duplicates the red-marked ARMA(1,1) variance example earlier in the chapter*).
+
+**Proposition.** The ARMA($1,1$) model has variance and autocorrelations given by
+\[
+  \sigma_y^2=\sigma^2_\epsilon\frac{(1-2\theta\phi+\theta^2)}{(1-\phi^2)},
+\hspace{1in}
+\rho_{k}=\frac{(\phi-\theta)(1-\theta\phi)}{(1-2\theta\phi+\theta^2)}
+\phi^{k-1} \quad \text{for}\; k>0.
+\]
+We recall that the pattern of autocorrelations is similar to that for the AR($1$) in the sense that both exhibit geometric decay of the autocorrelation as a function of the lag $k$.
+
+**Proof.** We use $\text{Cov}(y_t,\epsilon_{t-1})=\psi_1 \sigma^2_\epsilon= (\phi-\theta) \sigma^2_\epsilon$ to derive the first of the equations:
+  \[
+    \begin{array}{rlll}
+\gamma_{0}=&\text{Cov}(y_t,y_t)=&
+\text{Cov}(\phi y_{t-1} + \epsilon_t - \theta \epsilon_{t-1},y_t) =&
+ \phi \gamma_{1} + \sigma^2_\epsilon -\theta (\phi-\theta)\sigma^2_\epsilon\\
+\gamma_{1}=&\text{Cov}(y_t,y_{t-1})=&
+\text{Cov}(\phi y_{t-1} + \epsilon_t - \theta \epsilon_{t-1},y_{t-1}) =&
+ \phi \gamma_{0} + 0 - \theta \sigma^2_\epsilon\\
+\gamma_{k}=&\text{Cov}(y_t,y_{t-k})=&
+\text{Cov}(\phi y_{t-1} + \epsilon_t - \theta \epsilon_{t-1},y_{t-k}) =&
+ \phi \gamma_{k-1} + 0 - 0 \quad\text{for}\quad k>1 .
+\end{array}
+\]
+The first two can be solved for $\sigma_y^2$ and $\gamma_{1}$ as stated, and the third shows that $\gamma_{k}=\phi^{k-1} \gamma_{1}$.
+:::
+
+Inversion of equations of this form enable estimation from sample values of the autocorrelation and autocovariance function.
+
+### Likelihood Construction
+
+In most statistical inference, a core concept is that of the likelihood function, that is, a function $L(\theta)$ which tells us (relatively) how likely are our observations given some parametric probabilistic model. Classically, one defines the likelihood with respect to the density $f_{\mathcal{D}}(\theta,y_i)$ such that for $n$ iid samples from distribution $\mathcal{D}$ we have:
+\[
+L(\theta) = \prod_{i=1}^n f(\theta,y_i)\;,
+\]
+for numerical (and analytical) purposes it often makes more sense to work with the log-likelihood $l(\theta)=\log(L(\theta))$. The latter is often derived up to a constant level, since for inferential purposes we are typically interested in maximising the likelihood, to find maximum-likelihood estimators (MLE):
+\[
+\hat{\theta} = \arg\max_{\theta\in \mathcal{C}}L(\theta)\equiv \arg\max_{\theta\in \mathcal{C}}l(\theta)\;.
+\]
+
+_Note: adding a constant $c$ to $l(\theta)$ will not change the MLE._
+
+#### Accounting for Dependency
+
+In time-series we know that our observations are not typically i.i.d, unless we assume a white noise process. As such, we need to think about how our likelihood function is constructed. Rather than simply have a product of marginal densities at each datapoint $i=1,\ldots,n$, we now need to consider the conditional dependency structure between $t$ and $t'$. This will depend on the type of model we want to fit, for instance, an AR(5) model, needs to be conditioned on the 5 previous time-steps, whereas a AR(1) model only needs to be conditioned on the previous step. Before discussing how this plays into the likelihood construction let us first introduce:
+
+**Definition.** The *conditional* mean and *conditional* variance of $\{y_t\}$ are given by:
+\begin{align*}
+  \mu_t &= \mathbb{E}(y_t|F_{t-1}), \\
+  \quad \sigma^2_t &= \text{Var}(y_t|F_{t-1}) = \mathbb{E}[(y_t-\mu_t)^2|F_{t-1}],
+\end{align*}
+Where $F_{t-1}$ denotes the information set available at time $t-1$. The information set $F_{t-1}$ contains all information on past observations $y_k$ for $k\le t-1$. $F_{t-1}$ is sometimes referred to as the sigma-field (or $\sigma$-field) generated by past observations until time $t-1$.
+
+This idea of conditioning gives rise to a _conditional likelihood_. The below gives a decomposition where the likelihood (based on conditional density) at time $t$ depends on the $p$ lagged variates.
+
+$$\begin{aligned}
+f(y_1,\ldots,y_n| \phi_0,\ldots,\phi_p) &= f(y_n|F_{n-1}) f(y_{n-1}|F_{n-2}) \ldots f(y_{p+1}|F_{p})\\
+&\quad\times f(y_1,\dots,y_p|\phi_0,\ldots,\phi_p).
+\end{aligned}$$ {#eq-cond-lik}
+
+Information in the history relevant for density at time $t$ is contained within the set $F_{t-1}$. In this case, since the dependence stretches to lag $p$ we end up with a product of terms $f(y_t|F_{t-1})$ for $n\ge t>p$ and an initial likelihood term
+\[
+f(y_1,\ldots,y_p|\phi_1,\ldots,\phi_p)\;.
+\]
+This term is a function of parameters, in this case $\{\phi_1,\ldots,\phi_p\}$, the effect of which is propagated through time by the time-series model and encodes the conditional dependency structure.
+
+#### Initiating the Likelihood ($t=1$)
+
+**Example (AR(p) Likelihood).** The above example is most easily demonstrated for an AR($p$) model
+\[
+  (1-\sum_{i=1}^p\phi_i B^i)y_{t} = \epsilon_t\;.
+\]
+
+Consider the data on which the conditional distribution $f(y_t|F_{t-1})$ depends, in the AR($p$) case this is the observations $t-1,\ldots,t-p$. As such, we can rewrite the conditional likelihood explicitly in terms of these observations:
+
+\[
+ f(y_1,\ldots,y_n|\phi_1,\ldots,\phi_p) = \prod_{t=p}^n f(y_t|y_{t-1},\ldots,y_{t-p}) f(y_p,\ldots,y_1|\phi_1,\ldots,\phi_p)\;.
+\]
+
+We should note, when written like this the terms $f(y_t|y_{t-1},\ldots,y_{t-p})$ will still depend on parameters $\phi_i$. _Sometimes, you may want to write this dependence explicitly, i.e. $f(y_t|y_{t-1},\ldots,y_{t-p},\phi_1,\ldots,\phi_p)$._
+
+In general, the initialising term $f(y_p,\ldots,y_1|\phi_1,\ldots,\phi_p)$ may be hard to compute, it would depend for instance on how we instantiate the initial density $f(y_1|\{\phi\})$, this is not trivial as ideally we would like to condition on the infinite history of the process. To some extent, this term may be considered analogously to the burn-in period when we simulate from time-series models. We needed to give the simulation some time to reach a distribution which appeared stationary. What is typically done instead of maximising the full conditional likelihood (@eq-cond-lik), is to simply omit the term $f(y_p,\ldots,y_1|\phi_1,\ldots,\phi_p)$ and consider the likelihood up to a factor of this quantity.
+
+**Remark.** You will probably have seen a similar argument to the above been made previously when going from a discrete probability mass function (pmf) based likelihood to a probability density function (pdf) based definition of likelihood. Clearly, the probability of observing any data-point to be exactly $y_i\in\mathbb{R}$ is zero. The solution in this continuous case is to consider probability within a small interval and let this interval tend to zero. Recall:
+\begin{align*}
+ P(Y_i\in (y-\delta,y+\delta)|\theta) &= \int_{y-\delta}^{y+\delta}f(z|\theta)dz \\
+ \delta\rightarrow 0 \implies &\approx 2\delta f(y|\theta)
+\end{align*}
+
+To complete this argument, we consider the situation where $n\gg p$, the nuisance term $f(y_p,\ldots,y_1|\phi_1,\ldots,\phi_p)$ correspondingly becomes a smaller component of the overall product, and thus it is asymptotically reasonable to ignore this term.
+
+The steps to finding the conditional MLE estimators, here we demonstrate for AR($p$), are thus:
+
+  - Construct the approximate conditional likelihood  (ignore $f(y_p,\ldots,y_1|\phi_1,\ldots,\phi_p)$) for the model:
+\[
+L(\phi)=f(y_1,\ldots,y_n|\phi_1,\ldots,\phi_p) = \prod_{t=p}^n f(y_t|y_{t-1},\ldots,y_{t-p};\phi_1,\ldots,\phi_p)\;.
+\]
+  - Assume a specific density for $\epsilon_t$, then write down the parametric likelihood, i.e. substitute the relevant pdf in above.
+  - The parameters can be estimated by maximising the resultant conditional likelihood, equivalently and more easily estimated by maximising the conditional log-likelihood $l(\phi)=\log(L(\phi))$. _Remember constants in the log-likelihood do not impact the MLE._ Take partial derivatives wrt $\phi_1,\ldots,\phi_p$ and set equal to zero to find the actual estimators.
+  - In practice, this last step is usually done via numerical optimisation (c.f. gradient descent), for instance through a tool like `optim()`. Exercise (4.4) looks at exactly this situation.
+
+### An Iterative Approach to Model Building
+
+Now we have discussed the two key ways time-series models such as ARMA models are estimated, it is useful to recap on the overall model building process.
+
+#### Is there a trend?
+
+We saw in the first chapter how one could model trend structures, initially by assuming a least-squares estimator. Here we assumed that there was a seasonal + linear trend structure in the CO2 data. The first step of most time-series modelling will be requiring you to make a judgement call on whether structure in the data is due to a trend, or due to stochastic nature of the time-series model you want to associate with the data.
+
+**Remark (Explaining Variation via Trends).** Generally, it is useful to consider if there is a clear pattern to any non-stationarities you might observe (especially in the mean). If you think you can explain these away before proceeding to model the temporal dependence, then this is usually something sensible to do. For instance, if there is a seasonal effect in the mean, i.e. a seasonal trend, then you should look to remove this before doing further analysis. Be careful to consider whether the seasonal pattern is dependent on the lagged time-series values, or otherwise. In the latter case we might have a constant cyclical term (based on time in the year say), as opposed to the former, where an AR(p) model where the large lag AR component models the dependency. Remember, intuitively, the AR time-series model corresponds to the setting where historic values "cause" the time-series at the current value to change.
+
+**Remark (Transformations).** At this point in the modelling process you should also consider whether any transformations to the data are required. For instance, in financial data, often the log-returns are modelled $r_t= \log(y_t)-\log(y_{t-1})$ which assumes the series $y_{t}$ is positive. We have seen similar examples with the business transaction data. Taking the square root of a series is another popular method for stabilising variance, i.e. we reduce very large values.
+
+#### Stationarity
+
+The next step after removing your trend function is to assess the stationarity of the residuals. You can aim to model this noise using a time-series model where appropriate. We can never truly know if a generating process is stationary, however, we can try and look for evidence against non-stationarity (of a specific form) using the ADF test introduced earlier in this chapter. You should check if you need to difference your data, and to what order to obtain something which looks like a stationary series.
+
+#### Model order for ARMA
+
+The next step is to assess the dependence across time. We have already seen how you can use the acf and pacf to gain some intuition on this. Perhaps initially, you may want to just use the Ljung-Box test at multiple lags to find evidence against a white noise null.
+
+You can estimate the model using likelihood or moment matching methods, usually you will just apply `arima()`, but if you look closely you can choose the estimation method within that function, ML is recommended.
+
+::: {.cut}
+**Removal candidate** (*SARIMA is not in the new module descriptor*).
+
+**Remark (Seasonal ARIMA Models).** If you believe that your data will have dependence at a large lag, i.e. say you are modelling monthly data and think there is an impact from the data at the same month in the previous year, then you should consider adding an AR term to cover that. In fact, the whole ARIMA($p,d,q$) framework is extended to the Seasonal ARIMA, SARIMA($p,d,q$,$P,D,Q,s$) model, where $s$ indicates the seasonal lag, i.e. for yearly seasonality with monthly data you might set $s=12$. The terms $P,D,Q$ correspond to those of the standard ARIMA model, but applied to the data at lag $s=12$. If you want to learn more about the SARIMA model, I recommend reading the discussion in Chatfield page 66 (Section 4.6).
+
+The SARIMA model can be estimated from `arima()` using the below:
+
+```{r}
+#| eval: false
+arima(x, c(p,d,q), seasonal = list(order = c(P,D,Q), period = s))
+```
+:::
+
+#### Information Criteria
+
+In addition to the characteristic behaviour, i.e. analysing the ACF and PACF, we can also use model selection methods derived from the likelihood based understanding of the estimators. In the case of ARIMA modelling, the most commonly used method is to look at information criteria, such as the Akaike Information Criteria (AIC), which aim to penalise the likelihood by accounting for the degrees of freedom in the estimation procedure. Broadly speaking, degrees of freedom are measured by the number of free parameters you need to estimate.
+
+**Definition (Akaike Information Criterion).** In the ARIMA framework, the AIC is defined as:
+\[
+\mathrm{AIC} = -2\log (L(\{\theta\}))+2K_\theta\;,
+\]
+where $K_\theta=|\theta|$ is the degrees of freedom and $\{\theta\}$ is a generic set of parameters to estimate. More specifically, for an ARIMA($p,d,q$) model we have $\{\theta\}=\{\phi_1,\ldots,\phi_p,\theta_1,\ldots,\theta_q\}$ and thus:
+\[
+  \mathrm{AIC} = -2\log (L(\theta))+2|p+q|\;.
+\]
+Note: If you include an intercept in the ARIMA (mean parameter $\mu$ before differencing) then you need to use $p+q+1$ as the degrees of freedom
+
+As mentioned the aim of information criteria is to account for the degrees of freedom used up in the estimation procedure. Given the construction above, we thus want to find the model which minimises the AIC.
+
+#### Iterate (Box-Jenkins Approach)
+
+At this stage, you may have estimated a single time-series model and assessed its residual properties. You typically want to test the residuals look like white noise, i.e. the time-series model appropriately characterises the dependency structure. If it does not, then you can modify your original specification to try and suggest a more appropriate model. To gain some idea of what terms you might want to add, try looking again at the ACF and PACF of residuals. This idea of iteratively building a model is known as the _Box-Jenkins_ approach.
+
+The `tsdiag()` function is useful for summarising the residuals of our ARMA model. For instance, try out:
+
+```{r}
+x = arima.sim(list(ar=0.5),200)
+
+# Assume we model a time-series x with AR(1)
+mod = arima(x,order=c(1,0,0))
+
+# Ts diag can be used to look at residuals quickly
+# This is especially useful for looking at Ljung-Box tests quickly
+tsdiag(mod)
+
+# Remember: high p-values means ACF up to that lag is consistent with white noise
+```
+
+**Remark.** Performing a search across all possible models using say AIC constitutes a non-convex optimisation problem, i.e. there may be multiple minima as a function of the model configuration. Typically, this means one needs to try an exhaustive search (try all permutations) of model order, to be able to ensure that we have the best minima. This is a computationally demanding task if we have more than a dozen available AR/MA coefficients.
+
+With the above remark in mind, it is recommended, in practice, that you use a manual model building approach, whilst using something like AIC to guide your selection of model, i.e. you do not need to do this exhaustive search.
+
+::: {.callout-warning}
+At the end of the day, we want a model which represents the data well, but is parsimonious, i.e. has few parameters to estimate. This aligns with the ideology of the Information Criterion idea, for a more philosophical viewpoint on this one can look up Occams Razor, given all else is equal, the simplest solution is the best one. Under this philosophy, you should start with a very simple model, for instance, try AR(1) type models, before jumping in with an AR(12).
+
+_Remember: a complex model may fit well on your in-sample dataset, but generalise poorly to unseen data! Do not overfit!_
+:::
+
+## Exercises
+
+### (4.1) Reparameterising Linear Models
+
+1. State the conditions for an MA(1) model to be invertible. [3]
+2. By assuming invertibility of the MA(q) model, derive the characteristic property for the MA(1) models PACF. _Hint: Look to translate to an infinite AR model and consider the properties of the PACF for this model._ [4]
+3. Write the ARIMA($p,d,q$) specification, i.e. what is $p,d,q$ for the following model:
+  \[
+   (1- a B) (y_t - 2 y_{t-1} + y_{t-2} ) + c \epsilon_{t-3} = \epsilon_t - b \epsilon_{t-1}\;.
+  \]
+[4]
+4. Consider the AR(2) model
+\[
+ y_{t} = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \epsilon_t\;.
+\]
+Write down the characteristic polynomial $\phi(B)$ for this model. Find a condition on $\phi_1,\phi_2 \in\mathbb{R}$ which ensures complex roots. What are the consequences of this on the characteristic behaviour of the ACF? [6]
+
+### (4.2) Stationarity and Invertibility
+
+1. Consider the ARMA model:
+  \[
+    y_{t} = (2/3) y_{t-2} + \epsilon_{t} + \epsilon_{t-1}\;.
+\]
+What order is the ARMA model, i.e. what are $p,q$. Write the model in backshift operator form and give the form for the polynomials $\phi(B)$ and $\theta(B)$ such that $\phi(B)y_t = \theta(B)\epsilon_t$. Calculate the roots of the polynomials and check whether this model a) stationary, b) invertible? [10]
+
+2. Consider the ARMA(2,1) model
+\[
+y_{t} = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \theta \epsilon_{t-1} + \epsilon_t\;.
+\]
+Find conditions on $\phi_1,\phi_2$ and $\theta$ that ensure this is a stationary model. As a function of $\phi_1$ and $\phi_2$ draw a sketch that indicates the stationary region of the parameter space. [10]
+
+3. Consider that $\{y_t\}$ is given by an ARIMA(1,1,1) model. If we consider the difference $z_t = y_t-y_{t-1}$, what should we expect the ACF and PACF of $z_t$ to look like, would there be any characteristic cut-offs at a certain lag? Why? [6]
+
+4. For a wide range of lags $k=1,\ldots$ we find that an ADF test gives us quite high p-values, e.g., $p>0.7$. Based on this observation, would you recommend to try and difference the observations before fitting a stationary time-series (ARMA) model to the data? Explain why by making reference to the Null Hypothesis of the Dickey Fuller test. [6]
+
+5. Consider an AR(2) model $\phi(B)y_t = \epsilon_t$, where $\phi(B)=(1-\phi_1 B - \phi_2 B^2)$. Assuming $\{y_t\}$ is stationary, and treating $\phi(B)$ as a polynomial in $|B|\le 1$ use partial fractions to construct an expression for the MA($\infty$) form $y_t = (\sum_{i=0}^\infty \psi_i B^i) \epsilon_t$, i.e. find an expression for $\psi_i$ in relation to $\phi_1,\phi_2$. _Note: you may leave your expression for $\psi_i$ in terms of the roots of the polynomial if this makes presentation clearer, however, you need to state how the roots link to $\phi_1,\phi_2$._ [10]
+
+### (4.3) Understanding Likelihood Construction
+
+1. Assuming Gaussian white noise $\epsilon_t$ write out the log-likelihood for the AR(1) model. You should separate the initialising term for $t=1$ and the terms that depend on subsequent observations.
+2. Derive the MLE based on the approximate likelihood by differentiating and setting to zero.
+3. Using the conditional likelihood construction write the form of the log-likelihood for the MA(1) model.
+4. Is there a simple analytical solution for the MLE in this MA(1) model?
+
+### (4.4) MLE estimator
+
+1. Write a function in R which represents the log-likelihood for the MA(1) model given some series of $n$ observations. You may use your solution to (4.3).3
+2. Minimise this function using `optim()` to obtain an MLE estimator of the MA(1) coefficient $\theta_1$.
+
+### (4.5) Box-Jenkins Approach
+
+1. Load the data `ABC.csv`. Does the time-series appear stationary?
+2. Perform a transformation such that the time-series appears stationary _Hint: you may want to try differencing as an initial option_
+3. Consider the ACF and PACF of the transformed series. Decide whether to fit an AR/MA model or combination of these and their order.
+4. Assess the residuals of your model using a Ljung-Box test, if these corroborate the model assumptions write down the form of your final model, i.e. what are the $p,d,q$ for the ARIMA($p,d,q$).

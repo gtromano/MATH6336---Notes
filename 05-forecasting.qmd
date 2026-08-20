@@ -1,0 +1,569 @@
+# Forecasting
+
+*This chapter covers the first lecture of Week 5.*
+
+```{r}
+#| include: false
+knitr::opts_chunk$set(error = TRUE)
+# knitr::opts_chunk$set(cache = TRUE)
+knitr::opts_chunk$set(fig.align = "center")
+```
+
+What is a forecast, how do we do prediction with time-series. How do we evaluate forecasts. How do we compare the performance of different forecasting models?
+
+
+**Learning outcomes**
+
+- Be able to perform forecasting with linear time-series models
+- Understand how to generate confidence intervals for forecasts
+- [Understand the Exponentially Weighted Moving Average (EWMA) predictor]{.cut}
+- Be able to compare forecasts from different models
+
+**Recommended Reading**
+
+- Chatfield Chapter 5 (p73-86)
+- [R, Hyndman, G. Athanasopoulos, _Forecasting: Principles and Practice_](https://otexts.com/fpp2/) (Good book focused on forecasting, not required reading)
+
+## Prediction in Time-Series
+
+Forecasting is a topic yet to be covered, but is one of the main application areas of time series modelling. The main task in forecasting is to try and estimate future values for the time-series. For instance, if we consider observations up to time $t=n$ as being observed, we wish to forecast values for
+\[
+y_{n+1},y_{n+2},\ldots,y_{n+h}\;.
+\]
+
+The distance ahead we want to forecast ($h$) is known as the forecast horizon. In addition to getting a likely value for a time-point in the future, we may also be interested in developing confidence intervals for these forecasts. In this chapter we will look at several methods for constructing forecasts using the models we have already looked at. We will also look at confidence intervals and validating/comparing forecasts.
+
+
+::: {.cut}
+**Removal candidate** (*classical but redundant given ARIMA-based forecasting; not in the new module descriptor*).
+
+## Exponentially Weighted Moving Average (EWMA)
+
+One of the earliest and simplest forecasting schemes, apart from fitting trend lines, was the EWMA predictor. This does not assume any particular structure of the observations and can be routinely used for any data. However, this was particularly designed to predict future values of a series which had a fluctuating level. The compromise between averaging many values to get a good estimate of the level, and using only a few values so as to estimate the recent level rather than an out-of-date level, was achieved by a choice of discounting factor $\theta$ applied to past values. The average used at time $t$, $\bar{y}_t$ to predict $y_{t+1}$ was therefore
+of the theoretical form:
+
+$$
+\bar{y}_t = (1-\theta)(y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \cdots),
+$$ {#eq-ewma}
+
+where the factor $(1-\theta)$ is present so that the weights sum to one, giving a true average. The practical point is that this average could easily be calculated by a recursive or *updating* formula:
+
+$$
+\bar{y}_t = (1-\theta)y_t + \theta \bar{y}_{t-1}.
+$$ {#eq-ewma-update}
+
+As each new time came with its most recent record of $y_t$, the old EWMA $\bar{y}_{t-1}$ was updated by this to give the new EWMA. These last two equations are conveniently written using operator notation:
+
+$$
+\bar{y}_t = (1-\theta)(1-\theta B)^{-1} y_t
+\quad\text{and}\quad
+(1-\theta B) \bar{y}_t = (1-\theta) y_t.
+$$ {#eq-ewma-operator}
+
+Consideration of when this might be 'the best thing' to do leads to the assumption that the prediction errors $\epsilon_t=y_t-\bar{y}_{t-1}$ are white noise, completely unpredictable from (i.e. independent of) past information. On substituting for $\bar{y}_{t-1}$ this becomes:
+
+$$
+\begin{aligned}
+	y_t&=\bar{y}_{t-1}+\epsilon_t \\
+	\Rightarrow (1-\theta B) y_t &= (1-\theta)y_{t-1}+
+	(1-\theta B) \epsilon_t \\
+	\Rightarrow (1-B)y_t&=(1-\theta B) \epsilon_t.
+\end{aligned}
+$$ {#eq-ewma-ima}
+
+Thus the first difference $(1-B) y_t$ follows a MA($1$) model, or in other words an ARIMA($0,1,1$) model. _Note: sometimes this may be referred to as an IMA($1,1$) model._
+
+Alternatively, if an IMA($1,1$) series $\{y_t\}$ given by $(1-B)y_t=(1-\theta B)\epsilon_t$ where $\{\epsilon_t\}$ is white noise, is predicted using EWMA, then the errors in prediction $y_t- \bar{y}_{t-1}$ are the white noise $\epsilon_t$. To see this, note that
+\[
+\epsilon_t=\frac{(1-B)}{(1-\theta B)} y_t=(1-B)(1+\theta B +\theta^2 B^2 + \ldots)y_t.
+\]
+
+Collecting the coefficients of $\{B^j; j \ge 0\}$, the right hand side is equal to $y_t- \bar{y}_{t-1}$.
+
+### Example
+
+Let us revisit the CABLE weekly business transactions dataset. We previously fitted an IMA($1,1$) model to this after taking logarithmic transform. Let us now fit this model again, but consider the EWMA forecasts for the data.
+
+@fig-ewma-example shows a plot of that series, with the EWMA prediction of each term in the series added to the figure. The smoothing parameter was estimated to be $\theta = 0.66$, a typical value. For the purposes of illustration, another plot is shown using $\theta = 0.9$. The EWMA is then much smoother - but a less accurate predictor.
+
+```{r}
+#| label: fig-ewma-example
+#| fig-cap: "Example of EWMA being applied to business transaction dataset. Optimal smoothing according to the IMA(1,1) model is identified by fitting the model (theta=0.66 blue) and compared to less downweighting (theta=0.9 red)"
+
+y=scan('data/CABLE.txt',skip=2,nlines=5)
+y.log = log(y)
+mod = arima(y.log, order=c(0,1,1))
+
+EWMA <- function(x,theta){
+  m = vector()
+  n = length(x)
+  m[1] = x[1]
+  for (t in 2:n){
+    m[t] = (1-theta)*x[t] + theta*m[t-1]
+  }
+  return(m)
+}
+
+f = EWMA(y.log, -mod$coef) # using the IMA derived coefficient
+f2 = EWMA(y.log,0.9) # Lower level of down-weighting
+
+# Remember the forecast is for the next data-point
+# so shifted to right by one below c(0,f)
+plot(y.log, ylab="Log-transactions price", xlab="t")
+lines(c(0,f), col="blue")
+lines(c(0,f2), col="red")
+
+```
+
+:::
+
+## Extrapolation with ARMA models
+
+We have already produced some crude forecasts in Week 1, where we extrapolated the deterministic components of regression models into the future, for trend, seasonal and cyclical models. Therefore, in the model $y_t=x_t^{\top}\beta+\epsilon_t$ where $\{\epsilon_t\}$ are uncorrelated with zero mean, the forecast for $y_{t+k}=x_{t+k}^{\top}\beta+\epsilon_{t+k}$ based on $y_1, \ldots, y_t$ is $x_{t+k}^{\top}\hat{\beta}$ where $\hat{\beta}$ is the estimate of $\beta$ based on $y_1, \ldots, y_t$.
+
+This is still appropriate if such components are used in a model for a time series which includes ARMA error structure. But now the ARMA part also needs to be extrapolated. For uncorrelated errors the extrapolations would be simply zero. But when the errors are correlated the expected future values are not all zero.
+
+We also came across the concept of prediction when introducing autoregressive models. These again exploit regression - lagged regression on past values to predict the future.
+
+However the approach in this chapter is model based. Forecasting is simply asking the question about where the process (that has been modelled) is going in the future, given that you have observed it up to the present. We investigate this now for models that can be expressed in the infinite MA form
+\[
+y_t=\sum_{j=0}^{\infty} \psi_j \epsilon_{t-j}.
+\]
+
+### The impact of innovations on the future.
+
+To understand prediction of future values of the process we will now investigate how *future* values $y_{t+1},y_{t+2},\ldots$ depend in part upon the *past* (and present) quantities $y_{t}, y_{t-1}, \ldots$ and $\epsilon_t, \epsilon_{t-1}, \ldots$ that are *known* at time $t$; and in part upon the future innovations $\epsilon_{t+1}, \epsilon_{t+2}, \ldots$. We first look at particular simple examples. We omit $\mu_y$ for simplicity. The method we use is to write the model down with $t$ replaced by $t+1$ then $t+2$ etc. If the model has terms on its right hand side which include any values in $y_{t+1},y_{t+2},\ldots$, we successively substitute for each
+of these so no such terms remain; only terms in $\epsilon_{t+1}, \epsilon_{t+2}, \ldots$ remain on the right, besides those in $y_{t}, y_{t-1}, \ldots$ and $\epsilon_t, \epsilon_{t-1}, \ldots$
+
+**Example.** Consider the MA(2) model:
+\[
+\begin{array}{rcl}
+y_{t+1}=&\epsilon_{t+1}&-\theta_1 \epsilon_{t} -\theta_2 \epsilon_{t-1} \\
+y_{t+2}=\epsilon_{t+2}&-\theta_1 \epsilon_{t+1}& -\theta_2 \epsilon_{t}\\
+y_{t+3}=\epsilon_{t+3}-\theta_1 \epsilon_{t+2}& - \theta_2 \epsilon_{t+1} & \\
+y_{t+4}=\epsilon_{t+4}-\theta_1 \epsilon_{t+3} - \theta_2 \epsilon_{t+2} &&
+\end{array}
+\]
+
+So for $k>2$, $y_{t+k}$ depends only on future innovations; not at all
+on the past.
+
+**Example.** Now consider the AR(1) model:
+\[
+\begin{array}{rcl}
+y_{t+1}=\phi y_{t} + &\epsilon_{t+1}& \\
+y_{t+2}=\phi y_{t+1} + \epsilon_{t+2} = \phi^2 y_{t} + &\phi \epsilon_{t+1} &+\epsilon_{t+2} \\
+y_{t+3}=\phi y_{t+2} + \epsilon_{t+3}= \phi^3 y_{t} +&\phi^2 \epsilon_{t+1} & + \phi \epsilon_{t+2}
++ \epsilon_{t+3}\\
+y_{t+4}=\phi y_{t+3} + \epsilon_{t+4}= \phi^4 y_{t} +&\phi^3 \epsilon_{t+1} & + \phi^2 \epsilon_{t+2}
++ \phi \epsilon_{t+3} + \epsilon_{t+4}
+\end{array}
+\]
+Thus the dependence of $y_{t+k}$ on the past is given by the coefficient $\phi^k$ of $y_t$, decaying geometrically.
+
+Now recall the infinite moving average representation of the AR(1) model, which after replacing $t$ by $t+k$ becomes
+\begin{align*}
+	y_{t+k} &= (1-\phi B)^{-1} \epsilon_{t+k} =(1 + \phi B + \phi^2 B^2 + \phi^3 B^3 +\cdots) \epsilon_{t+k} \\
+	&= \epsilon_{t+k} + \phi \epsilon_{t+k-1} + \phi^2 \epsilon_{t+k-2} + \phi^3 \epsilon_{t+k-3} \ldots,
+\end{align*}
+thus this gives the dependence of $y_{t+k}$ upon $\epsilon_{t+1}, \epsilon_{t+2}, \ldots$ that we observed in the previous equation.
+
+**Example.** Now we have the non-stationary IMA($1,1$) model (that is, the ARIMA($0,1,1$) model — *integrated moving average*):
+
+\begin{align*}
+	y_{t+1}&=y_{t} + \epsilon_{t+1} -\theta \epsilon_{t}\\
+	y_{t+2}=y_{t+1} + \epsilon_{t+2}-\theta \epsilon_{t+1} &= y_{t} + \epsilon_{t+2} + (1-\theta) \epsilon_{t+1}
+	 - \theta \epsilon_{t}\\
+	y_{t+3}=y_{t+2} + \epsilon_{t+3}-\theta \epsilon_{t+2} &= y_{t} + \epsilon_{t+3} +
+	(1-\theta) \epsilon_{t+2} + (1-\theta) \epsilon_{t+1}   - \theta \epsilon_{t}\\
+	y_{t+4}=y_{t+3} + \epsilon_{t+4}-\theta \epsilon_{t+3} &= y_{t} + \epsilon_{t+4} +
+	(1-\theta) \epsilon_{t+3} + (1-\theta) \epsilon_{t+2} + (1-\theta) \epsilon_{t+1}  - \theta \epsilon_{t}
+\end{align*}
+
+Note now that the infinite moving average representation of $y_{t+k}$ for the IMA(1,1) model is formally
+
+$$
+\begin{array}{rl}
+y_{t+k}= \left(\frac{1-\theta B}{1-B}\right) \epsilon_{t+k} =
+&(1+ (1-\theta) B + (1-\theta) B^2 +(1-\theta) B^3 +\cdots) \epsilon_{t+k}\\
+ =& \epsilon_{t+k} +(1-\theta) \epsilon_{t+k-1}+(1-\theta)\epsilon_{t+k-2} +(1-\theta)\epsilon_{t+k-3}+\cdots .
+ \end{array}
+$$ {#eq-ima-inf-ma}
+
+We say 'formally' because this sum does not converge, but it does supply the correct coefficients by which the previous equation shows how the innovations $\epsilon_{t+1}, \epsilon_{t+2}, \ldots$ affect the future value $y_{t+k}$. In this sense we may still write
+\[
+  y_t = \psi(B) \epsilon_t = \epsilon_t + \psi_1 \epsilon_{t-1} + \psi_2 \epsilon_{t-2} + \cdots.
+\]
+where for an ARIMA model
+\[
+  y_t=\frac{\theta(B)}{(1-B)^d \phi(B)} \epsilon_t \hspace{.3in}
+\Rightarrow \hspace{.3in} \psi(B) = \frac{\theta(B)}{(1-B)^d \phi(B)}.
+\]
+
+### Past and Future Components
+
+Suppose we have observations of $y_t$ up to and including time $t=n$ and, through the process of estimating the model, values of $\epsilon_t$ also up to and including time $t=n$. We want to forecast future values $y_{n+k}$ for $k=1,2,3,\ldots$, which we call $\hat{y}_{n,k}$.
+
+The general form of the infinite MA for $y_{n+k}$ may be written
+\[
+\begin{array}{rcl} y_{n+k} = \epsilon_{n+k} + \psi_1 \epsilon_{n+k-1} + \cdots \psi_{k-1}
+\epsilon_{n+1} + & \psi_k \epsilon_{n} & + \psi_{k+1} \epsilon_{n-1} + \cdots
+\end{array}.
+\]
+This shows explicitly that the part of $y_{n+k}$ which depends on future *unknown* innovations, is
+\[
+\epsilon_{n,k} = \epsilon_{n+k} + \psi_1 \epsilon_{n+k-1} + \cdots + \psi_{k-1} \epsilon_{n+1}
+\]
+and *the remaining part* of $y_{n+k}$ is known. In other words
+\[
+y_{n+k}=\sum_{j=0}^{\infty} \psi_j \epsilon_{n+k-j}
+=\sum_{j=k}^{\infty} \psi_j \epsilon_{n+k-j}+\sum_{j=0}^{k-1} \psi_j \epsilon_{n+k-j}=\hat{y}_{n,k}+\epsilon_{n,k}.
+\]
+
+The forecast error variance is therefore:
+
+\begin{align*}
+	 V_k=\text{Var}(\epsilon_{n,k}) &=
+	\text{Var}(\epsilon_{n+k} + \psi_1 \epsilon_{n+k-1} + \cdots + \psi_{k-1} \epsilon_{n+1})\\ &=
+	\sigma^2_\epsilon(1+\psi_1^2 + \psi_2^2 + \cdots + \psi_{k-1}^2).
+\end{align*}
+
+### Forecast Functions
+
+When forecasts made using ARIMA models are graphed for increasing *lead time* $k$ from a fixed *forecast origin* $n$, i.e.
+\[
+\hat{y}_{n,k},\ \ k=1,2,3,\ldots
+\]
+the resulting graph is called a *forecast function*. It is usual to graph the forecast function with limits of $\pm 2 \sqrt{V_k}$ to indicate the range of possible future paths of the series. Here $V_k$ refers to the variance of the forecast error $\epsilon_{n,k}=y_{n+k}-\hat{y}_{n,k}$ at lead time $k$.
+
+Any two such functions are usually different because they depend on the latest values of the series. However for a given model a similar pattern is usually evident in all forecast functions. To see why, consider the ARMA($p,q$) model with $t=n+k$ where $k\,>\,q$, and setting $\epsilon_{n+1}=\epsilon_{n+2}=\cdots = 0$ (we look at the expected forecast so you can think of this as taking the expectation of the unknown innovations) to obtain the forecasts:
+\[
+y_{n+k}=\mu_y+\phi_1(y_{n+k-1}-\mu_y)+\cdots +\phi_p(y_{n+k-p}-\mu_y)
+ + \epsilon_{n+k} - \theta_1 \epsilon_{n+k-1} -\cdots -\theta_q \epsilon_{n+k-q}
+\]
+
+\[
+\Rightarrow \quad\hat{y}_{n,k}=
+\mu_y+\phi_1(\hat{y}_{n,k-1}-\mu_y)+\cdots +\phi_p(\hat{y}_{n,k-p}-\mu_y)
+\]
+because all terms $\epsilon_{n+k}, \epsilon_{n+k-1},\ldots \epsilon_{n+k-q}$ have been set to
+zero. This may also be expressed:
+\[
+\phi(B) (\hat{y}_{n,k}-\mu_y)=0 \hspace{.4in}\text{for}
+\hspace{.2in} k\,>\,q.
+\]
+This is the same recurrence relationship which generated successive autocorrelations $\rho_{k}$ for the ARMA model. If $p=1$ then a geometric decay to the mean of the series results. If $p=2$ and $\phi(B)$ has complex factors the values will follow a damped cycle as they decay to $\mu_y$.
+
+Now consider ARIMA models. For example the IMA($1,1$) model with drift:
+\[
+y_{n+k}=y_{n+k-1} + \mu + \epsilon_{n+k}-\theta \epsilon_{n+k-1}
+\]
+\[
+\Rightarrow \quad \hat{y}_{n,k}= \hat{y}_{n,k-1} + \mu
+\quad\text{for} \quad k\,>\,1.
+\]
+so that the forecast function follows a trend line with slope $\mu$. For this model we can show that $V_k=\sigma^2_\epsilon\{1+(k-1)(1-\theta^2)\}$ so that the limits gradually widen out around the forecast function. An example of this model can be found in @fig-arima-drift.
+
+<!-- Need to make a proposition/proof here... -->
+
+### Examples
+
+We conclude with some illustrations of forecast functions. First we will look at the weekly business transactions (CABLE) dataset.
+
+```{r}
+y = scan('data/CABLE.txt',skip=2,nlines=5)
+x = log(y)
+h = 10
+n = length(x) - h
+mod = arima(ts(x[1:n]), order=c(0,1,1))
+mod.f = predict(mod, n.ahead=10)
+# transform back to original time-series
+xf = mod.f$pred
+# We use 95% interval
+xf.l = mod.f$pred - 1.96*mod.f$se
+xf.u = mod.f$pred + 1.96*mod.f$se
+
+```
+
+This example is actually a bit more complicated than it seems, as we are modelling data after performing a log transform, $x_t=\log y_t$. If we are using Gaussian MLE estimation for our time-series after log-transform, then in the original space the forecasts will look like a log-Gaussian distribution.
+
+The quantiles of the log-Gaussian are given by
+\[
+q(p) = \exp(\mu+\sigma \Phi^{-1}(p))
+\]
+where $\Phi^{-1}(p)$ is the inverse CDF of the standard normal distribution. In the next figure, we contrast the naive transformation to the original space, i.e. $\hat{y}_{n,k}=\exp(\hat{x}_{n,k})$ with that of the log-Gaussian quantile function. The mean is transformed according to the formula for the expectation of a log-Gaussian:
+\[
+\mathbb{E}[y] = \exp(\mu+\frac{1}{2}\sigma^2)\;.
+\]
+
+```{r}
+#| label: fig-arima-nodrift
+#| echo: false
+#| fig-cap: "ARIMA(0,1,1) forecasts and approximate confidence intervals for CABLE data. Note: there isn't much difference between the naive transformation (middle), and the log-Gaussian one (right) in this case as the estimated variance is very small."
+# Code for plotting figure
+
+M = (n+1):(n+h)
+par(mfrow=c(1,3))
+plot(1:n, x[1:n], xlim=c(1,n+h), ylim=c(9.8,10.4),
+     type="l",col="blue", xlab="t", ylab="log(y)")
+lines(M, x[M], type="l",col="red")
+lines(M, xf, type="b", col="green")
+lines(M, xf.u, type="l", col="green")
+lines(M, xf.l, type="l", col="green")
+
+# Naiive transformation back to original scale
+
+plot(1:n, y[1:n], xlim=c(1,n+h), ylim=c(15000,38000),
+     type="l",col="blue", xlab="t", ylab="No. Transactions")
+lines(M, y[M], type="l",col="red")
+lines(M, exp(xf), type="b", col="green")
+lines(M, exp(xf.u), type="l", col="green")
+lines(M, exp(xf.l), type="l", col="green")
+
+# Using quantile assume log-Normal.
+vx = (mod.f$se^2)
+mu = exp(xf + vx/2)
+qu = exp(xf + sqrt(vx)*qnorm(0.95))
+ql = exp(xf + sqrt(vx)*qnorm(0.05))
+
+plot(1:n, y[1:n], xlim=c(1,n+h), ylim=c(15000,38000),
+     type="l",col="blue", xlab="t", ylab="No. Transactions")
+lines(M, y[M], type="l",col="red")
+lines(M, mu, type="b", col="green")
+lines(M, qu, type="l", col="green")
+lines(M, ql, type="l", col="green")
+
+```
+
+
+It is worth noting that the library `forecast` may be of use for forecasting tasks. The `Arima()` function in this package is slightly more flexible for fitting ARIMA models with a drift term.
+
+```{r}
+#| message: false
+library(forecast)
+mod = forecast::Arima(ts(x[1:n]), order=c(0,1,1), include.constant=TRUE)
+# take 84th percentile as estimate of 1sd
+mod.f2 = forecast(mod, h=10, level = c(84, 95))
+xf = mod.f2$mean
+# We use 95% interval for plotting on log scale
+xf.l = mod.f2$lower[,2]
+xf.u = mod.f2$upper[,2]
+# Use log-Gaussian transform for original scale
+vx = (mod.f2$upper[,1]- xf)^2
+mu = exp(xf + vx/2)
+qu = exp(xf + sqrt(vx)*qnorm(0.95))
+ql = exp(xf + sqrt(vx)*qnorm(0.05))
+
+```
+
+```{r}
+#| label: fig-arima-drift
+#| fig-cap: "Forecasts for CABLE dataset with an included drift term, i.e. including mean after differencing. Transformation to original scale is via the log-Normal above."
+#| code-fold: true
+
+# Plotting forecasts
+par(mfrow=c(1,2))
+plot(mod.f2, main="", ylab="log(y)",xlab="t")
+plot(1:n, y[1:n], xlim=c(1,n+h), ylim=c(15000,38000),
+     type="l",col="blue", xlab="t", ylab="No. Transactions")
+lines(M, y[M], type="l",col="red")
+lines(M, mu, type="b", col="green")
+lines(M, qu, type="l", col="green")
+lines(M, ql, type="l", col="green")
+
+```
+
+
+Now lets consider forecasts of the daily temperatures, using an AR(1) model. The reversion of the forecast function to the mean level can be seen, as the error limits widen.
+
+```{r}
+x = scan('data/TEMPS.txt', skip=2, nlines=16)
+m = 30
+n = length(x) - m
+mod = arima(x[1:n],order=c(1,0,0))
+mod.f = predict(mod, n.ahead=m)
+
+```
+
+
+```{r}
+#| label: fig-ar-temp
+#| fig-cap: "Daily temperature data with forecast from an AR(1) model in green alongside confidence intervals"
+#| code-fold: true
+# Code for plotting figure
+xf = mod.f$pred
+# We use 95% interval
+xf.l = mod.f$pred - 1.96*mod.f$se
+xf.u = mod.f$pred + 1.96*mod.f$se
+
+M = (n+1):(n+m)
+
+plot(1:n, x[1:n], xlim=c(1,n+m),
+     type="l",col="blue", xlab="t", ylab="Daily Temperature")
+lines(M, x[M], type="l",col="red")
+lines(M, xf, type="b", col="green")
+lines(M, xf.u, type="l", col="green")
+lines(M, xf.l, type="l", col="green")
+
+
+```
+
+
+## Evaluating Forecasts
+
+Given an estimated ARIMA model, we have discussed how we can then generate forecasts whilst also estimating some kind of uncertainty. However, we should also ask how we can compare forecasts. For instance, how do we assess whether one model's forecast is better than another. In general, there are many ways one might look at doing this, we will only touch on a couple of methods here. First we detail some types of error metrics which are commonly reported, then we consider how one may evaluate a forecast using these metrics.
+
+### Error Metrics
+
+When we talk about a forecast error, we do not normally mean $\epsilon_{n,k}$ (the forecasted innovations) or the residuals $\epsilon_t$ (as measured through model fitting). What we really want to look at is the difference between the realised observations $y_{n+k}$ compared to the estimates $\hat{y}_{n,k}$. To do this, we clearly have to wait for some extra time (beyond $n$) to pass, so we can observe $y_{n+k}$, we will cover this issue shortly. First, we have to decide how we will quantify the error. If we are producing a point-forecast, i.e. we do not predict a distribution, but rather a single value, then the key quantity of interest will be the difference
+\[
+d_{n,k} = y_{n+k}-\hat{y}_{n,k}\;.
+\]
+
+
+**Remark.** Remember, in the above $y_{n+k}$ refers to an observation, not a specific time-series model. In reality, our model will be likely mis-specified. For instance, if we are forecasting the weather (rainfall), we are not interested in how far our prediction is from what a time-series model predicts, but rather we are interested how far this prediction is from the true amount of rain which falls.
+
+**Definition.** The _mean absolute error (MAE)_ is defined as the average absolute difference between the forecast and the observations:
+\[
+  \mathrm{MAE}  = \frac{1}{|\mathcal{M}|}\sum_{t\in \mathcal{M}}|d_{t}|\;,
+\]
+where $\mathcal{M}$ is a set of pairs $(n,k)$ which indicate differences to average over, the number of pairs in this set is $|\mathcal{M}|$.
+
+**Definition.** Similarly, the _root mean square error (RMSE)_ is defined as
+\[
+  \mathrm{RMSE} = \sqrt{\frac{1}{|\mathcal{M}|}\sum_{t\in\mathcal{M}} d_t^2}\;.
+\]
+
+The above metrics are useful if the forecast errors are on the same scale as the data (time-series) itself. As such, they are scale dependent, they should not be used to make comparisons between series that involve different units. If we do wish to make comparisons between forecasts with different units we can consider the percentage errors:
+
+**Definition.** The mean absolute percentage error (MAPE) is defined in relation to the percentage $p_t=100\times d_t/y_t$ according to:
+\[
+   \mathrm{MAPE}  = \frac{1}{|\mathcal{M}|}\sum_{t\in \mathcal{M}}|p_{t}|\;,
+\]
+
+### Training and Test Sets
+
+Given the construction of the above definitions, you may be wondering how we choose the set $\mathcal{M}$ over which the performance is assessed. Depending on which aspect of the forecast we want to assess there are different ways to construct this set.
+
+In the simplest setting we can consider forecasting the next observation, i.e. setting $h=k=1$. In this case, the differences we want to consider will be one step ahead of observations we build the model on. For instance, we could set
+\[
+\mathcal{M}=\{(n,1),(n+1,1),\ldots,(n+m,1)\},
+\]
+where $m$ is the size of the set to average over. More generally, we might have $h\ge k$ but be interested in evaluating the $k$ step ahead forecast errors, in that case we could consider
+\[
+\mathcal{M}=\{(n,k),(n+1,k),\ldots,(n+m,k)\},
+\]
+
+This idea is commonly understood as constructing a _test_ and _training_ set. The test set is a set of data (observations) that we use to evaluate performance, and the training set is a set which is used to estimate the model parameters.
+
+**Example (Evaluation over the Forecast Horizon).** If we have a dataset of size $n+m$ and we estimate a model on the first $n$ data-points, then we can try to evaluate the forecasts of the model on the remaining $m$ points. If we only estimate the model once, i.e. using the data upto and including $n$, then we can only evaluate forecast function once for each $k=1,\ldots,h\le m$. For instance, we may consider averaging over
+\[
+ \mathcal{M} = \{(n,1),(n,2),\ldots,(n,h)\}\;.
+\]
+
+
+The previous example does not evaluate the forecast for a specific $k$, but rather all $1\le k\le h$. However, usually, we are interested in evaluating the performance for a specific lead time $k$, and to reduce the variance in the error metric, we wish to increase the size of the set $\mathcal{M}$ corresponding to that particular $k$. A popular way to achieve this is to use a rolling training set, increasing $n$, but keeping the lead time $k$ fixed.
+
+**Example (Evaluation on a Rolling Forecasting Origin).** Considering again the dataset of size $n+m$, then we may use
+\[
+\mathcal{M} = \{(n,k),(n+1,k),\ldots,(n+m-k,k)\}\;.
+\]
+One should note that in the above the test set is actually size $m-k$ as we are restricted by the overall size of the dataset.
+
+
+In practice, we may require that $n$ is of a reasonable length so that we can more accurately estimate the model, and there is always this trade-off between using data to construct a model, and then evaluate its performance.  An important requirement with time-series is that we maintain this rolling training and test set construction, this ensures we do not cheat as forecasters and use future observations to inform our model building procedure.
+
+### Example
+
+
+Lets consider the transaction data again, for simplicity we will use the IMA(1,1) model without drift. First we consider evaluating the performance of the model across all lead-times $k=1,\ldots,h$. In this case we will let $h=m=10$.
+
+```{r}
+y = scan('data/CABLE.txt',skip=2,nlines=5)
+x = log(y)
+# Split into training and test
+N = length(x)
+m = 10
+n = N-m
+# Estimate model on training set
+mod = arima(x[1:n], order=c(0,1,1))
+mod.f = predict(mod, n.ahead=m)
+d = vector(); d.roll= d;
+# Evaluate forecast function on test set
+for (i in 1:m){
+  d[i] = mod.f$pred[i]-x[n+i]
+}
+```
+
+Moving onto a rolling origin evaluation we need to make a choice whether we will update the model as we roll the origin forwards. There are many choices one can make here, for instance, we might actually construct the training set so it is of a constant size (rather than expanding). In this case, we will simply expand the training set, update the model, and thus the forecasts, and then calculate the forecast error. The example below looks at evaluating the performance of the $k=1$ forecast, again, we set $m=10$.
+
+```{r}
+# Evaluation on Rolling Origin (for specific k)
+k = 1
+for (i in 1:(m-k)){
+  mod = arima(x[1:(n-1+i)], order=c(0,1,1))
+  mod.f = predict(mod, n.ahead=k)
+  d.roll[i] = mod.f$pred - x[n-1+i+k]
+}
+```
+
+Once we have our forecast error $d_{n,k}$ we can evaluate these using the metrics discussed:
+
+```{r}
+# Calculate metrics
+
+MAE = mean(abs(d))
+RMSE = sqrt(mean(d^2))
+
+MAE.roll = mean(abs(d.roll))
+RMSE.roll = sqrt(mean(d.roll^2))
+
+```
+
+```{r}
+#| echo: false
+df = rbind(c(MAE,RMSE),c(MAE.roll, RMSE.roll))
+df = as.data.frame(df)
+rownames(df) = c("Average over k=1,..h","Rolling Origin Error (k=1)")
+colnames(df) = c("MAE","RMSE")
+knitr::kable(
+  df,
+  caption = 'Comparison of Forecast Errors', booktabs = TRUE
+)
+```
+
+## Exercises
+
+### (5.1) Deriving Forecast Functions
+
+1. Derive the $k$-step ahead variance $V_k$ for an MA(1) model.
+2. Derive the $k$-step ahead forecast function $\hat{y}_{n,k}$ for an AR(1) model.
+3. Derive the $k$-step ahead variance $V_k$ for the AR(1) model
+4. What happens to the confidence intervals as $\phi \rightarrow 1$?
+5. For the stationary AR($1$) model $y_t=\phi y_{t-1} + \epsilon_t$ show that
+   \[
+     \hat{y}_{n,k+1}-\hat{y}_{n,k} = \phi^k (\phi-1)y_n\;.
+   \]
+6. Show that the variance for the forecast function ($V_k$) for the stationary AR(1) model is given by
+   \[
+    V_k = \sigma_y^2 (1-\phi^{2k})\;,
+   \]
+   where $\sigma_y^2 = \text{Var}[y_t]$.
+7. Derive the variance of the forecast function ($V_k$) for the following model
+   \[
+    y_t = y_{t-1} + \epsilon_t - \theta \epsilon_{t-1}\;,
+   \]
+   where $\epsilon_t$ is a white noise process with $\text{Var}[\epsilon_t]=\sigma^2_\epsilon$.
+
+### (5.2) Creating Forecast Functions
+
+1. Load the SUNSPOT data and remove the last $m=10$ data-points, let $n+m$ equal the length of the dataset. Estimate an AR(2) and AR(8) model for this data using only the values up to time $t=n$.
+2. Produce forecast functions for horizon time $h=10$, i.e. for lead times $k=1,\ldots,10$. Plot the data up to time $t=n$ and the forecast function $\hat{y}_{n,k}$ for $t=n+1,n+2,\ldots,n+h$. Do this for both the AR(2) and AR(8) models.
+3. Now plot estimates of the 95% (two-sided) confidence intervals based on $V_k$ and the assumption that the forecasts are normally distributed.
+4. Compare the forecasts functions for the AR(2) and AR(8) model. What do you notice?
+
+### (5.3) Comparing Forecasts
+
+1. Evaluate the forecasts (using MAE) for the AR(2) and AR(8) models using the $m=10$ data-points you left out in (5.2). You should use the single split training and test sets, i.e. evaluate the performance over the whole set of lead-times $k=1,\ldots,h$.
+2. Now evaluate the forecast performance (using MAE) for $k=1$ on a rolling forecasting origin starting at $n$.
+3. Which model performs better for predicting the lead-time $k=1$?

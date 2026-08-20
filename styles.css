@@ -1,0 +1,9 @@
+/* Content flagged as a candidate for removal from the merged module.
+   Remove the ::: {.cut} blocks (or delete this rule) once decisions are made. */
+.cut {
+  color: #b30000;
+}
+
+.cut .callout {
+  border-left-color: #b30000;
+}
