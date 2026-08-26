@@ -1,6 +1,6 @@
 # Second-Order Structure of Time Series
 
-*This chapter covers Week 2 of the module.*
+*This chapter covers Week 7 of the module.*
 
 Here we will focus on second-order dependency structure in univariate time-series. We will consider initially the concepts of stationarity and the definition of autocovariance. We will consider the empirical properties of some real-world time-series and how to estimate these quantities. We will also introduce a test to enable us to characterise residuals of a modelling procedure in terms of dependence.
 
@@ -72,7 +72,7 @@ Again it is at times useful to think of $\rho_{k}$ being defined also for negati
 **Example (White Noise).** If $\{y_t\}$ is white noise then by definition $\rho_{k}=0$ for all $k\ne 0$.
 
 ::: {.cut}
-**Removal candidate** (*second worked white-noise covariance computation: Chapter 1 now derives $\gamma_0,\gamma_1,\gamma_k$ in full for $z_t=\epsilon_t-\tfrac12\epsilon_{t-1}$, and Written exercise 1(a) asks for the same calculation for a general MA(1); ~6 minutes*).
+**Removal candidate** (*second worked white-noise covariance computation: Chapter 6 now derives $\gamma_0,\gamma_1,\gamma_k$ in full for $z_t=\epsilon_t-\tfrac12\epsilon_{t-1}$, and Written exercise 1(a) asks for the same calculation for a general MA(1); ~6 minutes*).
 
 **Example (Average of White Noise).** Take $\{\epsilon_t\}$ to be white noise and consider the series
 $$
@@ -191,7 +191,7 @@ Two things then have to be sorted out, and they take up the rest of this chapter
 
 2.  **One lag at a time is not enough.** A typical ACF plot shows $20$ lags. If we test each one at the $5\%$ level, then even under a perfectly true $H_0$ we should *expect* about one bar to fall outside the band. Declaring dependence on the strength of that one bar would be wrong. We therefore also want a single test that pools the evidence across the first $m$ lags, and gives one $p$-value for "is this white noise at all?". That test is the Ljung-Box statistic, at the end of the chapter.
 
-**Remark.** The shape of problem 2 — a statistic that is easy to control at one fixed index, but which we then maximise or sum over many indices — is not special to the ACF. It is the same difficulty we will meet in Week 6, where the CUSUM statistic is easy to handle at a fixed changepoint $\tau$, and the real work is controlling it once we search over every $\tau$.
+**Remark.** The shape of problem 2 — a statistic that is easy to control at one fixed index, but which we then maximise or sum over many indices — is not special to the ACF. It is exactly the difficulty we met in Weeks 1 and 2, where the CUSUM statistic was easy to handle at a fixed changepoint $\tau$, and the real work began once we searched over every $\tau$.
 
 ## The Impact of Autocovariance on Averages
 

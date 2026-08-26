@@ -1,8 +1,8 @@
 # Linear Time Series Models: MA and AR Processes
 
-*This chapter covers Week 3 of the module.*
+*This chapter covers Week 8 of the module.*
 
-In Week 2 we described the second-order structure of a stationary series --- the ACF and ACVF --- without saying where such a structure might come from. Here we meet the two model families that generate almost all of the correlation patterns we see in practice: *moving average* (MA) models, built by smoothing a white noise, and *autoregressive* (AR) models, built by feeding a series back into itself. We derive the ACF of each, meet the Yule-Walker equations that link an AR model's coefficients to its ACF, and introduce the *partial* autocorrelation function, which is the tool we use to read the order $p$ of an autoregression off a plot.
+In Week 7 we described the second-order structure of a stationary series --- the ACF and ACVF --- without saying where such a structure might come from. Here we meet the two model families that generate almost all of the correlation patterns we see in practice: *moving average* (MA) models, built by smoothing a white noise, and *autoregressive* (AR) models, built by feeding a series back into itself. We derive the ACF of each, meet the Yule-Walker equations that link an AR model's coefficients to its ACF, and introduce the *partial* autocorrelation function, which is the tool we use to read the order $p$ of an autoregression off a plot.
 
 **Learning outcomes**
 
@@ -91,7 +91,7 @@ $$
 \qquad \rho_k = 0 \ \text{ for } k>1 .
 $$
 
-**Example.** With $\theta = 1/2$ we get $\rho_1 = -0.5/1.25 = -0.4$. This is the process we met in Week 1 when we asked whether $z_t = \epsilon_t - \tfrac12\epsilon_{t-1}$ was a white noise; it was not, and now we can name it: it is an MA(1). With $\theta = 2$ we get $\rho_1 = -2/5 = -0.4$ as well --- the same ACF from a different parameter. This is the non-uniqueness discussed next.
+**Example.** With $\theta = 1/2$ we get $\rho_1 = -0.5/1.25 = -0.4$. This is the process we met in Week 6 when we asked whether $z_t = \epsilon_t - \tfrac12\epsilon_{t-1}$ was a white noise; it was not, and now we can name it: it is an MA(1). With $\theta = 2$ we get $\rho_1 = -2/5 = -0.4$ as well --- the same ACF from a different parameter. This is the non-uniqueness discussed next.
 
 Note that $|\rho_{1}|\le 1/2$, follows from $(1\pm\theta)^2\ge 0 \Rightarrow (1+\theta^2)\ge \mp 2 \theta$. Furthermore
 $$
@@ -253,7 +253,7 @@ $$
 i=1 \ldots p.
 $$
 
-Before we use these equations we need two conventions, both of which we met in Week 2 but which are easy to lose sight of. They are what make the $i=1$ equation meaningful at all.
+Before we use these equations we need two conventions, both of which we met in Week 7 but which are easy to lose sight of. They are what make the $i=1$ equation meaningful at all.
 
 1.  **Lag zero.** $\rho_0 = \text{corr}(y_t,y_t) = 1$, always. A series is perfectly correlated with itself.
 2.  **Negative lags.** $\rho_{-k} = \rho_k$. This is because $\text{Cov}(y_{t-k},y_t)=\text{Cov}(y_t,y_{t-k})$ --- covariance does not care which argument you write first --- so the ACF is symmetric about zero and "looking $k$ steps back" and "looking $k$ steps forward" give the same number.
@@ -423,7 +423,7 @@ The partial autocorrelation, and similarly partial autocovariance of the time-se
 **Definition (Sample partial autocorrelations).** Sample values $r|_k$ of the pacf $\rho|_k$ are calculated simply by using the sample values $r_k$ in place of the acf $\rho_k$ in the calculations.
 
 ::: {.cut}
-**Removal candidate** (*the sentence states in its own words that it is a repeat of the Week 2 warning about sample autocorrelations. Buys back about 1 minute.*).
+**Removal candidate** (*the sentence states in its own words that it is a repeat of the Week 7 warning about sample autocorrelations. Buys back about 1 minute.*).
 
 A similar warning to that given regarding sample autocorrelations also applies here, that any strong trends and other deterministic components not removed from the series will tend to dominate the appearance of the sample PACF
 :::
@@ -579,13 +579,13 @@ barplot(pacf.theory2, names.arg = 1:30, main="", ylab="PACF", xlab="lag")
 Whilst we have already looked at the forms for the acf and pacf of the MA and AR processes, it is of interest to relate these properties to sample based estimates. To this end, we will consider simulation of a range of MA and AR processes, and then assess their empirical properties to give some intuition on how we may identify one type of process over the other.
 
 ::: {.callout-warning}
-We will cover estimation of model parameters more explicitly in Week 4, however, these characteristic properties should get you thinking about which models may be appropriate for the data you will meet in the labs and the assessments.
+We will cover estimation of model parameters more explicitly in Week 9, however, these characteristic properties should get you thinking about which models may be appropriate for the data you will meet in the labs and the assessments.
 :::
 
 ### MA($q$)
 
 ::: {.cut}
-**Removal candidate** (*hand-coded MA(1) simulator. Lab exercise 1(a) asks students to write this function themselves, so lecture time is spent on the lab's first task; `arima.sim()`, introduced in the very next paragraph, is what the rest of the chapter uses. This mirrors the treatment agreed for the hand-coded `Lb()`/`BP()` functions in Week 2. Buys back about 4 minutes.*).
+**Removal candidate** (*hand-coded MA(1) simulator. Lab exercise 1(a) asks students to write this function themselves, so lecture time is spent on the lab's first task; `arima.sim()`, introduced in the very next paragraph, is what the rest of the chapter uses. This mirrors the treatment agreed for the hand-coded `Lb()`/`BP()` functions in Week 7. Buys back about 4 minutes.*).
 
 Before examining the empirical properties of MA models, we first need to simulate from one. We can either write our own function or use the `arima.sim()` function. An example of a hard-coded function for generating an MA(1) model is given below.
 
@@ -681,7 +681,7 @@ We can easily see the characteristic behaviour of the AR process in @fig-ar5. Wh
 Putting the two subsections together gives the rule of thumb we use for the rest of the module: **an MA($q$) has an ACF that cuts off after lag $q$ and a PACF that decays; an AR($p$) has an ACF that decays and a PACF that cuts off after lag $p$.**
 
 :::: {.cut}
-**Removal candidate** (*repeats the encouragement to simulate already given in the callout-warning at the head of this section and in Lab exercise 1, and repeats the Week 2 caveat that the plotted confidence band is a white-noise band. Buys back about 2 minutes.*).
+**Removal candidate** (*repeats the encouragement to simulate already given in the callout-warning at the head of this section and in Lab exercise 1, and repeats the Week 7 caveat that the plotted confidence band is a white-noise band. Buys back about 2 minutes.*).
 
 ::: {.callout-note}
 It is recommended you try simulating and playing around with a few different specifications of AR and MA processes. This will help build your intuition on how the ACF and PACF appear. Remember, that the confidence intervals plotted by the `acf()` function are for white noise process, and that in reality (if there is dependence in the series) these will be inflated.
@@ -825,7 +825,7 @@ barplot(pacf.theory, main="", names.arg = 1:36, ylab="PACF", xlab="lag")
 
     b.  Give $\rho_1$ and $\rho_2$ and sketch the ACF. State, in one sentence, the feature of this plot that lets you read the order $q$ off a *sample* ACF, and one reason why that reading is harder in practice than in theory.
 
-    c.  In Week 2 you derived $\rho_1 = -\theta/(1+\theta^2)$ for the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, and the body of this chapter notes that $\theta$ and $1/\theta$ give the same ACF. Make that concrete. A series has sample autocorrelations $r_1 = -0.3$ and $r_k \approx 0$ for $k \ge 2$, so an MA(1) is fitted by matching $\rho_1$ to $r_1$. Solve $-\theta/(1+\theta^2) = -0.3$, show that it has two roots, and verify that both give the same value of $\rho_k$ at *every* lag. Which root is conventionally chosen, and what does the non-uniqueness mean for identifying $\theta$ from an ACF alone? (You will meet the reason for the convention --- invertibility --- in Week 4.)
+    c.  In Week 7 you derived $\rho_1 = -\theta/(1+\theta^2)$ for the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, and the body of this chapter notes that $\theta$ and $1/\theta$ give the same ACF. Make that concrete. A series has sample autocorrelations $r_1 = -0.3$ and $r_k \approx 0$ for $k \ge 2$, so an MA(1) is fitted by matching $\rho_1$ to $r_1$. Solve $-\theta/(1+\theta^2) = -0.3$, show that it has two roots, and verify that both give the same value of $\rho_k$ at *every* lag. Which root is conventionally chosen, and what does the non-uniqueness mean for identifying $\theta$ from an ACF alone? (You will meet the reason for the convention --- invertibility --- in Week 9.)
 
     d.  What does the *partial* autocorrelation function of an MA($q$) process look like: does it cut off, or does it decay? Justify your answer in the MA(1) case with $|\theta|<1$. *Hint: rearrange $y_t = \epsilon_t - \theta\epsilon_{t-1}$ into $\epsilon_t = y_t + \theta\epsilon_{t-1}$ and substitute repeatedly for $\epsilon_{t-1}, \epsilon_{t-2}, \ldots$, exactly as we did for the AR(1) when deriving @eq-ar1-ma-inf, to obtain*
         $$
@@ -841,7 +841,7 @@ barplot(pacf.theory, main="", names.arg = 1:36, ylab="PACF", xlab="lag")
         $$
         Using @eq-yule-walker-general together with the conventions $\rho_0 = 1$ and $\rho_{-k}=\rho_k$, compute $\rho_1, \rho_2, \rho_3, \rho_4$ and $\rho_5$. Sketch the ACF. Does it cut off?
 
-    b.  *Reading them backwards.* A series of length $n = 200$ has sample autocorrelations $r_1 = 0.5$ and $r_2 = 0.4$. Use @eq-yw-ar2-solution to obtain the Yule-Walker estimates $\hat\phi_1, \hat\phi_2$ of an AR(2) fit --- you should recover the model of part (a), and you should say why. Then fit an AR(1) by Yule-Walker instead: what is $\hat\phi$, and what value of $\rho_2$ would that AR(1) imply? Contrast this with the worked example in the chapter, where $r_1 = 0.5$ and $r_2 = 0.25$ returned $\hat\phi_2 = 0$: what is different here, and what is the moral about choosing the order? Finally, these estimates are only as good as the $r_1, r_2$ that go into them: recalling Week 2, Written exercise 2, would you expect $r_1$ to be precisely estimated for a strongly positively autocorrelated series?
+    b.  *Reading them backwards.* A series of length $n = 200$ has sample autocorrelations $r_1 = 0.5$ and $r_2 = 0.4$. Use @eq-yw-ar2-solution to obtain the Yule-Walker estimates $\hat\phi_1, \hat\phi_2$ of an AR(2) fit --- you should recover the model of part (a), and you should say why. Then fit an AR(1) by Yule-Walker instead: what is $\hat\phi$, and what value of $\rho_2$ would that AR(1) imply? Contrast this with the worked example in the chapter, where $r_1 = 0.5$ and $r_2 = 0.25$ returned $\hat\phi_2 = 0$: what is different here, and what is the moral about choosing the order? Finally, these estimates are only as good as the $r_1, r_2$ that go into them: recalling Week 7, Written exercise 2, would you expect $r_1$ to be precisely estimated for a strongly positively autocorrelated series?
 
     c.  The same series has sample variance $s^2_y = 4$. Use @eq-ar-variance-ratio to estimate the innovation variance $\sigma^2_\epsilon$, first under your AR(2) fit and then under your AR(1) fit. Which model leaves less variation unexplained? Is that a fair basis on which to prefer it?
 

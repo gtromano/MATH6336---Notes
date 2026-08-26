@@ -1,13 +1,13 @@
 # Working with Real Data
 
-*This chapter covers Week 10 of the module.*
+*This chapter covers Week 5 of the module.*
 
 **Learning outcomes**
 
 - Be able to assess a changepoint model fit through residual diagnostics (histogram, Q-Q plot, residuals over time)
 - Recognise over- and under-fitting of a segmentation from patterns in the residuals
 - Understand the impact of a mis-specified variance on changepoint detection, and be able to estimate it robustly via the MAD on lag-1 differences
-- Understand how temporal dependence in the noise affects changepoint estimation
+- Be aware that real data can also violate the independence assumption — a problem the module returns to in Week 10
 
 ```{r}
 #| echo: false
@@ -323,17 +323,11 @@ out_scaled <- cpt.mean(y / sigma_hat, method = "PELT")
 cpts(out_scaled)
 ```
 
-The changes we could see by eye, and which the raw fit missed entirely, are now recovered. Go back and check the scale of the data in the segmentations in Week 8!
+The changes we could see by eye, and which the raw fit missed entirely, are now recovered. Go back and check the scale of the data in the segmentations in Week 3!
 
 While this trick provides a solution for handling variance estimation in the change-in-mean problem, more sophisticated models may require the estimation of additional parameters. And more advanced techniques are needed to ensure that all relevant parameters are accurately estimated (this is very much an open are of research)!
 
-## Changepoints under temporal dependence
-
-There is one final way in which real data can violate our assumptions, and after the first part of this module you are well equipped to recognise it: the noise around the signal may not be independent. All the changepoint models we have seen assume that, within a segment, the observations are i.i.d. around the segment parameter. But as we know from Weeks 2–4, real series often exhibit autocorrelation: an AR(1) noise process, for instance, produces long, slowly-decaying excursions away from the mean.
-
-To a change-in-mean model, those excursions are indistinguishable from genuine shifts in the signal. The typical symptom is that, under positive temporal dependence, we **overestimate the number of changepoints**: the algorithm places spurious changes to track what is really just autocorrelated noise. Residual diagnostics can help you spot this: check the ACF of the residuals from your segmentation, exactly as you did when assessing trend models in the first part of the module.
-
-What can be done? The change-in-slope model of Week 7 is one pragmatic way of accounting for smoothly drifting behaviour without adding spurious mean shifts. Alternatively, more sophisticated models explicitly combine an autoregressive noise process with abrupt changes in the signal — one such model is DeCAFS, from @romano2021detecting, which detects abrupt changes in the presence of local fluctuations and autocorrelated noise. These models are beyond the scope of this module, but they are the natural meeting point of its two halves: the dependence models of Part I, and the changepoint methods of Part II.
+One final warning before we leave the changepoint half of the module: real data can also violate the *independence* assumption — the noise itself may be dependent, with each observation correlated with its neighbours rather than scattering independently around the segment parameter — and the module returns to exactly this problem in Week 10, once the second half has built the tools to describe dependence.
 
 ## Exercises
 
@@ -370,11 +364,23 @@ plot(residuals(out), xlab = "t", ylab="residuals",  main = "Residuals over time"
 abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
 ```
 
-2. The residuals-over-time plot from the Simpsons fit above shows long runs of positive and negative residuals within segments. In light of the discussion on temporal dependence, how would you check whether the number of changepoints has been overestimated, and which diagnostic from the first part of the module would you use?
+2. **Estimating the noise scale by hand.** A short series of $n = 10$ observations contains a single large change in mean at $\tau = 5$:
+
+   $$
+   y_{1:10} = (0,\ 1,\ 1,\ 0,\ 0,\ 10,\ 10,\ 11,\ 10,\ 10) .
+   $$
+
+   Within each segment the observations wobble by at most one unit around the segment mean, so the noise standard deviation is clearly no larger than order one.
+
+   a.  Compute the sample mean $\bar y$ and the naive estimate of the noise standard deviation, the sample standard deviation of the raw data (divide the sum of squared deviations by $n - 1 = 9$). Explain, in terms of what the sample variance actually measures, why this estimate comes out so much larger than the within-segment scatter.
+
+   b.  Write down the lag-1 differences $z_t = y_t - y_{t-1}$, $t = 2, \dots, 10$. From them compute two further estimates of $\sigma$: the difference-based estimate $\text{sd}(z_{1:n})/\sqrt{2}$, and the MAD-based estimate $1.4826 \times \text{MAD}(z_{1:n}) / \sqrt{2}$ (compute the raw MAD by hand: the median of the absolute deviations of the $z_t$ from their median). Which single difference still carries signal, what fraction of $\sum_t z_t^2$ does it contribute, and why does it inflate the first of these two estimates but barely move the second?
+
+   c.  Recall the accept/reject rule of this chapter: a split is worth making exactly when $\Delta\text{RSS} > 2\beta\sigma^2$. Suppose the true variance is $\sigma^2$ but you hand the algorithm an estimate that is wrong by a factor of two, $\tilde\sigma^2 = 2\sigma^2$. What happens to the effective penalty $\beta\tilde\sigma^2$, which changes disappear first, and does the algorithm now under- or over-estimate the number of changes? What about $\tilde\sigma^2 = \sigma^2/2$? Finally, rank the three estimates from (a) and (b): on a longer series of this kind, which direction would each one push a PELT analysis, and which is safe to use?
 
 ### Lab
 
-1.  **Residual diagnostics on a real sequence.** We return to the neuroblastoma copy-number data of Weeks 8 and 9. Load one profile with:
+1.  **Residual diagnostics on a real sequence.** We return to the neuroblastoma copy-number data of Weeks 3 and 4. Load one profile with:
 
     ```{r}
     #| eval: false
@@ -392,16 +398,6 @@ abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
     b.  Produce the three diagnostics of this chapter -- histogram of the residuals, normal Q-Q plot, and residuals over time with the change locations superimposed. Is there any evidence of over- or under-fitting?
 
     c.  Refit with `penalty = "Manual"` and a `pen.value` well *below* the MBIC value (try $\beta = \log(n)/2$), and then well *above* it (try $\beta = 80\log(n)$), and redraw the three diagnostics each time. Which plot, and which feature of it, gives away over-fitting, and which gives away under-fitting? Note in particular what does *not* show up in the histogram and Q-Q plot.
-
-    d.  For your preferred fit, plot the ACF of the residuals. Then simulate a sequence with **no changes at all** but autocorrelated noise,
-
-    ```{r}
-    #| eval: false
-    set.seed(1)
-    y_ar <- arima.sim(model = list(ar = 0.9), n = 1000)
-    ```
-
-    fit PELT with the MBIC penalty, and look at how many changes it reports. Plot the ACF of the residuals of this fit, and of the raw series. What does this tell you about using a change-in-mean model on dependent data?
 
 2.  **Estimating the variance, and getting it wrong.**
 

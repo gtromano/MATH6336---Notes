@@ -2,7 +2,7 @@
 
 These are the notes for **MATH6336 Changepoint and Time Series Analysis**. They were written by [Gaetano Romano](https://www.lancaster.ac.uk/~romano/).
 
-This module is a journey through two complementary strands of the analysis of data ordered in time: deterministic *trend modelling* — including changepoint detection — and stochastic *dependence modelling*, that is, classical time series analysis. We will first learn how to describe a series through smooth deterministic components (trends, seasonality) and a range of models for the dependency across time, including the ability to construct forecasts for future observations. We will then move to changepoint detection: methods to split a series into statistically similar segments, where the underlying signal changes abruptly and smooth trend models are no longer appropriate.
+This module is a journey through two complementary strands of the analysis of data ordered in time: deterministic *trend modelling* — including changepoint detection — and stochastic *dependence modelling*, that is, classical time series analysis. We will start with changepoint detection: methods to split a series into statistically similar segments, where the underlying signal changes abruptly. We will then move to classical time series analysis: describing a series through smooth deterministic components (trends, seasonality) and a range of models for the dependency across time, culminating in the ability to construct forecasts for future observations.
 
 ::: {.cut}
 **Note (draft).** Text in red, like this note, marks content inherited from the previous modules that is a candidate for removal in the merged module, given the reduced lecture hours. It will either be removed or restored to black before the module runs.
@@ -12,16 +12,16 @@ Across ten weeks we will cover the following topics:
 
 | Week | Topic |
 |------|----------------------------------------------------------|
-| 1 | An introduction to time series, and trend modelling |
-| 2 | Second-order structure: autocovariance, stationarity and white noise |
-| 3 | Linear time series models: MA and AR processes |
-| 4 | ARMA and ARIMA models, estimation and model building |
-| 5 | Forecasting, and volatility modelling (ARCH) |
-| 6 | An introduction to changepoint detection and the CUSUM statistics |
-| 7 | Controlling the CUSUM and some additional models |
-| 8 | Dealing with multiple changes |
-| 9 | PELT and penalty selection |
-| 10 | Working with real world data |
+| 1 | An introduction to time series and changepoint detection, and the CUSUM statistics |
+| 2 | Searching for a change, and controlling the CUSUM |
+| 3 | Dealing with multiple changes |
+| 4 | PELT and penalty selection |
+| 5 | Changepoints in real world data |
+| 6 | Trend modelling |
+| 7 | Second-order structure: autocovariance, stationarity and white noise |
+| 8 | Linear time series models: MA and AR processes |
+| 9 | ARMA and ARIMA models, estimation and model building |
+| 10 | Forecasting, and volatility modelling |
 
 : {tbl-colwidths="[10,90]"}
 

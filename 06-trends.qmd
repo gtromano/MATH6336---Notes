@@ -1,10 +1,9 @@
-# An Introduction to Time Series, and Trend Modelling
+# Trend Modelling
 
-*This chapter covers Week 1 of the module.*
+*This chapter covers Week 6 of the module.*
 
 **Learning outcomes**
 
-- Understand the notation $y_{1:n}$ and the goals of time series analysis
 - Be able to recognise trend structure in time-series
 - Know the statistical properties of a white-noise process
 - Understand how trends may be modelled via regression
@@ -17,232 +16,13 @@
 - Chatfield Section 2.6 (p20-21)
 - Chatfield Section 3.1 (p33-34)
 
-```{r echo=FALSE, warning=FALSE, message=FALSE}
-library(tidyverse)
-library(ggpubr)
-```
+## From changepoints to trends
 
-## Introduction to Time Series
+Throughout the first half of this module, our starting point has been the decomposition of an observed series into signal plus noise, $y_t = \mu_t + \epsilon_t$, introduced in Week 1. The signal there was *piecewise constant*: the mean held at one level, jumped abruptly to another, and held again — and the game was to work out *where* those jumps occurred.
 
-In this module, we will be dealing with **time series**. A time series is a sequence of observations recorded over time (or space), where the order of the data points is crucial.
+Not every signal looks like that. Recall series B from Week 1: it was not flat at all, but drifted smoothly upwards over time. A smooth signal is the natural territory of *regression*: we model $\mu_t$ as a deterministic function of the time index — a polynomial, a seasonal pattern, a combination of harmonics — and estimate its coefficients by least squares. That is the topic of this week, and it sets the agenda for the second half of the module: we deal first with smooth, deterministic structure, then build models for the stochastic dependence left in the residuals once that structure is removed, and finish by forecasting future values of a series.
 
-### What is a time series?
-
-::: {.cut}
-**Removal candidate** (*a second demonstration of the very same 100 i.i.d. draws --- the combined time-series-and-histogram figure immediately below shows both views at once, so this histogram and its framing are redundant; ~5 minutes*).
-
-In previous modules, such as Likelihood Inference, we typically dealt with data that was not ordered in a particular way. For example, we might have worked with a sample of independent Gaussian observations, where each observation is drawn randomly from the same distribution. This sample might look like the following:
-
-$$
-  y_i \sim \mathcal{N}(0,1), \ i = 1, \dots, 100
-$$
-
-Here, $y_i$ represents the $i$-th observation, and the assumption is that all observations are independent and identically distributed (i.i.d.) with a mean of 0 and variance of 1.
-
-```{r echo=FALSE}
-set.seed(123)
-# Convert y to a data frame
-data <- data.frame(y = rnorm(100))
-
-# Create the histogram using ggplot2
-ggplot(data, aes(x = y)) +
-  geom_histogram(binwidth = 0.5, color = "black") +
-  theme_minimal() +
-  labs(title = "Histogram of Random Normal Values", x = "Values", y = "Frequency")
-```
-
-In this case, the observations do not have any particular order, and our primary interest may be in estimating parameters such as the mean, variance, or mode of the distribution. This is typical for traditional inference, where the order of observations is not of concern.
-:::
-
-However, a **time series** involves a specific order to the data---usually indexed by time, although it could also be by space or another sequential dimension. For example, we could assume that the Gaussian sample above is a sequential process, ordered by the time we drew an observation. Each observation corresponds to a specific time point $t$.
-
-```{r, echo=FALSE}
-# Set seed for reproducibility
-set.seed(123)
-
-# Generate a stationary time series (normally distributed)
-y <- rnorm(100)
-
-# Create a data frame with an index for time and the time series values
-data <- data.frame(time = 1:100, y = y)
-
-# Time series plot (line graph) on the left
-time_series_plot <- ggplot(data, aes(x = time, y = y)) +
-  geom_line() +
-  theme_minimal() +
-  labs(title = "Time Series", x = "Time", y = "Value")
-
-# Rotated histogram plot (using coord_flip to rotate)
-rotated_histogram <- ggplot(data, aes(x = y)) +
-  geom_histogram(binwidth = 0.5, color = "black") +
-  coord_flip() +  # Flip the histogram to align it vertically
-  theme_minimal() +
-  theme(axis.title.y = element_blank(),    # Remove y-axis label
-        axis.text.y = element_blank(),     # Remove y-axis numbers
-        #axis.ticks.y = element_blank()
-        ) +  # Remove y-axis ticks
-  labs(title = "Distribution", x = "Frequency")
-
-# Combine the two plots: time series on the left, rotated histogram on the right
-combined_plot <- ggarrange( time_series_plot, rotated_histogram, widths = c(3, 1), align = "hv")
-
-# Print the combined plot
-combined_plot
-
-
-```
-
-**Formal Notation.** In time series analysis, use an index $t$ to represent time or order on a given set of observations. The time series vector is written as:
-
-$$
-  y_{1:n} = (y_1, y_2, \dots, y_n).
-$$
-
-Here, $n$ is the total length of the sequence, and $y_t$ represents the observed value at time $t$, for $t = 1, 2, \dots, n$. In our previous example, for instance, $n = 100$.
-
-Often, we are also interested in subsets of a time series, especially when investigating specific "windows" or "chunks" of the data. A subset of a time series, starting from time $l$ to time $u$, with $l \leq u$, will be denoted by the following:
-
-$$
-  y_{l:u} = (y_l, y_{l+1}, \dots, y_u),
-$$
-
-Where if $l = u$, $y_{l:l} = (y_l)$.
-
-Some high level objectives of time series analysis are:
-
-- to describe or model temporal structure present in the data, to estimate and interpret model parameters,
-- to create a model for forecasting or prediction
-- to simulate from a model, e.g. to help with decision making
-
-::: {.cut}
-**Removal candidate** (*restates the three objectives just listed, and the "a statistical approach is needed" paragraph makes no point that the modelling sections do not make concretely; ~3 minutes*).
-
-The first of these suggests that we try to extract some kind of insight from the data, we are interested in the structure of the model itself as it may tell us something about the observed process. For instance, at what periodicity should we expect ice-ages, or to see natural phenomena such as the Aurora Borealis? The latter questions are perhaps more well defined, we wish to simply predict the time-series at future time-points, e.g. what will the rainfall measured in my garden be tomorrow, or $k$ days from now? Can we generate realistic simulations of the water level in a river over a period of time?
-
-A statistical approach is needed in order to perform inference and reveal model structure. The statistical approach naturally allows for uncertainty in our predictions and estimates of parameters. Note: we may not always have a parametric statistical model which we assume generates the process, but by and large we will always be interested in statistical properties of our estimators, or forecasts.
-:::
-
-::: {.callout-warning}
-In practice we use $y_t$ to represent both the data and the random variables, with the context being sufficient to distinguish the meaning, e.g. $n^{-1} \sum_{t=1}^n y_t$ is usually a value - a number, but in $\mathbb{E}(y_t)$ we mean $y_t$ to be taken as a random variable.
-:::
-
-For a finite sample (of size $n$) from a time-series we may denote this $y_{1:n}$, whereas the stochastic process (supported on $t\in\mathbb{Z}$) is denoted by $\{y_t\}$. When we come to looking at modelling, we typically propose models for the latter, and base estimates on the former, i.e. sets of observations.
-
-@fig-co2-example and @fig-cumbria-example show a selection of observed series.
-
-```{r}
-#| label: fig-co2-example
-#| fig-cap: "Monthly recordings of CO2 in Mauna Loa, an observatory on a volcano in Hawaii. Think about the distinct patterns in this dataset and how we might model them."
-#| code-fold: true
-y=scan('data/MONTHLYCO2.txt',skip=2,nlines=20)
-yts=ts(y)
-date=seq(2000,2019+11/12,1/12)
-plot(date, yts, ylab="CO2 level",type='b')
-```
-
-
-```{r}
-#| label: fig-cumbria-example
-#| fig-cap: "Monthly temperature recordings from a weather station in Cumbria. Think about how this data might have been pre-processed, what impact might this have on the series we plot?"
-#| code-fold: true
-y=scan('data/CumbriaTempMonthly.txt',skip=2,nlines=242)
-yts=ts(y)
-date=seq(2000,2019+11/12,1/12)
-plot(date, yts, ylab="Temperature (degrees C)", main="Monthly Temperature in Cumbria",type='b')
-```
-
-### Properties of time series
-
-Time series can have various statistical properties that explain how they behave over time, and they can be characterized based on those. Let us look at three examples of time series:
-
-```{r, echo=FALSE}
-# Load the necessary library
-library(ggplot2)
-
-# Set seed for reproducibility
-set.seed(123)
-
-# Generate the three time series
-y1 <- rnorm(100)                           # Stationary
-y2 <- y1 + 1:100 * 0.1                     # Non-stationary
-y3 <- y1 + c(rep(0, 50), rep(5, 50))       # Piecewise stationary
-
-# Combine the time series into a data frame with labels
-data <- data.frame(
-  time = rep(1:100, 3),                    # Time index
-  value = c(y1, y2, y3),                   # Values from the three time series
-  type = factor(rep(c("A: stationary w.r.t the mean", "B: Linearly increasing trend", "C: Piecewise stationary in the mean"), each = 100)) # Labels
-)
-
-# Plot the three time series using ggplot
-ggplot(data, aes(x = time, y = value)) +
-  geom_line() +
-  facet_wrap(~ type, scales = "free_y", ncol = 3) +    # Create 3 plots side by side
-  theme_minimal() +
-  labs(title = "Comparison of Time Series",
-       x = "Time", y = "Value") +
-  theme(legend.position = "none")                      # Remove legend since facet labels are clear
-```
-
-A.  The leftmost time series, was generated by sampling random normal variables $y_t = \epsilon_t, \ \epsilon_t \sim \mathcal{N}(0, 1)$. In this case: $$
-        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \ \text{Var}(y_t) = \text{Var}(\epsilon_t) = 1, \ \forall \  t \in \{1, ..., 100\}.
-    $$\
-    Say we generate more observations under the same random process, this will give us still a value that will be centered on 0, with variance 1, e.g. $\mathbb{E}(y_{150}) = 0, \ \text{Var}(y_{150}) = 1$.\
-
-B.  In the centre time series, the series is generated as: $$
-        y_t = \epsilon_t + 0.1 \cdot t , \ \epsilon_t \sim \mathcal{N}(0, 1).
-    $$This creates a time series with a linear upward trend. Similarly to what done before: $$
-        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) + \mathbb{E}(0.1 \cdot t) = 0.1 \cdot t.
-    $$
-
-    Again, saying that we wish to predict the behaviour of the time series at time 150, we know this will be centered on $\mathbb{E}(y_{150}) = 1.5$ (and with which variance?).
-
-C.  In the rightmost example, the time series was generated for the first half of the observations as in A., however after $t = 50$, a sudden shift occurs. Mathematically: $$
-    y_t = \begin{cases}
-        \epsilon_t & \text{for } t \leq 50 \\
-        \epsilon_t + 5 & \text{for } t > 50
-        \end{cases}, \quad \epsilon_t \sim \mathcal{N}(0, 1)
-    $$ This abrupt change at $t = 50$ introduces a piecewise structure to the data, where the data is seen following a distribution prior to the change, $y_t \sim \mathcal{N}(0, 1)$ up to a certain time point $t=50$, and $y_t \sim \mathcal{N}(5, 1)$ after. In many examples of this module, we will be studying processes that are piecewise stationary in the mean and variance, as in this example.
-
-**Stationarity in the mean and variance.** A time series is said to be *stationary* in mean and variance, if its mean and variance are constant over time. That is, for a time series $y_{1:n}$: $$
-    \mathbb{E}(y_t) = \mu \quad \text{and} \quad \text{Var}(y_t) = \sigma^2 \quad \forall \ t \in \{1, ..., n\}
-$$
-
-Similarly, a time series is *non-stationary* in the mean and variance if those change over time.
-
-**Piecewise stationary in the mean and variance.** A *piecewise stationary* time series is a special case of a non-stationary time series. We will say that a time series is *piecewise stationary* in mean and variance if it is stationary within certain segments but has changes in the mean or variance at certain points, known as *changepoints*. After each changepoint, the series may have a different mean, variance, or both.
-
-::: {.cut}
-**Removal candidate** (*re-derives $\mathbb{E}(y_t)$ for the same three series A, B and C that were worked in full above; once the definitions are stated the three verdicts are immediate; ~5 minutes*).
-
-*Back to our example.*
-
--   In A., we can see, very simply how, in this case $$
-        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \forall t \in \{1, ..., 100\},
-    $$therefore our series is stationary in the mean and variance.
-
--   In B, we notice that: $$
-      \forall t_1, t_2 \in \{1, ..., 100\}, t_1 \neq t_2 \rightarrow \mathbb{E}(y_{t_1}) \neq \mathbb{E}(y_{t_2}).
-    $$\
-    We can therefore say that the series is non-stationary in the mean.
-
--   In C, $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] = 0$ for $t \leq 50$, and $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] + 5 = 5$ for $t > 50$. The series is therefore piecewise stationary in the mean.
-:::
-
-These three behaviours sketch the journey of this module. In the first part, we will deal with series like B: we will model smooth, deterministic structure — trends and seasonality — and then turn to describing the stochastic dependence that remains once this structure is removed, culminating in forecasting future values of a series. In the second part, we will deal with series like C: there, the underlying signal is still simple — piecewise constant — but it changes abruptly, and smooth trend models are of little use. Detecting where those abrupt changes occur is the *changepoint detection* problem. In both cases, our starting point is the same: a decomposition of the observed series into signal plus noise.
-
-::: {.callout-note collapse="true"}
-## Optional: beyond this module
-
-In the interests of time, there is much great work that we will have to miss out on. To really get across the core ideas in time-series analysis, in this module we will be focusing on analysing only a single stream of real-valued data. However, in reality we are often faced with more complex data-sets.
-
-- _Multivariate Time-Series_: where we observe $p$ data-streams $y_t\in\mathbb{R}^p$. There may be dependency between and across time in such processes.
-- _High-Dimensional Time-Series_: when $p$ gets large or even moderate in size the number of parameters in our models can explode, $\mathcal{\Omega}(p^2)$ growth is typical. However, often $n$ does not grow in line with $p$, this raises interesting inferential challenges.
-- _Spatial Statistics_: what if we observe ordered data not in time, but instead in space $t\in \mathbb{Z}^2$ or even for spaces $d>2$. Similar concepts to what we study here also exist in this setting, and indeed one can look at space-and-time analysis.
-- _Non-parametric time-series models_: we will only deal with models which are specifically parameterised, and have simple distributional assumptions; this needn't be the case.
-- _Point Processes_, _Continuous-time processes_: what if we measure events in continuous time, or at irregular points in time.
-- _Count/Discrete valued time-series_: often we will have counts or binary outcomes measured over time, many of the models we study here can also be adapted to this setting (this is broadly similar to how GLMs generalise linear modelling).
-:::
+This change of perspective also hands our running example a new question. The changepoint half of the module told us *when* The Simpsons declined; the tools of this half will let us ask how a series is likely to behave *next*. By Week 10, we will use them to forecast the show's ratings beyond the end of the data.
 
 ## Trend Modelling
 
@@ -333,7 +113,7 @@ $$
 = \frac{-\tfrac{1}{2}\sigma_\epsilon^2}{\tfrac{5}{4}\sigma_\epsilon^2} = -0.4 ,
 $$
 whatever the value of $\sigma_\epsilon^2$. Correlated errors like these are exactly what the next
-few weeks are about, and this particular process will turn up again in Week 3 under the name
+few weeks are about, and this particular process will turn up again in Week 8 under the name
 MA(1).
 
 ::: {.cut}
@@ -489,7 +269,7 @@ $$
 
 If the constant term $c$ is in the model, one of the dummy variables must be removed to avoid collinearity - sometimes called aliasing.
 
-@fig-seasonal-co2 shows the fit of this to the CO2 series, together with the residuals from the fit. Note that these are far from being IID - there are long runs of positive, or negative, values.
+@fig-seasonal-co2 shows the fit of this to the Mauna Loa CO2 series introduced in Week 1, together with the residuals from the fit. Note that these are far from being IID - there are long runs of positive, or negative, values.
 
 ```{r}
 #| code-fold: true
@@ -780,9 +560,9 @@ _In the following weeks we will turn our attention to the irregular (or random c
 
     b.  One of the terms in (a) is the harmonic at the Nyquist frequency. Show that at integer times it can be written as $(-1)^t$, and explain why its sine partner is not needed.
 
-    c.  @fig-w1-harmonic shows $n = 20$ observations generated from a harmonic trend model with a *single* frequency component plus white noise. Write down an appropriate trend function for these data, specifying only the harmonic terms you think are required (not the full set).
+    c.  @fig-w6-harmonic shows $n = 20$ observations generated from a harmonic trend model with a *single* frequency component plus white noise. Write down an appropriate trend function for these data, specifying only the harmonic terms you think are required (not the full set).
 
-    d.  For the data in @fig-w1-harmonic, what is the lowest frequency you could estimate, and what is the highest? Explain both answers.
+    d.  For the data in @fig-w6-harmonic, what is the lowest frequency you could estimate, and what is the highest? Explain both answers.
 
     e.  Suppose the true cyclical component has frequency $f' = 0.7$ cycles per sampling interval. Using the identity
         $$
@@ -791,7 +571,7 @@ _In the following weeks we will turn our attention to the irregular (or random c
         find the frequency $f \in [0, 1/2]$ that this component will be mistaken for. What practical decision does this force on you when you design a sampling scheme?
 
 ```{r}
-#| label: fig-w1-harmonic
+#| label: fig-w6-harmonic
 #| echo: false
 #| fig-cap: "Realisation from a harmonic trend model with a single frequency component and white-noise errors."
 set.seed(3)
@@ -848,7 +628,7 @@ plot(t, y, ylab = "y_t", xlab = "t", pch = 16)
     c(mean(bhat), var(bhat), sigma^2 / sum(time^2))
     ```
 
-2.  **Seasonal versus harmonic regression on real monthly data.** We use the Cumbria monthly temperature series from @fig-cumbria-example: $240$ monthly mean daily maximum temperatures recorded at Newton Rigg, January 2000 to December 2019.
+2.  **Seasonal versus harmonic regression on real monthly data.** We use the Cumbria monthly temperature series introduced in Week 1: $240$ monthly mean daily maximum temperatures recorded at Newton Rigg, January 2000 to December 2019.
 
     a.  Load the data and plot it. Describe what you see: is there a trend? a seasonal component? What is the period $s$?
 

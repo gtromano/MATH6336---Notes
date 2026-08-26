@@ -1,0 +1,534 @@
+# An Introduction to Time Series, and Changepoint Detection
+
+*This chapter covers Week 1 of the module.*
+
+**Learning outcomes**
+
+-   Understand the notation $y_{1:n}$ and the goals of time series analysis
+-   Recognise stationary, non-stationary and piecewise stationary behaviour in a time series
+-   Recognise the changepoint detection problem and its main objectives
+-   Distinguish between the online and offline changepoint detection settings
+-   Know the most common types of change in a time series: change in mean, change in variance, and change in regression (slope)
+-   Be able to derive and apply the CUSUM statistic for a single change in mean at a fixed candidate location
+
+**Recommended Reading**
+
+-   Fearnhead, P., & Fryzlewicz, P. (2022). Detecting a single change-point. *arXiv preprint arXiv:2210.07066* (Sections 1--2).
+
+```{r echo=FALSE, warning=FALSE, message=FALSE}
+library(tidyverse)
+library(ggpubr)
+```
+
+## Introduction to Time Series
+
+In this module, we will be dealing with **time series**. A time series is a sequence of observations recorded over time (or space), where the order of the data points is crucial.
+
+### What is a time series?
+
+::: {.cut}
+**Removal candidate** (*a second demonstration of the very same 100 i.i.d. draws --- the combined time-series-and-histogram figure immediately below shows both views at once, so this histogram and its framing are redundant; ~5 minutes*).
+
+In previous modules, such as Likelihood Inference, we typically dealt with data that was not ordered in a particular way. For example, we might have worked with a sample of independent Gaussian observations, where each observation is drawn randomly from the same distribution. This sample might look like the following:
+
+$$
+  y_i \sim \mathcal{N}(0,1), \ i = 1, \dots, 100
+$$
+
+Here, $y_i$ represents the $i$-th observation, and the assumption is that all observations are independent and identically distributed (i.i.d.) with a mean of 0 and variance of 1.
+
+```{r echo=FALSE}
+set.seed(123)
+# Convert y to a data frame
+data <- data.frame(y = rnorm(100))
+
+# Create the histogram using ggplot2
+ggplot(data, aes(x = y)) +
+  geom_histogram(binwidth = 0.5, color = "black") +
+  theme_minimal() +
+  labs(title = "Histogram of Random Normal Values", x = "Values", y = "Frequency")
+```
+
+In this case, the observations do not have any particular order, and our primary interest may be in estimating parameters such as the mean, variance, or mode of the distribution. This is typical for traditional inference, where the order of observations is not of concern.
+:::
+
+However, a **time series** involves a specific order to the data---usually indexed by time, although it could also be by space or another sequential dimension. For example, we could assume that the Gaussian sample above is a sequential process, ordered by the time we drew an observation. Each observation corresponds to a specific time point $t$.
+
+```{r, echo=FALSE}
+# Set seed for reproducibility
+set.seed(123)
+
+# Generate a stationary time series (normally distributed)
+y <- rnorm(100)
+
+# Create a data frame with an index for time and the time series values
+data <- data.frame(time = 1:100, y = y)
+
+# Time series plot (line graph) on the left
+time_series_plot <- ggplot(data, aes(x = time, y = y)) +
+  geom_line() +
+  theme_minimal() +
+  labs(title = "Time Series", x = "Time", y = "Value")
+
+# Rotated histogram plot (using coord_flip to rotate)
+rotated_histogram <- ggplot(data, aes(x = y)) +
+  geom_histogram(binwidth = 0.5, color = "black") +
+  coord_flip() +  # Flip the histogram to align it vertically
+  theme_minimal() +
+  theme(axis.title.y = element_blank(),    # Remove y-axis label
+        axis.text.y = element_blank(),     # Remove y-axis numbers
+        #axis.ticks.y = element_blank()
+        ) +  # Remove y-axis ticks
+  labs(title = "Distribution", x = "Frequency")
+
+# Combine the two plots: time series on the left, rotated histogram on the right
+combined_plot <- ggarrange( time_series_plot, rotated_histogram, widths = c(3, 1), align = "hv")
+
+# Print the combined plot
+combined_plot
+
+
+```
+
+**Formal Notation.** In time series analysis, use an index $t$ to represent time or order on a given set of observations. The time series vector is written as:
+
+$$
+  y_{1:n} = (y_1, y_2, \dots, y_n).
+$$
+
+Here, $n$ is the total length of the sequence, and $y_t$ represents the observed value at time $t$, for $t = 1, 2, \dots, n$. In our previous example, for instance, $n = 100$.
+
+Often, we are also interested in subsets of a time series, especially when investigating specific "windows" or "chunks" of the data. A subset of a time series, starting from time $l$ to time $u$, with $l \leq u$, will be denoted by the following:
+
+$$
+  y_{l:u} = (y_l, y_{l+1}, \dots, y_u),
+$$
+
+Where if $l = u$, $y_{l:l} = (y_l)$.
+
+Some high level objectives of time series analysis are:
+
+- to describe or model temporal structure present in the data, to estimate and interpret model parameters,
+- to create a model for forecasting or prediction
+- to simulate from a model, e.g. to help with decision making
+
+::: {.cut}
+**Removal candidate** (*restates the three objectives just listed, and the "a statistical approach is needed" paragraph makes no point that the modelling sections do not make concretely; ~3 minutes*).
+
+The first of these suggests that we try to extract some kind of insight from the data, we are interested in the structure of the model itself as it may tell us something about the observed process. For instance, at what periodicity should we expect ice-ages, or to see natural phenomena such as the Aurora Borealis? The latter questions are perhaps more well defined, we wish to simply predict the time-series at future time-points, e.g. what will the rainfall measured in my garden be tomorrow, or $k$ days from now? Can we generate realistic simulations of the water level in a river over a period of time?
+
+A statistical approach is needed in order to perform inference and reveal model structure. The statistical approach naturally allows for uncertainty in our predictions and estimates of parameters. Note: we may not always have a parametric statistical model which we assume generates the process, but by and large we will always be interested in statistical properties of our estimators, or forecasts.
+:::
+
+::: {.callout-warning}
+In practice we use $y_t$ to represent both the data and the random variables, with the context being sufficient to distinguish the meaning, e.g. $n^{-1} \sum_{t=1}^n y_t$ is usually a value - a number, but in $\mathbb{E}(y_t)$ we mean $y_t$ to be taken as a random variable.
+:::
+
+For a finite sample (of size $n$) from a time-series we may denote this $y_{1:n}$, whereas the stochastic process (supported on $t\in\mathbb{Z}$) is denoted by $\{y_t\}$. When we come to looking at modelling, we typically propose models for the latter, and base estimates on the former, i.e. sets of observations.
+
+@fig-co2-example and @fig-cumbria-example show a selection of observed series.
+
+```{r}
+#| label: fig-co2-example
+#| fig-cap: "Monthly recordings of CO2 in Mauna Loa, an observatory on a volcano in Hawaii. Think about the distinct patterns in this dataset and how we might model them."
+#| code-fold: true
+y=scan('data/MONTHLYCO2.txt',skip=2,nlines=20)
+yts=ts(y)
+date=seq(2000,2019+11/12,1/12)
+plot(date, yts, ylab="CO2 level",type='b')
+```
+
+
+```{r}
+#| label: fig-cumbria-example
+#| fig-cap: "Monthly temperature recordings from a weather station in Cumbria. Think about how this data might have been pre-processed, what impact might this have on the series we plot?"
+#| code-fold: true
+y=scan('data/CumbriaTempMonthly.txt',skip=2,nlines=242)
+yts=ts(y)
+date=seq(2000,2019+11/12,1/12)
+plot(date, yts, ylab="Temperature (degrees C)", main="Monthly Temperature in Cumbria",type='b')
+```
+
+### Properties of time series
+
+Time series can have various statistical properties that explain how they behave over time, and they can be characterized based on those. Let us look at three examples of time series:
+
+```{r, echo=FALSE}
+# Load the necessary library
+library(ggplot2)
+
+# Set seed for reproducibility
+set.seed(123)
+
+# Generate the three time series
+y1 <- rnorm(100)                           # Stationary
+y2 <- y1 + 1:100 * 0.1                     # Non-stationary
+y3 <- y1 + c(rep(0, 50), rep(5, 50))       # Piecewise stationary
+
+# Combine the time series into a data frame with labels
+data <- data.frame(
+  time = rep(1:100, 3),                    # Time index
+  value = c(y1, y2, y3),                   # Values from the three time series
+  type = factor(rep(c("A: stationary w.r.t the mean", "B: Linearly increasing trend", "C: Piecewise stationary in the mean"), each = 100)) # Labels
+)
+
+# Plot the three time series using ggplot
+ggplot(data, aes(x = time, y = value)) +
+  geom_line() +
+  facet_wrap(~ type, scales = "free_y", ncol = 3) +    # Create 3 plots side by side
+  theme_minimal() +
+  labs(title = "Comparison of Time Series",
+       x = "Time", y = "Value") +
+  theme(legend.position = "none")                      # Remove legend since facet labels are clear
+```
+
+A.  The leftmost time series, was generated by sampling random normal variables $y_t = \epsilon_t, \ \epsilon_t \sim \mathcal{N}(0, 1)$. In this case: $$
+        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \ \text{Var}(y_t) = \text{Var}(\epsilon_t) = 1, \ \forall \  t \in \{1, ..., 100\}.
+    $$\
+    Say we generate more observations under the same random process, this will give us still a value that will be centered on 0, with variance 1, e.g. $\mathbb{E}(y_{150}) = 0, \ \text{Var}(y_{150}) = 1$.\
+
+B.  In the centre time series, the series is generated as: $$
+        y_t = \epsilon_t + 0.1 \cdot t , \ \epsilon_t \sim \mathcal{N}(0, 1).
+    $$This creates a time series with a linear upward trend. Similarly to what done before: $$
+        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) + \mathbb{E}(0.1 \cdot t) = 0.1 \cdot t.
+    $$
+
+    Again, saying that we wish to predict the behaviour of the time series at time 150, we know this will be centered on $\mathbb{E}(y_{150}) = 1.5$ (and with which variance?).
+
+C.  In the rightmost example, the time series was generated for the first half of the observations as in A., however after $t = 50$, a sudden shift occurs. Mathematically: $$
+    y_t = \begin{cases}
+        \epsilon_t & \text{for } t \leq 50 \\
+        \epsilon_t + 5 & \text{for } t > 50
+        \end{cases}, \quad \epsilon_t \sim \mathcal{N}(0, 1)
+    $$ This abrupt change at $t = 50$ introduces a piecewise structure to the data, where the data is seen following a distribution prior to the change, $y_t \sim \mathcal{N}(0, 1)$ up to a certain time point $t=50$, and $y_t \sim \mathcal{N}(5, 1)$ after. In many examples of this module, we will be studying processes that are piecewise stationary in the mean and variance, as in this example.
+
+**Stationarity in the mean and variance.** A time series is said to be *stationary* in mean and variance, if its mean and variance are constant over time. That is, for a time series $y_{1:n}$: $$
+    \mathbb{E}(y_t) = \mu \quad \text{and} \quad \text{Var}(y_t) = \sigma^2 \quad \forall \ t \in \{1, ..., n\}
+$$
+
+Similarly, a time series is *non-stationary* in the mean and variance if those change over time.
+
+**Piecewise stationary in the mean and variance.** A *piecewise stationary* time series is a special case of a non-stationary time series. We will say that a time series is *piecewise stationary* in mean and variance if it is stationary within certain segments but has changes in the mean or variance at certain points, known as *changepoints*. After each changepoint, the series may have a different mean, variance, or both.
+
+::: {.cut}
+**Removal candidate** (*re-derives $\mathbb{E}(y_t)$ for the same three series A, B and C that were worked in full above; once the definitions are stated the three verdicts are immediate; ~5 minutes*).
+
+*Back to our example.*
+
+-   In A., we can see, very simply how, in this case $$
+        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \forall t \in \{1, ..., 100\},
+    $$therefore our series is stationary in the mean and variance.
+
+-   In B, we notice that: $$
+      \forall t_1, t_2 \in \{1, ..., 100\}, t_1 \neq t_2 \rightarrow \mathbb{E}(y_{t_1}) \neq \mathbb{E}(y_{t_2}).
+    $$\
+    We can therefore say that the series is non-stationary in the mean.
+
+-   In C, $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] = 0$ for $t \leq 50$, and $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] + 5 = 5$ for $t > 50$. The series is therefore piecewise stationary in the mean.
+:::
+
+These three behaviours sketch the journey of this module. In the first part, we will deal with series like C: there, the underlying signal is still simple — piecewise constant — but it changes abruptly, and smooth models are of little use. Detecting where a signal changes abruptly is the *changepoint detection* problem, and it occupies the first half of the module, starting this very week. In the second part, we will deal with series like B: we will model smooth, deterministic structure — trends and seasonality — and then turn to describing the stochastic dependence that remains once this structure is removed, culminating in forecasting future values of a series. In both cases, our starting point is the same: a decomposition of the observed series into signal plus noise.
+
+::: {.callout-note collapse="true"}
+## Optional: beyond this module
+
+In the interests of time, there is much great work that we will have to miss out on. To really get across the core ideas in time-series analysis, in this module we will be focusing on analysing only a single stream of real-valued data. However, in reality we are often faced with more complex data-sets.
+
+- _Multivariate Time-Series_: where we observe $p$ data-streams $y_t\in\mathbb{R}^p$. There may be dependency between and across time in such processes.
+- _High-Dimensional Time-Series_: when $p$ gets large or even moderate in size the number of parameters in our models can explode, $\mathcal{\Omega}(p^2)$ growth is typical. However, often $n$ does not grow in line with $p$, this raises interesting inferential challenges.
+- _Spatial Statistics_: what if we observe ordered data not in time, but instead in space $t\in \mathbb{Z}^2$ or even for spaces $d>2$. Similar concepts to what we study here also exist in this setting, and indeed one can look at space-and-time analysis.
+- _Non-parametric time-series models_: we will only deal with models which are specifically parameterised, and have simple distributional assumptions; this needn't be the case.
+- _Point Processes_, _Continuous-time processes_: what if we measure events in continuous time, or at irregular points in time.
+- _Count/Discrete valued time-series_: often we will have counts or binary outcomes measured over time, many of the models we study here can also be adapted to this setting (this is broadly similar to how GLMs generalise linear modelling).
+:::
+
+## Introduction to changepoints
+
+Changepoints are sudden, and often unexpected, shifts in the behavior of a process. They are also known as breakpoints, structural breaks, or regime switches. The detection of changepoints is crucial in understanding and responding to changes in various types of time series data.
+
+The primary objectives in detecting changepoints include:
+
+-   **Has a change occurred?**: Identifying if there is a shift in the data.
+-   **If yes, where is the change?**: Locating the precise point where the change happened.
+-   **What is the difference between the pre and post-change data?** This may reveal the type of change, and it helps to reconstruct the piece-wise constant signal.
+-   **How certain are we of the changepoint location?**: Assessing the confidence in the detected changepoint.
+-   **How many changes have occurred?**: Identifying multiple changepoints, and as above, their locations, segment-wise parameters, etc
+
+Changepoints can be found in a wide range of time series, not limited to physical, biological, industrial, or financial processes, and which objectives to follow depends on the type of the analysis we are carrying.
+
+In changepoint detection, there are two main approaches: **online** and **offline** analysis. In applications that require **online analysis**, the data is processed as it arrives, or in small batches. The primary goal of online changepoint detection is to identify changes as quickly as possible, making it crucial in contexts such as process control or intrusion detection, where immediate action is necessary.
+
+On the other hand, **offline analysis** processes all the data at once, typically after it has been fully collected. The aim here is to provide an accurate detection of changepoints, rather than a rapid one. This approach is common in fields like biology, medicine, genomics, physics, where the focus is on understanding the structure of the data post-collection, and the change locations are key objects of interest.
+
+To give few examples:
+
+1.  **Spectroscopy data.** Changepoint detection is useful in spectroscopy data to segment time series of electron emissions into regions of approximately constant intensity, accounting for large-scale fluctuations in laser power and beam pointing.
+
+    ![Electron emission spectroscopy data, Frick, K., Munk, A., & Sieling, H. (2014).](source_imgs/photon_emission.png)
+
+2.  **ECG**: Detecting changes or abnormalities in electrocardiogram (ECG) data can help in diagnosing heart conditions.
+
+    ![Electrocardiograms (heart monitoring), Fotoohinasab et al, Asilomar conference 2020.](source_imgs/intro-ecg.png)
+
+3.  **Cancer Diagnosis**: Identifying breakpoints in DNA copy number data is important for diagnosing some types of cancer, such as neuroblastoma. This is a typical example of an offline analysis.
+
+    ![DNA copy number data, breakpoints associated with aggressive cancer, Hocking et al, Bioinformatics 2014.](source_imgs/intro-breakpoints.png)
+
+4.  **Engineering Monitoring**: Detecting changes in CPU monitoring data in servers can help in identifying potential issues or failures: this is often analysed in real-time on with online methods, with the aim of detecting an issue as quickly as possible.
+
+    ![Temperature data from a CPU of an AWS server. Source Romano et al., (2023)](source_imgs/CPU-monitoring.png)
+
+5.  **Gamma Ray-Burst detection.** Efficient online changepoint detection algorithms can detect gamma-ray bursts from gamma-ray counts on satellites in space. These bursts events happen in just a fraction of a second, and are related to supernova implosions.\
+    \
+    ![Gamma-ray counts over time, with a gamma-ray burst highligted in red. Source Ward & al. (2024)](source_imgs/gamma_ray_burst.jpg)
+
+In this module, we will focus exclusively on **offline** changepoint detection, where we assume that all the data is available for analysis from the start.
+
+### Types of Changes in Time Series
+
+Depending on the model, we could seek for different types of changes in the structure of a time series. Some of the most common types of changes include shifts in mean, variance, and trends in regression. For example, the CPU example above exihibited, in addition to some extreme observations, both changes in mean and variance.
+
+-   A **change in mean** occurs when the average level of an otherwise stationary time series shifts from one point to another.
+
+```{r echo=FALSE, warning=FALSE}
+# Change in mean example (converted to ggplot)
+set.seed(1)
+x <- 1:500
+y <- c(rnorm(100, 1, sd = 0.5), rnorm(150, 0, sd = 0.5), rnorm(200, 2, sd = 0.5), rnorm(50, 0.5, sd = 0.5))
+
+data_mean <- data.frame(x = x, y = y)
+
+ggplot(data_mean, aes(x = x, y = y)) +
+  geom_line() +
+  geom_segment(aes(x = 1, xend = 100, y = 1, yend = 1), col = 'red', linewidth = 1.5) +
+  geom_segment(aes(x = 101, xend = 250, y = 0, yend = 0), col = 'red', linewidth = 1.5) +
+  geom_segment(aes(x = 251, xend = 450, y = 2, yend = 2), col = 'red', linewidth = 1.5) +
+  geom_segment(aes(x = 451, xend = 500, y = 0.5, yend = 0.5), col = 'red', linewidth = 1.5) +
+  labs(title = "Change in Mean", x = "Time", y = "Value") +
+  theme_minimal()
+```
+
+In the plot above, the red lines indicate the true mean values of the different segments.
+
+-   A **change in variance** refers to a shift in the variability of the time series data, even when the mean remains constant.
+
+```{r echo=FALSE, warning=FALSE}
+# Change in variance example
+set.seed(1)
+y <- c(rnorm(100, 0, sd = 0.1), rnorm(150, 0, sd = 0.7), rnorm(200, 0, sd = 0.25), rnorm(50, 0, sd = 1))
+
+data_variance <- data.frame(x = x, y = y)
+
+ggplot(data_variance, aes(x = x, y = y)) +
+  geom_line() +
+  labs(title = "Change in Variance", x = "Time", y = "Value") +
+  theme_minimal()
+```
+
+### Change in Regression (Slope)
+
+A **change in regression** or slope occurs when the underlying relationship between time, and/or other auxiliary variables, and the values of the time series changes.
+
+```{r echo=FALSE, warning=FALSE}
+# change in regression example using ggplot
+set.seed(1)
+x <- 1:500
+y <- c(0.01 * x[1:100],
+       1.5 - 0.02 * (x[101:250] - 101),
+       (10^-5) * (-150000 + 2.5 * (x[251:450]^2 - 251^2) - (x[251:450] - 250)),
+       rep(1, 50))
+ynoise <- y + rnorm(500, 0, 0.2)
+
+data_trend <- data.frame(x = x, y = ynoise)
+
+# Define the data segments separately
+data_segment_1 <- data.frame(x = x[1:100], y = 0.01 * x[1:100])
+data_segment_2 <- data.frame(x = x[101:250], y = 1.5 - 0.02 * (x[101:250] - 101))
+data_segment_3 <- data.frame(x = x[251:450], y = (10^-5) * (-150000 + 2.5 * (x[251:450]^2 - 251^2) - (x[251:450] - 250)))
+data_segment_4 <- data.frame(x = x[451:500], y = rep(1, 50))
+
+# Plot with the corrected geom_line for each segment
+ggplot(data_trend, aes(x = x, y = y)) +
+  geom_line() +
+  geom_line(data = data_segment_1, aes(x = x, y = y), col = 'red', linewidth = 1.5) +
+  geom_line(data = data_segment_2, aes(x = x, y = y), col = 'red', linewidth = 1.5) +
+  geom_line(data = data_segment_3, aes(x = x, y = y), col = 'red', linewidth = 1.5) +
+  geom_line(data = data_segment_4, aes(x = x, y = y), col = 'red', linewidth = 1.5) +
+  labs(title = "Change in Regression (Slope)", x = "Time", y = "Value") +
+  theme_minimal()
+```
+
+### The biggest data challenge in changepoint detection
+
+One of the most widely debated and difficult data challenges in changepoint detection may not be in the field of finance, genetics, or climate science---but rather in television history. Specifically, the question that has plagued critics and fans alike for years is: **At which episode did "The Simpsons" start to decline?**
+
+It's almost common knowledge that "The Simpsons," the longest-running and most beloved animated sitcom, experienced a significant drop in quality over time. But pinpointing exactly *when* this drop occurred is the real challenge. Fortunately, there's a branch of statistics that was practically built to answer questions like these!
+
+I have downloaded a dataset [@bown_simpsons_dataset] containing ratings for every episode of "The Simpsons" up to season 34. We will analyze this data to determine if and when a significant shift occurred in the ratings, which might reflect the decline in quality that so many have observed.
+
+```{r echo=FALSE, warning=FALSE, message=FALSE}
+# Load Simpsons ratings data
+library(readr)
+simpsons_episodes <- read_csv("extra/simpsons_episodes.csv")
+simpsons_ratings <- simpsons_episodes |>
+  mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
+simpsons_ratings <- simpsons_ratings[-nrow(simpsons_ratings), ]
+
+# Plot the Simpsons ratings over time, colored by season
+ggplot(simpsons_ratings) +
+  aes(x = Episode, y = Rating, col = Season) +
+  geom_line() +
+  theme_bw() +
+  labs(title = "TMDB Ratings of The Simpsons Episodes",
+       x = "Episode Number",
+       y = "Rating",
+       col = "Season")
+```
+
+In this plot, each episode of "The Simpsons" is represented by its TMBD rating, and episodes are colored by season. By visually inspecting the graph, we may already start to see some potential points where the ratings decline. However, the goal of our changepoint analysis is to move beyond visual inspection and rigorously detect the exact moment where a significant shift in the data occurs.
+
+Jokes apart, this is a challenging time series! First of all, there's not a clear single change, but rather an increase, followed by a decline. After which, the sequence seems rather stationary. For this reason, throughout the module, we will use this data as a running example to develop our understanding of various methods, hopefully trying to obtain a definitive answer towards the final chapters. But let's proceed with order...
+
+## Detecting one change in mean
+
+In this section, we will start by exploring the simplest case of a changepoint detection problem: **detecting a change in the mean** of a time series. We assume that the data is generated according to the following model:
+
+$$
+y_t = \mu_t + \epsilon_t, \quad t = 1, \dots, n,
+$$
+
+where $\epsilon_t \sim \mathcal{N}(0, \sigma^2)$ represents Gaussian noise with mean 0 and known variance $\sigma^2$, and $\mu_t \in \mathbb{R}$ is the signal at time $t$, with $\mathbb{E}(y_t) = \mu_t$. The vector of noise terms $\epsilon_{1:n}$ is often referred to as Gaussian noise, and hence, this model is known as *the signal plus noise model*, where the signal is given by $\mu_{1:n}$ and the noise by $\epsilon_{1:n}$.
+
+In *the single change-in-mean problem*, our goal is to determine whether the signal remains constant throughout the entire sequence, or if there exists a point $\tau$, where the mean shifts. In other words, we are testing whether
+
+$$
+\mu_1 = \mu_2 = \dots = \mu_n \quad \text{(no changepoint)},
+$$
+
+or if there exists a time $\tau$ such that
+
+$$
+\mu_1 = \mu_2 = \dots = \mu_\tau \neq \mu_{\tau+1} = \dots = \mu_n \quad \text{(changepoint at } \tau\text{)}.
+$$
+
+**Note.** The point $\tau$ is our *changepoint*, e.g. the last point after which our mean changes, however there's a lot of inconsistencies on the literature: sometimes you will find that people refer to $\tau + 1$ as the changepoint, and $\tau$ as the last pre-change point (as a matter of fact, please let me know if you spot this inconsistency anywhere in these notes!).
+
+To address this problem, one of the most widely used methods is *the CUSUM (Cumulative Sum) statistic*. The basic idea behind the CUSUM statistic is to systematically compare the mean of the data to the left and right of each possible changepoint $\tau$. By doing so, we can assess whether there is evidence of a significant change in the mean at a given point.
+
+### The CUSUM statistics
+
+We compare, for a fixed $\tau \in \{1, \dots, n-1\}$ , the empirical mean (average) of the data to the left (before $\tau$) with the empirical mean of the data to the right (after $\tau$):
+
+$$
+C_{\tau} = \sqrt{\frac{\tau(n-\tau)}{n}} \left| \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n} \right|,
+$$
+
+Our $\bar{y}_{1:\tau}$ and $\bar{y}_{(\tau+1):n}$ are just the empirical means of each segment, simply computed with:
+
+$$
+\bar{y}_{l:u} = \frac{1}{u - l + 1} \sum_{t = l}^{u} y_t.
+$$
+
+The term on the left of the difference, is there to re-scale it so that our statistics is the absolute value of normal random variable that has variance $\sigma^2$. If there is no change at $\tau$, this difference is going to be distributed as a standard normal.
+
+This approach is intuitive because if the mean $\mu$ is the same across the entire sequence, the values of the averages on both sides of any point $\tau$ should be similar. However, if there is a large-enough change in the mean, the means will differ significantly, highlighting the changepoint.
+
+More formally, we declare a change at $\tau$ if:
+
+$$
+\frac{C_{\tau}^2 }{\sigma^2} > c_\tau,
+$$ where the $c_\tau \in \mathbb{R}^+$ is a suitable chosen threshold value (in fact it is often chosen as in hypothesis testing). The $\frac{C_{\tau}^2 }{\sigma^2}$ is known as the CUSUM statistics for a fixed change at $\tau$.
+
+### Example
+
+Let us compute the cusum for the vector $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, assuming known $\sigma^2 = 1$ variance.
+
+We know that $n = 4$ (the total number of observations), therefore possible changepoints are: $\tau = 1, 2, 3$.
+
+**Compute empirical means for each segment**
+
+We first need to calculate the segment means, $\bar{y}_{1:\tau}$ and $\bar{y}_{(\tau+1):n}$, for each $\tau$.
+
+-   For $\tau = 1$, the left segment is: $y_{1:1} = (0.5)$, and $\bar{y}_{1:1} = 0.5.$ The right segment: $y_{2:4} = (-0.1, 12.1, 12.4)$ gives $\bar{y}_{2:4} = \frac{-0.1 + 12.1 + 12.4}{3} = \frac{24.4}{3} = 8.13.$
+
+-   For $\tau = 2$, we have, in a similar fashion, $\bar{y}_{1:2} = \frac{0.5 - 0.1}{2} = 0.2$, $\bar{y}_{3:4} = \frac{12.1 + 12.4}{2} = 12.25$,
+
+-   Lastly, for $\tau = 3$, we have $\bar{y}_{1:3} = \frac{0.5 - 0.1 + 12.1}{3} = \frac{12.5}{3} = 4.16$ and $\bar{y}_{4:4} = 12.4$.
+
+**Compute the CUSUM statistics**
+
+Now that we have the empirical means for each segment, we have all the ingredients for computing our CUSUM:
+
+$$
+C_{\tau} = \sqrt{\frac{\tau(n-\tau)}{n}} \left| \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n} \right|.
+$$
+
+-   **For** $\tau = 1$: $$
+    C_1 = \sqrt{\frac{1(4-1)}{4}} \left| 0.5 - 8.13\overline{3} \right| = 0.866 \times 7.63\overline{3} = 6.61.
+    $$
+
+-   **For** $\tau = 2$: $$
+    C_2 = \sqrt{\frac{2(4-2)}{4}} \left| 0.2 - 12.25 \right| = 1 \times 12.05 = 12.05.
+    $$
+
+-   **For** $\tau = 3$: $$
+    C_3 = \sqrt{\frac{3(4-3)}{4}} \left| 4.16\overline{6} - 12.4 \right| = 0.866 \times 8.23\overline{3} = 7.13.
+    $$
+
+Observe that the largest of the three values occurs at $\tau = 2$ --- exactly where the data visibly jumps from around $0$ to around $12$. This is no accident, and it suggests an obvious strategy for the realistic setting in which nobody tells us the candidate location in advance: compute $C_\tau$ at *every* possible $\tau$, and look at the largest. Turning "the largest" into a proper estimator of the change location --- and into a test that controls how often we falsely declare a change when there is none --- is exactly next week's topic.
+
+## Exercises
+
+### Written exercises
+
+1.  Determine if the following processes are stationary, piecewise stationary, or non-stationary in mean and variance:
+
+    a.  $y_t = y_{t - 1} + \epsilon_t, \quad \ t = 2, \dots, n, y_1 = 0, \epsilon_{t} \sim N(0, 1)$. This is a random walk model. Let's start by computing the expected value and variance of $y_t$ across all $t$. **TIP:** Start by expanding $y_{t}$ in terms of the noise components...
+
+    b.  $y_t = \epsilon_t + 3 \ \mathbb{1}(t > 50), \quad t = 1, \dots, 100, \quad \epsilon_{t} \sim N(0, 1)$
+
+    c.  $y_t = 0.05 \cdot t + \epsilon_t, \ t = 1, \dots, 100, \quad \epsilon_{t} \sim N(0, 1)$
+
+2.  For an i.i.d. Gaussian time series $y = (y_1, ..., y_n)$ with known variance $\sigma^2$, and fixed and known change at $\tau \in \{1, \dots, n-1\}$, with $\, n \in \mathbb{N}, \,  n > \tau$, show that: $$ \frac{1}{\sigma}\sqrt{\frac{\tau(n-\tau)}{n}} ( \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n}) $$ in case of no change, e.g. for $\mu_1 = \mu_2 = \dots = \mu_n = \mu$, follows a standard normal distribution. **Hint:**
+
+    a.  Compute the expected value and variance of the difference $\bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n}$
+
+    b.  Conclude that if you standardise the sum, this follows a standard normal distribution.
+
+### Lab
+
+1.  **Three kinds of series, and the fixed-$\tau$ statistic.**
+
+    a.  Using `set.seed(123)`, simulate the three example series of this chapter, each of length $n = 100$ with $\epsilon_t \overset{iid}{\sim} \mathcal{N}(0, 1)$: the stationary series $y_t = \epsilon_t$; the linear trend $y_t = 0.1 \, t + \epsilon_t$; and the piecewise stationary series with a shift of $+5$ at the known location $\tau = 50$, i.e. $y_t = \epsilon_t + 5 \cdot \mathbb{1}(t > 50)$. Plot the three series side by side, and check that you can tell by eye which is which.
+
+    b.  For the piecewise series, compute the two segment means $\bar{y}_{1:\tau}$ and $\bar{y}_{(\tau+1):n}$ at the true location $\tau = 50$, and hence the fixed-$\tau$ statistic $C_{50}$. *Before* running the code, write down what values you expect the two segment means, and (roughly) $C_{50}$, to take.
+
+    c.  Recompute $C_\tau$ for the piecewise series at two wrong candidate locations, $\tau = 10$ and $\tau = 90$. Compare with (b): why is the statistic so much smaller when the candidate location is misplaced? Think about what each segment mean is actually estimating when one segment straddles the true changepoint.
+
+    d.  Finally, evaluate $C_{50}$ on the other two series. For the stationary series, check the value you obtain against what the null distribution derived in written exercise 2 would lead you to expect. For the linear trend you should find a value about as large as in (b), even though this series has no changepoint at all --- what does this tell you about what $C_\tau$ actually measures, and about the importance of choosing the right model for the data?
+
+2.  **A first look at the Simpsons ratings.**
+
+    a.  Load the ratings with
+
+    ```{r}
+    #| eval: false
+    library(tidyverse)
+    simpsons_episodes <- read_csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
+
+    simpsons_ratings <- simpsons_episodes |>
+      mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
+    simpsons_ratings <- simpsons_ratings[-nrow(simpsons_ratings), ]
+    ```
+
+    and recreate the plot of this chapter: `Rating` against `Episode`, coloured by `Season`. Where, roughly, would you place a single change in mean, just by eye?
+
+    b.  Write a small function `C_tau(y, tau)` that returns the fixed-$\tau$ CUSUM statistic
+        $$
+        C_\tau = \sqrt{\frac{\tau(n-\tau)}{n}} \left| \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n} \right|
+        $$
+        for a data vector `y` and a single candidate location `tau`. A couple of calls to `mean()` is all it takes --- no loops needed. Check it by hand on the four-point example of this chapter, $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, where you should recover $C_1 = 6.61$, $C_2 = 12.05$ and $C_3 = 7.13$.
+
+    c.  Season boundaries are natural candidate locations for a drop in quality. Find the episode numbers of the final episodes of seasons 8, 9, 10 and 12 (e.g. by grouping the data by `Season`, or reading them off your plot), and evaluate `C_tau` at each of these candidates. Which candidate gives the strongest evidence of a change in mean?
+
+    d.  The normality result of written exercise 2 required $\tau$ to be fixed *before* seeing the data. Have we respected that assumption in (c)? Explain, in a couple of sentences, why choosing candidates by eye already blurs the line between a fixed-$\tau$ test and a search --- and why a principled version of this analysis needs both a search over *all* $\tau$s and a threshold that accounts for it. That is precisely where next week begins.

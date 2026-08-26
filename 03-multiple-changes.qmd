@@ -1,6 +1,6 @@
 # Multiple Changepoints
 
-*This chapter covers Week 8 of the module.*
+*This chapter covers Week 3 of the module.*
 
 **Learning outcomes**
 
@@ -21,7 +21,7 @@ In real-world data, it is common to encounter situations where more than one cha
 
 ### Real Example: Genomic Data and Neuroblastoma
 
-To motivate this discussion, we return to the example from Week 6: detecting breakpoints in *DNA copy number data*. Our goal here is to identify copy number variations (CNVs)---structural changes in the genome where DNA sections are duplicated or deleted. These variations can impact gene expression and are linked to diseases like cancer, including neuroblastoma. The dataset we'll examine consists of logratios of genomic probe intensities, which help us detect changes in the underlying DNA structure.
+To motivate this discussion, we return to the example from Week 1: detecting breakpoints in *DNA copy number data*. Our goal here is to identify copy number variations (CNVs)---structural changes in the genome where DNA sections are duplicated or deleted. These variations can impact gene expression and are linked to diseases like cancer, including neuroblastoma. The dataset we'll examine consists of logratios of genomic probe intensities, which help us detect changes in the underlying DNA structure.
 
 Statistically, our objective is to segment this logratio sequence into regions with different means, corresponding to different genomic states:
 
@@ -732,7 +732,7 @@ Some of you might come up with two (very interesting) questions that hopefully w
 
     Time the three versions with `system.time()` on a sequence of length $n = 1200$. Which of the two ingredients — pre-computing the costs, or vectorising the recursion — buys you the most?
 
-    b.  Nothing in your `OP` function is specific to the change in mean: only `COST` is. Starting from @eq-segment_cost, and using the Gaussian change-in-variance derivation of Week 7 (mean known and equal to zero), show that the cost of a segment is
+    b.  Nothing in your `OP` function is specific to the change in mean: only `COST` is. Starting from @eq-segment_cost, and using the Gaussian change-in-variance derivation of Week 2 (mean known and equal to zero), show that the cost of a segment is
         $$
         \mathcal{L}(y_{s:t}) = (t - s + 1) \log\left( \frac{1}{t - s + 1}\sum_{i=s}^{t} y_i^2 \right),
         $$

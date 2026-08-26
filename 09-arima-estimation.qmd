@@ -1,6 +1,6 @@
 # ARMA, ARIMA and Model Building
 
-*This chapter covers Week 4 of the module.*
+*This chapter covers Week 9 of the module.*
 
 ```{r}
 #| include: false
@@ -63,7 +63,7 @@ The same notation compresses the AR($p$) model to
 $$
 (1-\phi_1 B - \phi_2 B^2 - \cdots - \phi_p B^p)(y_t-\mu) = \phi(B)(y_t-\mu) = \epsilon_t\;,
 $$
-where $\phi(B)$ is the polynomial carrying the autoregressive coefficients. For the AR($1$) this reads $(1-\phi B)(y_t-\mu)=\epsilon_t$, and inverting the operator returns the infinite moving average of Chapter 3,
+where $\phi(B)$ is the polynomial carrying the autoregressive coefficients. For the AR($1$) this reads $(1-\phi B)(y_t-\mu)=\epsilon_t$, and inverting the operator returns the infinite moving average of Chapter 8,
 $$
 y_t-\mu=(1-\phi B)^{-1} \epsilon_t =(1+ \phi B + \phi^2 B^2 + \cdots) \epsilon_t.
 $$
@@ -163,7 +163,7 @@ so $\phi(B)\ne0$ anywhere in $|B|\le1$ and the model is **stationary**.
 
 *A shortcut worth knowing.* For a quadratic $aB^2+bB+c$ with complex roots, the product of the two roots is $c/a$, and for a conjugate pair that product is $|B|^2$. Here $c/a = 1/0.25 = 4$, giving $|B| = 2$ immediately, with no need to find the roots at all.
 
-*What the complex roots do to the ACF.* Recall from Chapter 3 that the ACF of an AR(2) obeys the same recursion as the model, $\rho_k = \phi_1\rho_{k-1} + \phi_2\rho_{k-2}$, started from $\rho_0=1$ and $\rho_1 = \phi_1/(1-\phi_2) = 0.75/1.25 = 0.6$. Iterating:
+*What the complex roots do to the ACF.* Recall from Chapter 8 that the ACF of an AR(2) obeys the same recursion as the model, $\rho_k = \phi_1\rho_{k-1} + \phi_2\rho_{k-2}$, started from $\rho_0=1$ and $\rho_1 = \phi_1/(1-\phi_2) = 0.75/1.25 = 0.6$. Iterating:
 
 | $k$ | 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 |
 |---|---|---|---|---|---|---|---|---|---|
@@ -315,7 +315,7 @@ $$
 $$
 z_t = (1-B) y_t = \epsilon_t - \epsilon_{t-1}.
 $$
-We have manufactured an MA(1) with $\theta = 1$, out of data that had no dependence at all. From the MA(1) ACF of Chapter 3, $\rho_1 = -\theta/(1+\theta^2) = -1/2$: the differenced series has a strong negative lag-1 correlation that was not there before.
+We have manufactured an MA(1) with $\theta = 1$, out of data that had no dependence at all. From the MA(1) ACF of Chapter 8, $\rho_1 = -\theta/(1+\theta^2) = -1/2$: the differenced series has a strong negative lag-1 correlation that was not there before.
 
 Worse, $\theta(B) = 1-B$ has its root at $B=1$, which is *on* the unit circle, so by @eq-invert-cond the model is not invertible. There is no AR($\infty$) representation, and the estimation routines will struggle.
 
@@ -358,7 +358,7 @@ We now look at how to estimate coefficient values in ARMA models, and at how to 
 
 ### Moment matching via Auto-covariance
 
-The idea is the one behind the Yule-Walker equations of Chapter 3: write the theoretical autocovariances in terms of the parameters, then replace them by their sample counterparts and solve.
+The idea is the one behind the Yule-Walker equations of Chapter 8: write the theoretical autocovariances in terms of the parameters, then replace them by their sample counterparts and solve.
 
 #### MA example
 
@@ -447,7 +447,7 @@ and then $\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1
 
 *What we have just found.* Three things are worth saying about $\hat\phi$.
 
-1.  It is exactly the ordinary least-squares slope from regressing $y_t$ on $y_{t-1}$. Under Gaussian white noise, conditional ML and least squares coincide, just as they did for the trend models in Week 1.
+1.  It is exactly the ordinary least-squares slope from regressing $y_t$ on $y_{t-1}$. Under Gaussian white noise, conditional ML and least squares coincide, just as they did for the trend models in Week 6.
 2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the Yule-Walker estimate of Chapter 3. The three routes into AR estimation land in the same place.
 3.  The term we threw away is not mysterious here. For a stationary AR(1), $y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)$, so the *exact* likelihood is the above times $f(y_1)$. Keeping it costs one extra term out of $n$; dropping it is the "conditional" in conditional likelihood.
 
@@ -459,13 +459,13 @@ Now we have discussed the two key ways time-series models such as ARMA models ar
 
 **The Box-Jenkins checklist.**
 
-1.  **Is there a trend?** Decide whether structure in the mean is a deterministic trend or seasonality you can model and remove first, as with the CO2 data of Chapter 1, or is stochastic dependence better left to the ARMA part --- a seasonal pattern fixed by time of year is deterministic, one driven by lagged values of the series is an AR term.
+1.  **Is there a trend?** Decide whether structure in the mean is a deterministic trend or seasonality you can model and remove first, as with the CO2 data of Chapter 6, or is stochastic dependence better left to the ARMA part --- a seasonal pattern fixed by time of year is deterministic, one driven by lagged values of the series is an AR term.
 
 2.  **Does the data need transforming?** Stabilise the variance if necessary: log-returns $r_t=\log(y_t)-\log(y_{t-1})$ for a positive series, as with the business transaction data, or a square root.
 
 3.  **Is what is left stationary?** Assess the stationarity of the residuals after removing the trend. We can never truly know if a generating process is stationary, however we can look for evidence against non-stationarity (of a specific form) using the ADF test introduced earlier in this chapter. Decide whether you need to difference, and to what order $d$ --- remembering the warning above about differencing one time too many.
 
-4.  **What model order?** Assess the dependence across time using the ACF and PACF, and their characteristic behaviours from Chapter 3. Initially you may want to use the Ljung-Box test at multiple lags simply to find evidence against a white noise null.
+4.  **What model order?** Assess the dependence across time using the ACF and PACF, and their characteristic behaviours from Chapter 8. Initially you may want to use the Ljung-Box test at multiple lags simply to find evidence against a white noise null.
 
 5.  **Estimate.** Usually you will just apply `arima()`, but if you look closely you can choose the estimation method within that function; ML is recommended.
 
@@ -512,7 +512,7 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
         $$
         State $p$ and $q$. Write the model in backshift form $\phi(B)y_t = \theta(B)\epsilon_t$, giving both polynomials explicitly. Find the roots of each polynomial, and hence decide whether the model is (i) stationary and (ii) invertible. State the condition you are applying in each case.
 
-    b.  Do the same for the MA(2) of Chapter 3, $y_t = \epsilon_t - 0.7\epsilon_{t-1} - 0.6\epsilon_{t-2}$: find the roots of $\theta(B)$ and comment. Given your Week 3 answer for its ACF, what does this tell you about the relationship between a model being invertible and its ACF being "reasonable"?
+    b.  Do the same for the MA(2) of Chapter 8, $y_t = \epsilon_t - 0.7\epsilon_{t-1} - 0.6\epsilon_{t-2}$: find the roots of $\theta(B)$ and comment. Given your Week 8 answer for its ACF, what does this tell you about the relationship between a model being invertible and its ACF being "reasonable"?
 
     c.  Identify $p$, $d$ and $q$ for the ARIMA model
         $$
@@ -566,7 +566,7 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
 
     d.  Repeat the simulate-and-estimate step $200$ times and plot a histogram of $\hat\theta$. Is the estimator roughly unbiased at $n=500$? Compare the empirical standard deviation of your $200$ estimates with the standard error `arima()` reports for a single fit.
 
-    e.  Finally, simulate a series with $\theta = 1/0.6 \approx 1.67$ (a *non-invertible* MA(1)). Plot the profile of `ma1_nll` again over the same grid. What do you see, and how does it relate to Chapter 3 Written exercise 1(c) and to the invertibility condition of Written exercise 1(a)? What does `arima()` return for this series?
+    e.  Finally, simulate a series with $\theta = 1/0.6 \approx 1.67$ (a *non-invertible* MA(1)). Plot the profile of `ma1_nll` again over the same grid. What do you see, and how does it relate to Chapter 8 Written exercise 1(c) and to the invertibility condition of Written exercise 1(a)? What does `arima()` return for this series?
 
     ```{r}
     #| eval: false
@@ -594,7 +594,7 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
 
     b.  Support your decision about $d$ with an augmented Dickey-Fuller test, `tseries::adf.test(x, alternative = "stationary", k = 3)`. State clearly what the null hypothesis is, and therefore what a large p-value does and does not license you to conclude.
 
-    c.  From the ACF/PACF of the (differenced) series, propose $p$ and $q$ using the characteristic properties from Chapter 3. Fit the model with `arima()`.
+    c.  From the ACF/PACF of the (differenced) series, propose $p$ and $q$ using the characteristic properties from Chapter 8. Fit the model with `arima()`.
 
     d.  Check the residuals: `tsdiag()`, plus `Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = p + q)`. If the residuals are not consistent with white noise, revise your specification and go round again. Record how many iterations each series took.
 

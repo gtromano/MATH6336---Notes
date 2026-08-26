@@ -1,6 +1,6 @@
-# Controlling the CUSUM and Other Models
+# Searching for a Change, and Controlling the CUSUM
 
-*This chapter covers Week 7 of the module.*
+*This chapter covers Week 2 of the module.*
 
 ```{r echo=FALSE, warning=FALSE, message=FALSE}
 library(tidyverse)
@@ -9,15 +9,196 @@ library(ggpubr)
 
 **Learning outcomes**
 
+- Understand why the maximum of the CUSUM statistics over all candidate locations $\tau$ is the natural test statistic when the change location is unknown.
+- Estimate the changepoint location via the argmax, and the size of the change via the difference in segment means.
+- Understand the algorithmic formulation of the CUSUM statistic, and how partial sums give an $O(n)$ implementation.
 - Understand the asymptotic distribution of the maximum CUSUM statistic, and how it can be used to set detection thresholds.
 - Tune thresholds empirically via Monte Carlo simulation.
 - Derive the likelihood ratio test for a single changepoint at an unknown location.
 - Specialise the likelihood ratio test to the Gaussian change-in-mean and change-in-variance models.
 - Be aware of the change-in-slope model and its use on real data.
 
-In this chapter, we explore the properties of the CUSUM test for detecting a change in mean, and this will allow us to determine appropriate thresholds, and to explore its properties when a changepoint is present.
+In this chapter, we complete the CUSUM procedure for detecting a change in mean: we first extend last week's fixed-$\tau$ statistic to a search over all candidate change locations, and we then explore the properties of the resulting test, which will allow us to determine appropriate detection thresholds.
 
-We will employ some concepts from asymptotic theory: in time series analysis, an asymptotic distribution refers to the distribution that our test statistic approaches as the length of the time series $n$ becomes very large.
+For the latter part, we will employ some concepts from asymptotic theory: in time series analysis, an asymptotic distribution refers to the distribution that our test statistic approaches as the length of the time series $n$ becomes very large.
+
+## Searching for all $\tau$s
+
+Last week we built the CUSUM statistic $C_\tau$ for one *fixed* candidate location $\tau$, and saw, on a small worked example of four observations, that the largest of the computed values pointed exactly at the location of the jump. Turning that observation into a proper estimator and test is the first task of this chapter.
+
+In practice, however, we do not know the changepoint location in advance. Our goal is to detect whether a changepoint exists and, if so, estimate its location. To achieve this, we need to consider all possible changepoint locations and choose the one that maximizes our test statistic.
+
+The natural solution to this situation is to use as a test statistic the maximum of $C_\tau$ as we vary $\tau$:
+
+$$
+C^2_{max} = \max_{\tau \in \{1,\ldots,n-1\}} C_\tau^2 / \sigma^2.
+$$
+
+And detect a changepoint if $C^2_{max} > c$ for some suitably chosen threshold $c \in \mathbb{R}^+$. The choice of $c$ will determine the significance level of the test (we'll discuss this in more detail later). Graphically, the test will look as follows:
+
+```{r echo = FALSE}
+set.seed(5)
+x <- c(rnorm(10), rnorm(5, 3))
+plot(x, type = "l", xlim = c(0.5, 16), ylim = c(-11, 5), xlab= "t", ylab = " ", col = "grey", main = "Cusum over 15 points")
+points(1:15, x, pch = 19, cex = 1.5)
+
+offset = -4
+sep = .5
+operations = 1
+for (i in 1:14) {
+  segments(x0 = 1 -.15, x1 = i +0.15, y0 = 1 + offset, y1 = 1  + offset, lwd = 2, col = "red")
+  segments(x0 = i+1 -.15, x1 = 15 +0.15, y0 = 1 + offset, y1 = 1 + offset, lwd = 2, col = "blue")
+  operations <- operations + 1
+  offset = offset - sep
+}
+
+```
+
+If we detect a changepoint (i.e., if $C^2_{max} > c$), we can estimate its location by:
+
+$$
+\hat{\tau} = \arg\max_{\tau \in \{1,\ldots,n-1\}}  C_\tau^2.
+$$
+
+In other words, $\hat{\tau}$ is the value of $\tau$ that maximizes the CUSUM statistic.
+
+A simple estimate of the size of the change is then given by:
+
+$$
+\Delta\hat{\mu} = \bar{y}_{(\hat{\tau}+1):n} - \bar{y}_{1:\hat{\tau}}.
+$$
+
+This estimate represents the difference between the mean of the data after the estimated changepoint and the mean of the data before the estimated changepoint.
+
+### Algorithmic Formulation of the CUSUM Statistic {#sec-algorithmic-formulation-of-the-cusum-statistic}
+
+This process seems rather long, as for every step, we need to precompute the means... A naive implementation of the cusum, in fact, takes $\mathcal{O}(n^2)$ computations.
+
+However, there's an algorithmic trick: by sequentially computing partial sums, e.g. $S_n = \sum_{i=1}^n y_i$, we can shorten out our computations significantly. In this way we can compute the value of the means directly as we iterate in the for cycle.
+
+------------------------------------------------------------------------
+
+| **INPUT:** Time series $y = (y_1, ..., y_n)$, threshold $c$, variance $\sigma^2$.
+| **OUTPUT:** Changepoint estimate $\hat{\tau}$, maximum CUSUM statistic $C_{max}$
+|
+| $n \leftarrow$ length of $y$
+| $C_{max} \leftarrow 0$
+| $\hat{\tau} \leftarrow 0$
+| $S_n \leftarrow \sum_{i=1}^n y_i$ // Compute total sum of y
+| $S \leftarrow 0$
+|
+| **FOR** $t = 1, \dots, n - 1$
+|   $S \leftarrow S + y_t$
+|   $\bar{y}_{1:t} \leftarrow S / t$
+|   $\bar{y}_{(t+1):n} \leftarrow (S_n - S) / (n - t)$ // Can you figure out why?
+|   $C^2_t \leftarrow \frac{t(n-t)}{n} (\bar{y}_{1:t} - \bar{y}_{(t+1):n})^2$
+|   **IF** $C^2_t > C_{max}$
+|     $C_{max} \leftarrow C_t^2$
+|     $\hat{\tau} \leftarrow t$
+|
+| **IF** $C_{max} / \sigma^2 > c$
+|   **RETURN** $\hat{\tau}$, $C_{max}$ // Changepoint detected
+| **ELSE**
+|   **RETURN** NULL, $C_{max}$ // No changepoint detected
+
+------------------------------------------------------------------------
+
+For this reason, the time complexity of the CUSUM algorithm is $O(n)$, where $n$ is the length of the time series.
+
+### Example: a large sequence
+
+```{r echo = F}
+LR <- function(x) {
+  #input is data vector length >=2
+  S <- cumsum(x) #calculate cummulate sum of data
+  n <- length(x) #number of data points
+  tau <- 1:(n - 1) #possible change-point locations to test
+  D <- S[tau] / tau - (S[n] - S[tau]) / (n - tau) #difference in means
+  LR <- D ^ 2 * tau * (n - tau) / n #LR statistic at locations tau
+  #return LR statistic and estimate of tau
+  return(list(LR = LR, LR_max = max(LR), tau.hat = which.max(LR)))
+}
+```
+
+We can see how the value $C^2_t$ in the algorithm above behaves across different values of $t = 1, \dots, n-1$ in the example below:
+
+```{r echo=FALSE}
+set.seed(123)
+y <- c(rnorm(50), rnorm(50) + 5)
+
+# Calculate CUSUM statistics
+cusum_results <- LR(y)
+
+# Create a data frame for the CUSUM trace
+cusum_df <- data.frame(
+  x = 1:(length(y) - 1),
+  y = y[1:(length(y) - 1)],
+  CUSUM = cusum_results$LR
+)
+
+# Plot 1: Time series
+p1 <- ggplot(cusum_df, aes(x = x, y = y)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  theme_minimal()
+
+# Plot 2: CUSUM trace
+p2 <- ggplot(cusum_df, aes(x = x, y = CUSUM)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  theme_minimal()
+
+combined_plot <- ggarrange( p1, p2, align = "hv", nrow = 2)
+
+# Display the plot
+print(combined_plot)
+```
+
+Running the CUSUM test, and maximising on our Simpsons episode, results in:
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+# Load the Simpsons ratings data, as in last week's chapter
+simpsons_episodes <- read_csv("extra/simpsons_episodes.csv")
+simpsons_ratings <- simpsons_episodes |>
+  mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
+simpsons_ratings <- simpsons_ratings[-nrow(simpsons_ratings), ]
+
+# Calculate CUSUM statistics
+cusum_results <- LR(simpsons_ratings$Rating)
+
+# Create a data frame for the CUSUM trace
+cusum_df <- data.frame(
+  Episode = 1:(length(simpsons_ratings$Rating) - 1),
+  CUSUM = cusum_results$LR
+)
+
+# Plot 1: Time series
+p1 <- ggplot(simpsons_ratings, aes(x = Episode, y = Rating)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  labs(title = "The Simpsons Ratings Over Time",
+       x = "Episode",
+       y = "Rating") +
+  theme_minimal()
+
+# Plot 2: CUSUM trace
+p2 <- ggplot(cusum_df, aes(x = Episode, y = CUSUM)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  labs(title = "CUSUM Statistics over time",
+       x = "Episode",
+       y = "CUSUM Statistic") +
+  theme_minimal()
+
+combined_plot <- ggarrange( p1, p2, align = "hv", nrow = 2)
+
+# Display the plot
+print(combined_plot)
+```
+
+This results in episode `r simpsons_ratings[cusum_results$tau.hat, "title"]` being the last "good" Simpsons episode, with `r simpsons_ratings[cusum_results$tau.hat + 1, "title"]` being the start of the decline, according to the Gaussian change-in-mean model!
+
+But is the value of the maximum large enough to *declare* a change with any confidence? Answering this question — controlling the CUSUM — is where we turn next.
 
 ## The asymptotic distribution of the CUSUM statistics
 
@@ -37,7 +218,7 @@ Therefore, our test statistics for a fixed $\tau$:
 
 $$\frac{C_\tau^2}{\sigma^2} \sim \chi^2_1.$$
 
-If we take the example of last week, and remove the changepoint, we can observe that the cusum statistics stays constant, and relatively small:
+If we take the large-sequence example from earlier in this chapter, and remove the changepoint, we can observe that the cusum statistics stays constant, and relatively small:
 
 ```{r echo=FALSE}
 LR <- function(x) {
@@ -440,16 +621,46 @@ We can see that we now find a significant changepoint prior to episode `r simpso
 
 ### Lab
 
-1.  **Two ways of setting the threshold.**
+1.  **Implementing the CUSUM.**
+
+    a.  Code the CUSUM algorithm for an unknown change location, following line by line the pseudocode of @sec-algorithmic-formulation-of-the-cusum-statistic. Your function should take as input the data `y`, a threshold `c` and the variance `sigma`, and return the changepoint estimate $\hat\tau$ (or `NULL` if no change is declared) together with $C_{max}$.
+
+    b.  Modify your function so that, in addition, it returns the whole trace of the statistic, i.e. the value of $C^2_t$ for every candidate location $t = 1, \dots, n-1$.
+
+    c.  Test it on a sequence with an obvious change, for example
+
+    ```{r}
+    #| eval: false
+    set.seed(123)
+    y <- c(rnorm(50), rnorm(50) + 5)
+    ```
+
+    where you should recover a changepoint at $t = 50$.
+
+    d.  Load the Simpsons ratings, as in last week's lab, with
+
+    ```{r}
+    #| eval: false
+    library(tidyverse)
+    simpsons_episodes <- read_csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
+
+    simpsons_ratings <- simpsons_episodes |>
+      mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
+    simpsons_ratings <- simpsons_ratings[-nrow(simpsons_ratings), ]
+    ```
+
+    and run your function on the `Rating` variable. To obtain the statistic over the whole sequence, without stopping at a detection, set the threshold $c = \infty$, and assume $\sigma^2 = 1$.
+
+    e.  Recreate the two-panel "CUSUM Statistics over time" plot of this chapter, and report which episode is selected as $\hat\tau$. How does the estimate compare with the candidates you picked by eye in last week's lab?
+
+    f.  Can you make your implementation faster than the `for` loop of the pseudocode? Rewrite it using `cumsum()` and vectorised operations, check that the two versions agree, and time them both with `system.time()` on a long simulated sequence (say $n = 10^6$). Both implementations are $\mathcal{O}(n)$ — why is one still much faster than the other?
+
+2.  **Two ways of setting the threshold, and testing the Simpsons data.**
 
     a.  Write a function that, taking as input $n$ and a desired false-positive rate $\alpha$, returns the threshold for the CUSUM statistic according to @sec-cusum-control. Check it against the numbers you obtained by hand in written exercise 2.
 
-    b.  Write a second function that, taking as input $n$, a desired $\alpha$, and a `replicates` argument, runs a Monte Carlo simulation to tune an *empirical* threshold for the CUSUM change-in-mean statistic on a Gaussian signal with no change. **Tip:** you can reuse the function for computing the CUSUM statistic that you built last week.
+    b.  Write a second function that, taking as input $n$, a desired $\alpha$, and a `replicates` argument, runs a Monte Carlo simulation to tune an *empirical* threshold for the CUSUM change-in-mean statistic on a Gaussian signal with no change. **Tip:** you can reuse the function for computing the CUSUM statistic that you built in Exercise 1.
 
-2.  **Comparing thresholds, and testing the Simpsons data.**
+    c.  For a range of increasing values of $n$, e.g. $n = 100, 500, 1000, 10\,000$, and for a few levels $\alpha = 0.01, 0.05, 0.1$, compare the Monte Carlo threshold with the theoretically justified one. Plot the results, to recreate the figure of @sec-cusum-control. Which threshold is larger, and does the gap grow or shrink with $n$?
 
-    a.  For a range of increasing values of $n$, e.g. $n = 100, 500, 1000, 10\,000$, and for a few levels $\alpha = 0.01, 0.05, 0.1$, compare the Monte Carlo threshold with the theoretically justified one. Plot the results, to recreate the figure of @sec-cusum-control.
-
-    b.  Which threshold is larger, and does the gap grow or shrink with $n$? How many replicates do you need before the Monte Carlo threshold stops moving?
-
-    c.  Using the Simpsons dataset, compute the Monte Carlo threshold at $\alpha = 0.05$ for the relevant value of $n$, and use it to decide whether a change in mean should be declared.
+    d.  Using the Simpsons dataset, compute the Monte Carlo threshold at $\alpha = 0.05$ for the relevant value of $n$, and use it to decide whether a change in mean should be declared.

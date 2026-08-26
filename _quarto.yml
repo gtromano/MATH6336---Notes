@@ -7,20 +7,20 @@ book:
   date: today
   chapters:
     - index.qmd
-    - part: "Time Series Analysis"
-      chapters:
-        - 01-intro-trends.qmd
-        - 02-second-order.qmd
-        - 03-arma.qmd
-        - 04-arima-estimation.qmd
-        - 05-forecasting-volatility.qmd
     - part: "Changepoint Detection"
       chapters:
-        - 06-intro-changepoints.qmd
-        - 07-cusum-control.qmd
-        - 08-multiple-changes.qmd
-        - 09-pelt-penalties.qmd
-        - 10-real-data.qmd
+        - 01-intro-changepoints.qmd
+        - 02-cusum-control.qmd
+        - 03-multiple-changes.qmd
+        - 04-pelt-penalties.qmd
+        - 05-real-data.qmd
+    - part: "Time Series Analysis"
+      chapters:
+        - 06-trends.qmd
+        - 07-second-order.qmd
+        - 08-arma.qmd
+        - 09-arima-estimation.qmd
+        - 10-forecasting-volatility.qmd
     - references.qmd
 
 bibliography: references.bib
