@@ -5,6 +5,7 @@ book:
   title: "MATH6336: Changepoint and Time Series Analysis"
   author: "Gaetano Romano"
   date: today
+  downloads: [pdf]
   chapters:
     - index.qmd
     - part: "Changepoint Detection"
@@ -29,3 +30,9 @@ format:
   html:
     theme: flatly
     css: styles.css
+  pdf:
+    documentclass: scrreprt
+    # same default figure size as the HTML (the PDF default, 5.5 x 3.5 in, is too small for
+    # multi-panel plots such as tsdiag(): "figure margins too large")
+    fig-width: 7
+    fig-height: 5

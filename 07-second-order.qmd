@@ -32,23 +32,9 @@ $$
 $$
 for all $t,s\in\mathbb{Z}$, we also require that these quantities are finite, $|\gamma_{k}|<\infty$ and $|\mu_y|<\infty$.
 
-::: {.cut}
-**Removal candidate** (*restates the informal contrast drawn two paragraphs above and the “transform, then model the dependence” strategy stated again at the end of this section; ~2 minutes*).
-
-Non-stationary processes have statistical properties that change as a function of time. Generally, it is harder to estimate the properties of these processes as we need to localise the statistics of interest. However, it is possible to construct simple (but useful) non-stationary time-series models, and we will look at a few later in the module. Often, the strategy when modelling time-series is to transform a non-stationary process to one which looks weakly stationary and then model the dependence structure in that setting.
-
-:::
-
 **Definition (Strict Stationarity).** We will define a time-series to be _strictly stationary_  if the joint distributions of $(y_{t_1},\ldots,y_{t_k})$ and $( y_{{t_1}+h},\ldots,y_{{t_k} + h})$ are the same for all positive integers $k$ and all $t_1,\ldots,t_k$, where $h\in\mathbb{Z}$.
 
 This is a much stronger condition: it asks the *whole* joint distribution to be shift-invariant, not just the first two moments, so the graphs of the series over two equal-length windows should look alike in every respect — the empirical quantiles over the two windows should be roughly the same, not merely the empirical means and covariances.
-
-::: {.cut}
-**Removal candidate** (*digression: when weak and strict stationarity coincide is enrichment rather than a learning outcome, and no exercise in the set uses it; ~4 minutes*).
-
-**Remark (when do the two coincide?).** Weak stationarity constrains only the mean and the autocovariance, so on its own it tells us nothing about, say, the skewness or the tail behaviour of the joint distribution; to upgrade it to strict stationarity we would need every finite-dimensional joint distribution to be invariant under a shift in time. There is one important case in which the upgrade is free. Suppose $\{y_t\}$ is *jointly Gaussian*, meaning that $y_{\mathcal{I}}=\{y_i\:|\:i\in\mathcal{I}\}$ is multivariate normal for every finite index set $\mathcal{I}\subset\mathbb{Z}$. A multivariate normal distribution is completely determined by its mean vector and its covariance matrix. If in addition $\{y_t\}$ is weakly stationary, then that mean vector is $\mu_y(1,\ldots,1)^\top$ and that covariance matrix is built from $\gamma_k$ alone — and neither changes if we shift $\mathcal{I}$ to $\mathcal{I}+h$. So the joint distribution is shift-invariant, and for a Gaussian process weak stationarity *implies* strict stationarity: the two notions coincide. For non-Gaussian processes they do not, and this is why we are careful to say which one we mean.
-
-:::
 
 For the purposes of this module we will mainly work in the weak sense: we model the trend structure (to remove any variation in the mean), and then treat the residuals as a covariance-stationary, mean-zero series.
 
@@ -70,9 +56,6 @@ is the _autocovariance function (ACVF)_.
 Again it is at times useful to think of $\rho_{k}$ being defined also for negative $k$ such that $\rho_{-k}=\rho_{k}$. To see this, just note that $\text{Cov}(y_{t+k},y_t)=\text{Cov}(y_t,y_{t+k})$ by definition. Obviously, the autocorrelation at lag $k=0$ is always one, $\rho_{0}=1$.
 
 **Example (White Noise).** If $\{y_t\}$ is white noise then by definition $\rho_{k}=0$ for all $k\ne 0$.
-
-::: {.cut}
-**Removal candidate** (*second worked white-noise covariance computation: Chapter 6 now derives $\gamma_0,\gamma_1,\gamma_k$ in full for $z_t=\epsilon_t-\tfrac12\epsilon_{t-1}$, and Written exercise 1(a) asks for the same calculation for a general MA(1); ~6 minutes*).
 
 **Example (Average of White Noise).** Take $\{\epsilon_t\}$ to be white noise and consider the series
 $$
@@ -98,8 +81,6 @@ Note, all terms with differing indexes $t,t+1$, $t-1,t+1$ etc all cancel out, th
   \rho_{1}&=\frac{\sigma_\epsilon^2}{2\sigma_\epsilon^2}= \frac{1}{2}\\
   \rho_{k}&=0\quad \text{for}\quad k> 1\;.
 \end{align*}
-
-:::
 
 ## Estimating Second Order Structure
 
@@ -236,7 +217,7 @@ The covariance matrix is then $\Gamma_3 = \sigma_y^2 R_3$, and here $\sigma_y^2 
 
 Note that nothing above referred to the *positions* $1,2,3$: had we taken $y_{h:h+2}$ for any $h$, we would have written down the same matrix. That is stationarity doing its job, and it is what makes a single function $\rho_k$ enough to describe the whole process.
 
-::: {.callout-note collapse="true"}
+::: {.callout-note .optional collapse="true"}
 ## Optional: the sample autocovariance as a matrix product
 
 The same Toeplitz picture can be assembled from data rather than from expectations, which is how the sample autocovariances are computed in practice. From a sample $y_{1:n}=(y_1,\ldots,y_n)$, and for a fixed maximum lag $k$, construct the matrix
@@ -265,7 +246,7 @@ $$
 \text{Var}(z)= \sigma_y^2\, \alpha^{\top} R_{n} \alpha \;.
 $$ {#eq-var-lincomb}
 
-::: {.callout-note collapse="true"}
+::: {.callout-note .optional collapse="true"}
 ## Optional: the same formula written out in full
 
 Substituting the correlation matrix, the product on the right of @eq-var-lincomb is
@@ -386,44 +367,14 @@ A sample autocorrelation of $r_5 = 0.10$ would be unremarkable; one of $r_5 = 0.
 
 And that last point is worth being precise about. If we look at $20$ lags and test each at the $5\%$ level, the expected number of bars outside the band under a true white-noise null is $20 \times 0.05 = 1$. So a single stray bar at lag $13$ is what white noise looks like, not evidence against it. This is exactly why we want the pooled test of the next section.
 
-::: {.cut}
-**Removal candidate** (*restates the punchline already delivered concretely in **Example (continued)** above, and is exactly what Written exercise 2(e) asks students to argue; ~2 minutes*).
-
-**Remark.** For highly autocorrelated series precise estimation of the mean is very difficult, because of the high magnitude of the factor $1+2\sum_{j=1}^\infty \rho_j$ appearing in @eq-var-mean: $\text{Var}(\bar y)$ then decays far more slowly than the $\sigma_y^2/n$ we are used to. The same dependence widens the error limits for the sample autocorrelations, through the term $2\sum_{j=1}^q\rho_j^2$ in @eq-se-rk. The white-noise band is the narrowest one you will ever be entitled to draw.
-
-:::
-
 ## Ljung-Box Statistics
 
 The Ljung-Box statistic is used to assess probability of observing a sample autocovariance greater than the estimated value under the null hypothesis of a white-noise process.
-
-::: {.cut}
-**Removal candidate** (*restates the sentence immediately above it in the opposite direction; ~1 minute*).
-
-High values of the Ljung-Box statistic indicate that a sample autocovariance is unlikely given the null hypothesis. Conversely, low values indicate that these values should be relatively common under the null. These test statistics can then be converted to p-values by looking up against the appropriate distribution.
-
-:::
 
 The Ljung-Box statistic is often used to assess the residual properties of a time-series model estimate. That is, once we have estimated a model (via its parameters), we subtract the fitted values from the observations and look for structure in these residual terms:
 $$
 \{\hat{\epsilon}_t\} := \{y_t-\hat{y}_t\}\;.
 $$
-
-::: {.cut}
-**Removal candidate** (*restates §"Is that structure real?" -- the residual-diagnostic motivation and the $H_0$/$H_1$ pair are given there verbatim; ~4 minutes*).
-
-For many models, we assume that the error term is a white-noise, if this assumption is realistic, then the residual terms $\{\hat{\epsilon}_t\}$ should also look like a white noise process. Assessing the Ljung-Box statistics for different autocorrelation lags $k$ enables us to gain some evidence against this assumption.
-
-**Remark.** Remember: No model is correct, only some models are useful. We do not accept the null hypothesis $\{\hat{\epsilon}_t\}=\{\epsilon_t\}$ based on such statistics, but we can find evidence to reject the hypothesis.
-
-If we reject the null hypothesis, we may wish to try another model structure until it appears that our model is well specified.
-
-The Ljung-Box test is defined in conjunction with the following hypothesis:
-
-- $H_0$: The data are i.i.d distributed (i.e. no serial correlation)
-- $H_1$: The data are not independently distributed, they exhibit serial correlation.
-
-:::
 
 The test statistic is defined as:
 $$
@@ -473,53 +424,6 @@ The statistic itself is a simple weighted sum of squared sample autocorrelations
 Box.test(r, lag = m, type = "Ljung-Box", fitdf = 0)
 ```
 
-::: {.cut}
-**Removal candidate** (*second real-data walkthrough of a conclusion already reached twice --- by @fig-acf-residual and by the by-hand example above --- and its closing paragraph concedes as much (“its pretty obvious in this case from just looking at the empirical acf”); the degrees-of-freedom caveat it ends on repeats the callout above. Buys back ~7 minutes*).
-
-Note: the difference between the Box-Pierce and Ljung-Box statistics is purely in terms of the normalisation, the Ljung-Box simply up-weights larger lag samples which only really provides a difference when $m\sim n$. Asymptotically, for fixed $m$ they have the same Chi-Squared distribution.
-
-As an example, the code below applies both tests to the residuals of the trend + periodic model for the CO2 data.
-
-```{r}
-# r is the residuals of the CO2 model; we test all the lags acf() returned
-m = length(r.acf$acf) - 1
-LB = Box.test(r, lag = m, type = "Ljung-Box", fitdf = 0)
-BP = Box.test(r, lag = m, type = "Box-Pierce", fitdf = 0)
-```
-
-```{r}
-#| echo: false
-df = as.data.frame(rbind(c(LB$statistic,BP$statistic),c(LB$p.value,BP$p.value)))
-colnames(df) = c("Ljung Box","Box Pierce")
-rownames(df) = c("Test Statistic","p-value")
-knitr::kable(
-  df,
-  caption = 'Testing the CO2 model residuals under a white noise null', booktabs = TRUE
-)
-
-```
-
-Note, in the above I did not correct for df in the initial estimation procedure, i.e. for the trend and seasonality, technically, this should be accounted for. However, in this case, it is clear that the null hypothesis is rejected (even if one corrects for df). Actually, its pretty obvious in this case from just looking at the empirical acf and pacf of residuals, e.g. see @fig-acf-residual.
-
-:::
-
-::: {.cut}
-**Removal candidate** (*third demonstration of the same rejection on the same CO2 residuals, and Lab exercise 2(e) already has students run this exact call on their own data; keep at most one of this block and the `Box.test()` table above. Buys back ~4 minutes*).
-
-In later chapters we will use the Ljung-Box test as a diagnostic test for our time-series models. Typically, we evaluate the results of the test for a range of maximum lags $m$. In R, this is easily achieved via the `tsdiag()` function. An example is found below
-
-```{r}
-#| fig-cap: "Example of diagnostics courtesy of the tsdiag function in R."
-# r is the residuals of the CO2 data after seasonal trend removed
-# For arima see next chapters, this example essentially
-# fits a null model where we assume r is white noise
-mod = arima(r,order=c(0,0,0))
-tsdiag(mod, gof.lag = 14)
-```
-
-:::
-
-
 \newpage
 
 ## Exercises
@@ -530,62 +434,41 @@ tsdiag(mod, gof.lag = 14)
     $$
     y_t = \epsilon_t - \theta\,\epsilon_{t-1}, \qquad \theta \in \mathbb{R}.
     $$
+    The *Average of White Noise* example is the case $\theta = -1$.
 
-    a.  Show that $\mathbb{E}(y_t) = 0$, that $\gamma_0 = (1+\theta^2)\sigma^2_\epsilon$ and $\gamma_1 = -\theta\sigma^2_\epsilon$, and that $\gamma_k = 0$ for all $k > 1$. Work directly from the bilinearity of $\text{Cov}$ and the white-noise property, as in the *Average of White Noise* example.
+    a.  Following that example, show that $\mathbb{E}(y_t) = 0$, $\gamma_0 = (1+\theta^2)\sigma^2_\epsilon$, $\gamma_1 = -\theta\sigma^2_\epsilon$, and $\gamma_k = 0$ for $k > 1$.
 
-    b.  Deduce that
-        $$
-        \rho_1 = -\frac{\theta}{1+\theta^2}, \qquad \rho_k = 0 \ \text{ for } k > 1,
-        $$
-        and hence show that $|\rho_1| \le 1/2$ for every $\theta$. *Hint: start from $(1\pm\theta)^2 \ge 0$.*
+    b.  Deduce that $\rho_1 = -\theta/(1+\theta^2)$ and $\rho_k = 0$ for $k > 1$, and show that $|\rho_1| \le 1/2$ for every $\theta$. For which $\theta$ is the bound attained? *Hint: start from $(1\pm\theta)^2 \ge 0$.*
 
-    c.  Sketch the autocorrelation function for $\theta = -0.4$, giving the numerical values of $\rho_0$, $\rho_1$ and $\rho_2$.
+    c.  Sketch the autocorrelation function for $\theta = -0.4$, giving the values of $\rho_0$, $\rho_1$ and $\rho_2$.
 
-    d.  For which values of $\theta$ is $\{y_t\}$ weakly stationary? Justify your answer by checking the definition against your answers to (a) --- and be careful: the answer is not the one most people guess.
-
-    e.  Without repeating the whole calculation, say at which lags $\gamma_k$ is non-zero for
-        $$
-        z_t = \epsilon_t - \theta_1\epsilon_{t-1} - \theta_2\epsilon_{t-2},
-        $$
-        and explain in one sentence what feature of the construction forces the autocovariance to vanish beyond that lag.
+    d.  For which values of $\theta$ is $\{y_t\}$ weakly stationary? Justify your answer from the definition.
 
 2.  **Averaging dependent observations.** Let $\{y_t\}$ be a stationary process with $\mathbb{E}(y_t) = \mu_y$, $\text{Var}(y_t) = \sigma^2_y$ and $\text{corr}(y_t, y_{t-k}) = \rho^{|k|}$ for some $|\rho| < 1$.
 
-    a.  Write down $\gamma_k$ for this process, and write out the $3 \times 3$ correlation matrix $R_3 = \text{Cor}(y_{1:3})$ explicitly in terms of $\rho$.
+    a.  Write out $R_3 = \text{Cor}(y_{1:3})$ in terms of $\rho$, and use @eq-var-lincomb to compute $\text{Var}\big(\tfrac{1}{2}y_t + y_{t-1} + \tfrac{1}{2}y_{t-2}\big)$ as a function of $\rho$ and $\sigma^2_y$.
 
-    b.  Using @eq-var-lincomb, compute
-        $$
-        \text{Var}\!\left(\tfrac{1}{2}y_t + y_{t-1} + \tfrac{1}{2}y_{t-2}\right)
-        $$
-        as a function of $\rho$ and $\sigma^2_y$.
+    b.  Obtain $\text{Var}(\bar{y})$ for $n = 3$. Evaluate it at $\rho = 0.9$, $0$ and $-0.9$, and compare each value with $\sigma^2_y/3$, the variance for independent observations.
 
-    c.  Now take $\alpha^\top = (1/3, 1/3, 1/3)$ and obtain $\text{Var}(\bar{y})$ for $n = 3$. Evaluate it (as a multiple of $\sigma^2_y$) at $\rho = 0.9$, $\rho = 0$ and $\rho = -0.9$, and compare each with the value $\sigma^2_y/3$ you would get for independent observations.
-
-    d.  For large $n$, use @eq-var-mean together with $\sum_{j=1}^\infty \rho^j = \rho/(1-\rho)$ to show that
+    c.  For large $n$, use @eq-var-mean and $\sum_{j=1}^\infty \rho^j = \rho/(1-\rho)$ to show that
         $$
         \text{Var}(\bar{y}) \approx \frac{\sigma^2_y}{n}\cdot\frac{1+\rho}{1-\rho}.
         $$
-        For $\rho = 0.9$, how many observations of this dependent series carry as much information about $\mu_y$ as $100$ independent ones?
+        For $\rho = 0.9$, how many observations of this series carry as much information about $\mu_y$ as $100$ independent ones?
 
-    e.  The $\pm 2/\sqrt{n}$ bands that `acf()` draws are derived under a white-noise hypothesis. Using (d), explain why those bands are *too narrow* when the series is in fact positively autocorrelated, and what this means for how confidently you may read a sample ACF plot.
+    d.  The $\pm 2/\sqrt{n}$ bands drawn by `acf()` are derived under a white-noise hypothesis. Using (c), explain why they are too narrow when the series is positively autocorrelated.
 
 ### Lab
 
-1.  **How much does a sample ACF wobble, and when is it white noise?**
+1.  **How much does a sample ACF wobble?**
 
-    a.  Simulate $n = 200$ Gaussian white-noise observations and plot `acf(e)`. How many of the first $20$ sample autocorrelations would you *expect* to fall outside the $\pm 2/\sqrt{n}$ bands purely by chance? Count how many actually do.
+    a.  Simulate $n = 200$ Gaussian white-noise observations and plot their sample ACF. How many of the first $20$ sample autocorrelations do you expect outside the $\pm 2/\sqrt{n}$ band? How many are?
 
-    b.  Repeat the simulation $1000$ times, storing $r_1$ each time. Plot a histogram of the $1000$ values. Compare the sample standard deviation with $1/\sqrt{n}$, and overlay a $\mathcal{N}(0, 1/n)$ density. This is the *Proposition (Standard Error)* of the chapter, verified.
+    b.  Repeat the simulation $1000$ times, storing $r_1$ each time. Compare the histogram and the standard deviation of the $1000$ values with the $\mathcal{N}(0, 1/n)$ distribution of the chapter.
 
-    c.  Simulate $n = 200$ from the MA(1) model of Written exercise 1 with $\theta = -0.4$, using `arima.sim(n = 200, list(ma = 0.4))`. *Careful with the sign: R writes the MA polynomial as $1 + b_1B$, so its `ma` argument is $-\theta$.* Plot the sample ACF and overlay the theoretical values from `ARMAacf(ma = 0.4, lag.max = 10)`. Do they match your hand calculation in Written 1(c)?
+    c.  Simulate $n = 200$ observations from the MA(1) of Written exercise 1 with $\theta = -0.4$, plot the sample ACF, and add the theoretical values from `ARMAacf()`: do they match Written exercise 1(c)? Add the band for $r_k$, $k > 1$, given by @eq-se-rk with $q = 1$.
 
-    d.  Code the Ljung-Box statistic
-        $$
-        Q = n(n+2)\sum_{k=1}^m \frac{r_k^2}{n-k}
-        $$
-        as a function of the sample ACF, and check it against `Box.test(..., type = "Ljung-Box")` for $m = 10$ on both series from (a) and (c). Convert both to p-values using the correct $\chi^2$ degrees of freedom and interpret them.
-
-    e.  For the MA(1) series, use @eq-se-rk with $q = 1$ to compute the *correct* standard error of $r_k$ for $k > 1$, and compare it with $1/\sqrt{n}$. Add the corrected bands to your ACF plot. Which lags now look significant, and which no longer do?
+    d.  Code the Ljung-Box statistic $Q$ as a function of the sample autocorrelations, and check it against `Box.test(..., type = "Ljung-Box")` with $m = 10$, on the series of (a) and of (c). What do the p-values say?
 
     ```{r}
     #| eval: false
@@ -598,23 +481,31 @@ tsdiag(mod, gof.lag = 14)
     hist(r1, breaks = 30, freq = FALSE)
     curve(dnorm(x, 0, 1/sqrt(n)), add = TRUE, col = "red")
 
+    y <- arima.sim(n = n, list(ma = 0.4))
+    acf(y, lag.max = 10)
+    points(0:10, ARMAacf(ma = 0.4, lag.max = 10), col = "red", pch = 16)
+    ### your corrected band here
+
     Lb <- function(acfHat, n) {
-      m <- length(acfHat)
-      n * (n + 2) * sum(acfHat^2 / (n - (1:m)))
+      ### your code here
     }
     ```
 
-2.  **Is what is left over a white noise?** We use `data/RailPassengerJourneysQuarterly.txt`: $102$ quarterly counts (millions of passenger journeys in Great Britain, Q1 1994 to Q2 2019).
+    **Tips:**
 
-    a.  Load the data and plot it. Identify the trend and the seasonal period $s$.
+    -   R writes the MA(1) as $y_t = \epsilon_t + b_1\epsilon_{t-1}$, so the `ma` argument of `arima.sim()` and `ARMAacf()` is $-\theta$: here, `ma = 0.4`.
 
-    b.  Plot `acf(y)` of the *raw* series. Explain why this plot tells you almost nothing about the second-order structure of the process, referring to the warning in the chapter about deterministic components dominating the sample ACF.
+    -   `acf(x, plot = FALSE)$acf` starts at lag $0$: drop its first entry before computing $Q$.
 
-    c.  Fit a linear trend plus quarterly seasonal-factor model with `lm`, and extract the residuals $\hat{\epsilon}_t$. Plot them against $t$, and plot their sample ACF and PACF.
+2.  **Is what is left over a white noise?** We use `data/RailPassengerJourneysQuarterly.txt`: $102$ quarterly counts of passenger journeys in Great Britain (millions), Q1 1994 to Q2 2019.
 
-    d.  Apply the Ljung-Box test to the residuals at $m = 5, 10$ and $20$. Since you estimated a trend and three seasonal contrasts, think about what you should pass as `fitdf`; report the p-values with and without that correction and say whether it changes your conclusion.
+    a.  Load and plot the data, and plot the sample ACF of the raw series. Why does this ACF tell us almost nothing about the second-order structure?
 
-    e.  Run `tsdiag(arima(r, order = c(0,0,0)), gof.lag = 20)` on the residuals and, on the same page, on a simulated Gaussian white noise of the same length. Compare the two sets of diagnostics. Do the rail residuals look like a white noise? If not, describe the structure that is left --- you will have the tools to model it from next week.
+    b.  Fit a linear trend plus quarterly seasonal-factor model with `lm`, and plot the residuals against $t$ together with their sample ACF.
+
+    c.  Apply the Ljung-Box test to the residuals at $m = 5$, $10$ and $20$, first with `fitdf = 0`, then with `fitdf` equal to the number of estimated trend and seasonal coefficients. Does the correction change your conclusion?
+
+    d.  `tsdiag(arima(r, order = c(0, 0, 0)), gof.lag = 20)` plots the standardised residuals, their ACF and the Ljung-Box p-values at lags $1, \ldots, 20$. Run it on the residuals and on a simulated Gaussian white noise of the same length, and compare. What structure is left in the residuals?
 
     ```{r}
     #| eval: false
@@ -623,12 +514,11 @@ tsdiag(mod, gof.lag = 14)
     tt <- 1:n
     quarter <- factor(rep(1:4, length.out = n))
     plot(tt, y, type = "b", xlab = "quarter since Q1 1994", ylab = "journeys (millions)")
-
     acf(y, main = "raw series")
 
     mod <- lm(y ~ tt + quarter)
     r <- residuals(mod)
-    par(mfrow = c(1, 3)); plot(r, type = "l"); acf(r, main = ""); pacf(r, main = "")
+    ### your plots of the residuals here
 
     Box.test(r, lag = 10, type = "Ljung-Box", fitdf = 0)
     ```

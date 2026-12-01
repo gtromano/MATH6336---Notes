@@ -10,6 +10,9 @@
 -   Distinguish between the online and offline changepoint detection settings
 -   Know the most common types of change in a time series: change in mean, change in variance, and change in regression (slope)
 -   Be able to derive and apply the CUSUM statistic for a single change in mean at a fixed candidate location
+-   Understand why the maximum of the CUSUM statistics over all candidate locations $\tau$ is the natural test statistic when the change location is unknown
+-   Estimate the changepoint location via the argmax, and the size of the change via the difference in segment means
+-   Understand the algorithmic formulation of the CUSUM statistic, and how partial sums give an $O(n)$ implementation
 
 **Recommended Reading**
 
@@ -26,33 +29,7 @@ In this module, we will be dealing with **time series**. A time series is a sequ
 
 ### What is a time series?
 
-::: {.cut}
-**Removal candidate** (*a second demonstration of the very same 100 i.i.d. draws --- the combined time-series-and-histogram figure immediately below shows both views at once, so this histogram and its framing are redundant; ~5 minutes*).
-
-In previous modules, such as Likelihood Inference, we typically dealt with data that was not ordered in a particular way. For example, we might have worked with a sample of independent Gaussian observations, where each observation is drawn randomly from the same distribution. This sample might look like the following:
-
-$$
-  y_i \sim \mathcal{N}(0,1), \ i = 1, \dots, 100
-$$
-
-Here, $y_i$ represents the $i$-th observation, and the assumption is that all observations are independent and identically distributed (i.i.d.) with a mean of 0 and variance of 1.
-
-```{r echo=FALSE}
-set.seed(123)
-# Convert y to a data frame
-data <- data.frame(y = rnorm(100))
-
-# Create the histogram using ggplot2
-ggplot(data, aes(x = y)) +
-  geom_histogram(binwidth = 0.5, color = "black") +
-  theme_minimal() +
-  labs(title = "Histogram of Random Normal Values", x = "Values", y = "Frequency")
-```
-
-In this case, the observations do not have any particular order, and our primary interest may be in estimating parameters such as the mean, variance, or mode of the distribution. This is typical for traditional inference, where the order of observations is not of concern.
-:::
-
-However, a **time series** involves a specific order to the data---usually indexed by time, although it could also be by space or another sequential dimension. For example, we could assume that the Gaussian sample above is a sequential process, ordered by the time we drew an observation. Each observation corresponds to a specific time point $t$.
+A **time series** involves a specific order to the data---usually indexed by time, although it could also be by space or another sequential dimension. For example, we could take a sample of 100 independent Gaussian observations, $\mathcal{N}(0,1)$, and see it as a sequential process, ordered by the time we drew an observation. Each observation corresponds to a specific time point $t$.
 
 ```{r, echo=FALSE}
 # Set seed for reproducibility
@@ -111,14 +88,6 @@ Some high level objectives of time series analysis are:
 - to describe or model temporal structure present in the data, to estimate and interpret model parameters,
 - to create a model for forecasting or prediction
 - to simulate from a model, e.g. to help with decision making
-
-::: {.cut}
-**Removal candidate** (*restates the three objectives just listed, and the "a statistical approach is needed" paragraph makes no point that the modelling sections do not make concretely; ~3 minutes*).
-
-The first of these suggests that we try to extract some kind of insight from the data, we are interested in the structure of the model itself as it may tell us something about the observed process. For instance, at what periodicity should we expect ice-ages, or to see natural phenomena such as the Aurora Borealis? The latter questions are perhaps more well defined, we wish to simply predict the time-series at future time-points, e.g. what will the rainfall measured in my garden be tomorrow, or $k$ days from now? Can we generate realistic simulations of the water level in a river over a period of time?
-
-A statistical approach is needed in order to perform inference and reveal model structure. The statistical approach naturally allows for uncertainty in our predictions and estimates of parameters. Note: we may not always have a parametric statistical model which we assume generates the process, but by and large we will always be interested in statistical properties of our estimators, or forecasts.
-:::
 
 ::: {.callout-warning}
 In practice we use $y_t$ to represent both the data and the random variables, with the context being sufficient to distinguish the meaning, e.g. $n^{-1} \sum_{t=1}^n y_t$ is usually a value - a number, but in $\mathbb{E}(y_t)$ we mean $y_t$ to be taken as a random variable.
@@ -210,26 +179,9 @@ Similarly, a time series is *non-stationary* in the mean and variance if those c
 
 **Piecewise stationary in the mean and variance.** A *piecewise stationary* time series is a special case of a non-stationary time series. We will say that a time series is *piecewise stationary* in mean and variance if it is stationary within certain segments but has changes in the mean or variance at certain points, known as *changepoints*. After each changepoint, the series may have a different mean, variance, or both.
 
-::: {.cut}
-**Removal candidate** (*re-derives $\mathbb{E}(y_t)$ for the same three series A, B and C that were worked in full above; once the definitions are stated the three verdicts are immediate; ~5 minutes*).
-
-*Back to our example.*
-
--   In A., we can see, very simply how, in this case $$
-        \mathbb{E}(y_t) = \mathbb{E}(\epsilon_t) = 0, \forall t \in \{1, ..., 100\},
-    $$therefore our series is stationary in the mean and variance.
-
--   In B, we notice that: $$
-      \forall t_1, t_2 \in \{1, ..., 100\}, t_1 \neq t_2 \rightarrow \mathbb{E}(y_{t_1}) \neq \mathbb{E}(y_{t_2}).
-    $$\
-    We can therefore say that the series is non-stationary in the mean.
-
--   In C, $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] = 0$ for $t \leq 50$, and $\mathbb{E}[y_t] = \mathbb{E}[\epsilon_t] + 5 = 5$ for $t > 50$. The series is therefore piecewise stationary in the mean.
-:::
-
 These three behaviours sketch the journey of this module. In the first part, we will deal with series like C: there, the underlying signal is still simple — piecewise constant — but it changes abruptly, and smooth models are of little use. Detecting where a signal changes abruptly is the *changepoint detection* problem, and it occupies the first half of the module, starting this very week. In the second part, we will deal with series like B: we will model smooth, deterministic structure — trends and seasonality — and then turn to describing the stochastic dependence that remains once this structure is removed, culminating in forecasting future values of a series. In both cases, our starting point is the same: a decomposition of the observed series into signal plus noise.
 
-::: {.callout-note collapse="true"}
+::: {.callout-note .optional collapse="true"}
 ## Optional: beyond this module
 
 In the interests of time, there is much great work that we will have to miss out on. To really get across the core ideas in time-series analysis, in this module we will be focusing on analysing only a single stream of real-valued data. However, in reality we are often faced with more complex data-sets.
@@ -475,37 +427,199 @@ $$
     C_3 = \sqrt{\frac{3(4-3)}{4}} \left| 4.16\overline{6} - 12.4 \right| = 0.866 \times 8.23\overline{3} = 7.13.
     $$
 
-Observe that the largest of the three values occurs at $\tau = 2$ --- exactly where the data visibly jumps from around $0$ to around $12$. This is no accident, and it suggests an obvious strategy for the realistic setting in which nobody tells us the candidate location in advance: compute $C_\tau$ at *every* possible $\tau$, and look at the largest. Turning "the largest" into a proper estimator of the change location --- and into a test that controls how often we falsely declare a change when there is none --- is exactly next week's topic.
+Observe that the largest of the three values occurs at $\tau = 2$ --- exactly where the data visibly jumps from around $0$ to around $12$. This is no accident, and it suggests an obvious strategy for the realistic setting in which nobody tells us the candidate location in advance: compute $C_\tau$ at *every* possible $\tau$, and look at the largest. We turn "the largest" into a proper estimator of the change location in the next section; turning it into a test that controls how often we falsely declare a change when there is none is next week's topic.
+
+## Searching for all $\tau$s
+
+In practice, we do not know the changepoint location in advance. Our goal is to detect whether a changepoint exists and, if so, estimate its location. To achieve this, we need to consider all possible changepoint locations and choose the one that maximizes our test statistic.
+
+The natural solution to this situation is to use as a test statistic the maximum of $C_\tau$ as we vary $\tau$:
+
+$$
+C^2_{max} = \max_{\tau \in \{1,\ldots,n-1\}} C_\tau^2 / \sigma^2.
+$$
+
+And detect a changepoint if $C^2_{max} > c$ for some suitably chosen threshold $c \in \mathbb{R}^+$. The choice of $c$ will determine the significance level of the test (we'll discuss this in more detail next week). Graphically, the test will look as follows:
+
+```{r echo = FALSE}
+set.seed(5)
+x <- c(rnorm(10), rnorm(5, 3))
+plot(x, type = "l", xlim = c(0.5, 16), ylim = c(-11, 5), xlab= "t", ylab = " ", col = "grey", main = "Cusum over 15 points")
+points(1:15, x, pch = 19, cex = 1.5)
+
+offset = -4
+sep = .5
+operations = 1
+for (i in 1:14) {
+  segments(x0 = 1 -.15, x1 = i +0.15, y0 = 1 + offset, y1 = 1  + offset, lwd = 2, col = "red")
+  segments(x0 = i+1 -.15, x1 = 15 +0.15, y0 = 1 + offset, y1 = 1 + offset, lwd = 2, col = "blue")
+  operations <- operations + 1
+  offset = offset - sep
+}
+
+```
+
+If we detect a changepoint (i.e., if $C^2_{max} > c$), we can estimate its location by:
+
+$$
+\hat{\tau} = \arg\max_{\tau \in \{1,\ldots,n-1\}}  C_\tau^2.
+$$
+
+In other words, $\hat{\tau}$ is the value of $\tau$ that maximizes the CUSUM statistic.
+
+A simple estimate of the size of the change is then given by:
+
+$$
+\Delta\hat{\mu} = \bar{y}_{(\hat{\tau}+1):n} - \bar{y}_{1:\hat{\tau}}.
+$$
+
+This estimate represents the difference between the mean of the data after the estimated changepoint and the mean of the data before the estimated changepoint.
+
+### Algorithmic Formulation of the CUSUM Statistic {#sec-algorithmic-formulation-of-the-cusum-statistic}
+
+This process seems rather long, as for every step, we need to precompute the means... A naive implementation of the cusum, in fact, takes $\mathcal{O}(n^2)$ computations.
+
+However, there's an algorithmic trick: by sequentially computing partial sums, e.g. $S_n = \sum_{i=1}^n y_i$, we can shorten out our computations significantly. In this way we can compute the value of the means directly as we iterate in the for cycle.
+
+------------------------------------------------------------------------
+
+| **INPUT:** Time series $y = (y_1, ..., y_n)$, threshold $c$, variance $\sigma^2$.
+| **OUTPUT:** Changepoint estimate $\hat{\tau}$, maximum CUSUM statistic $C_{max}$
+|
+| $n \leftarrow$ length of $y$
+| $C_{max} \leftarrow 0$
+| $\hat{\tau} \leftarrow 0$
+| $S_n \leftarrow \sum_{i=1}^n y_i$ // Compute total sum of y
+| $S \leftarrow 0$
+|
+| **FOR** $t = 1, \dots, n - 1$
+|   $S \leftarrow S + y_t$
+|   $\bar{y}_{1:t} \leftarrow S / t$
+|   $\bar{y}_{(t+1):n} \leftarrow (S_n - S) / (n - t)$ // Can you figure out why?
+|   $C^2_t \leftarrow \frac{t(n-t)}{n} (\bar{y}_{1:t} - \bar{y}_{(t+1):n})^2$
+|   **IF** $C^2_t > C_{max}$
+|     $C_{max} \leftarrow C_t^2$
+|     $\hat{\tau} \leftarrow t$
+|
+| **IF** $C_{max} / \sigma^2 > c$
+|   **RETURN** $\hat{\tau}$, $C_{max}$ // Changepoint detected
+| **ELSE**
+|   **RETURN** NULL, $C_{max}$ // No changepoint detected
+
+------------------------------------------------------------------------
+
+For this reason, the time complexity of the CUSUM algorithm is $O(n)$, where $n$ is the length of the time series.
+
+### Example: a large sequence
+
+```{r echo = F}
+LR <- function(x) {
+  #input is data vector length >=2
+  S <- cumsum(x) #calculate cummulate sum of data
+  n <- length(x) #number of data points
+  tau <- 1:(n - 1) #possible change-point locations to test
+  D <- S[tau] / tau - (S[n] - S[tau]) / (n - tau) #difference in means
+  LR <- D ^ 2 * tau * (n - tau) / n #LR statistic at locations tau
+  #return LR statistic and estimate of tau
+  return(list(LR = LR, LR_max = max(LR), tau.hat = which.max(LR)))
+}
+```
+
+We can see how the value $C^2_t$ in the algorithm above behaves across different values of $t = 1, \dots, n-1$ in the example below:
+
+```{r echo=FALSE}
+set.seed(123)
+y <- c(rnorm(50), rnorm(50) + 5)
+
+# Calculate CUSUM statistics
+cusum_results <- LR(y)
+
+# Create a data frame for the CUSUM trace
+cusum_df <- data.frame(
+  x = 1:(length(y) - 1),
+  y = y[1:(length(y) - 1)],
+  CUSUM = cusum_results$LR
+)
+
+# Plot 1: Time series
+p1 <- ggplot(cusum_df, aes(x = x, y = y)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  theme_minimal()
+
+# Plot 2: CUSUM trace
+p2 <- ggplot(cusum_df, aes(x = x, y = CUSUM)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  theme_minimal()
+
+combined_plot <- ggarrange( p1, p2, align = "hv", nrow = 2)
+
+# Display the plot
+print(combined_plot)
+```
+
+Running the CUSUM test, and maximising on our Simpsons episode, results in:
+
+```{r echo=FALSE, message=FALSE, warning=FALSE}
+# Calculate CUSUM statistics
+cusum_results <- LR(simpsons_ratings$Rating)
+
+# Create a data frame for the CUSUM trace
+cusum_df <- data.frame(
+  Episode = 1:(length(simpsons_ratings$Rating) - 1),
+  CUSUM = cusum_results$LR
+)
+
+# Plot 1: Time series
+p1 <- ggplot(simpsons_ratings, aes(x = Episode, y = Rating)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  labs(title = "The Simpsons Ratings Over Time",
+       x = "Episode",
+       y = "Rating") +
+  theme_minimal()
+
+# Plot 2: CUSUM trace
+p2 <- ggplot(cusum_df, aes(x = Episode, y = CUSUM)) +
+  geom_line() +
+  geom_vline(xintercept = cusum_results$tau.hat, color = "red", linetype = "dashed") +
+  labs(title = "CUSUM Statistics over time",
+       x = "Episode",
+       y = "CUSUM Statistic") +
+  theme_minimal()
+
+combined_plot <- ggarrange( p1, p2, align = "hv", nrow = 2)
+
+# Display the plot
+print(combined_plot)
+```
+
+This results in episode `r simpsons_ratings[cusum_results$tau.hat, "title"]` being the last "good" Simpsons episode, with `r simpsons_ratings[cusum_results$tau.hat + 1, "title"]` being the start of the decline, according to the Gaussian change-in-mean model!
+
+But is the value of the maximum large enough to *declare* a change with any confidence? Answering this question — controlling the CUSUM — is where we turn next week.
 
 ## Exercises
 
-### Written exercises
+### Lab
 
-1.  Determine if the following processes are stationary, piecewise stationary, or non-stationary in mean and variance:
-
-    a.  $y_t = y_{t - 1} + \epsilon_t, \quad \ t = 2, \dots, n, y_1 = 0, \epsilon_{t} \sim N(0, 1)$. This is a random walk model. Let's start by computing the expected value and variance of $y_t$ across all $t$. **TIP:** Start by expanding $y_{t}$ in terms of the noise components...
-
-    b.  $y_t = \epsilon_t + 3 \ \mathbb{1}(t > 50), \quad t = 1, \dots, 100, \quad \epsilon_{t} \sim N(0, 1)$
-
-    c.  $y_t = 0.05 \cdot t + \epsilon_t, \ t = 1, \dots, 100, \quad \epsilon_{t} \sim N(0, 1)$
-
-2.  For an i.i.d. Gaussian time series $y = (y_1, ..., y_n)$ with known variance $\sigma^2$, and fixed and known change at $\tau \in \{1, \dots, n-1\}$, with $\, n \in \mathbb{N}, \,  n > \tau$, show that: $$ \frac{1}{\sigma}\sqrt{\frac{\tau(n-\tau)}{n}} ( \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n}) $$ in case of no change, e.g. for $\mu_1 = \mu_2 = \dots = \mu_n = \mu$, follows a standard normal distribution. **Hint:**
+1.  **The CUSUM statistic under no change.** On paper: for an i.i.d. Gaussian time series $y = (y_1, ..., y_n)$ with known variance $\sigma^2$, and fixed and known change at $\tau \in \{1, \dots, n-1\}$, with $\, n \in \mathbb{N}, \,  n > \tau$, show that: $$ \frac{1}{\sigma}\sqrt{\frac{\tau(n-\tau)}{n}} ( \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n}) $$ in case of no change, e.g. for $\mu_1 = \mu_2 = \dots = \mu_n = \mu$, follows a standard normal distribution. **Hint:**
 
     a.  Compute the expected value and variance of the difference $\bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n}$
 
     b.  Conclude that if you standardise the sum, this follows a standard normal distribution.
 
-### Lab
+    c.  Confirm the result with a two-line Monte Carlo study in R: simulate many sequences with no change, compute the statistic for each, and compare its distribution with a $\mathcal{N}(0, 1)$.
 
-1.  **Three kinds of series, and the fixed-$\tau$ statistic.**
-
-    a.  Using `set.seed(123)`, simulate the three example series of this chapter, each of length $n = 100$ with $\epsilon_t \overset{iid}{\sim} \mathcal{N}(0, 1)$: the stationary series $y_t = \epsilon_t$; the linear trend $y_t = 0.1 \, t + \epsilon_t$; and the piecewise stationary series with a shift of $+5$ at the known location $\tau = 50$, i.e. $y_t = \epsilon_t + 5 \cdot \mathbb{1}(t > 50)$. Plot the three series side by side, and check that you can tell by eye which is which.
-
-    b.  For the piecewise series, compute the two segment means $\bar{y}_{1:\tau}$ and $\bar{y}_{(\tau+1):n}$ at the true location $\tau = 50$, and hence the fixed-$\tau$ statistic $C_{50}$. *Before* running the code, write down what values you expect the two segment means, and (roughly) $C_{50}$, to take.
-
-    c.  Recompute $C_\tau$ for the piecewise series at two wrong candidate locations, $\tau = 10$ and $\tau = 90$. Compare with (b): why is the statistic so much smaller when the candidate location is misplaced? Think about what each segment mean is actually estimating when one segment straddles the true changepoint.
-
-    d.  Finally, evaluate $C_{50}$ on the other two series. For the stationary series, check the value you obtain against what the null distribution derived in written exercise 2 would lead you to expect. For the linear trend you should find a value about as large as in (b), even though this series has no changepoint at all --- what does this tell you about what $C_\tau$ actually measures, and about the importance of choosing the right model for the data?
+    ```{r}
+    #| eval: false
+    n <- 100; tau <- 30; mu <- 5; sigma <- 2
+    z <- replicate(10000, {
+      y <- rnorm(n, mean = mu, sd = sigma)
+      ### your code here: the statistic above, for this y
+    })
+    qqnorm(z); abline(0, 1, col = "red")
+    ```
 
 2.  **A first look at the Simpsons ratings.**
 
@@ -521,14 +635,22 @@ Observe that the largest of the three values occurs at $\tau = 2$ --- exactly wh
     simpsons_ratings <- simpsons_ratings[-nrow(simpsons_ratings), ]
     ```
 
-    and recreate the plot of this chapter: `Rating` against `Episode`, coloured by `Season`. Where, roughly, would you place a single change in mean, just by eye?
+    and recreate the plot of this chapter: `Rating` against `Episode`, coloured by `Season`. Where, roughly, would you place a single change in mean by eye?
 
-    b.  Write a small function `C_tau(y, tau)` that returns the fixed-$\tau$ CUSUM statistic
-        $$
-        C_\tau = \sqrt{\frac{\tau(n-\tau)}{n}} \left| \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n} \right|
-        $$
-        for a data vector `y` and a single candidate location `tau`. A couple of calls to `mean()` is all it takes --- no loops needed. Check it by hand on the four-point example of this chapter, $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, where you should recover $C_1 = 6.61$, $C_2 = 12.05$ and $C_3 = 7.13$.
+    b.  Write a function `C_tau(y, tau)` that returns the fixed-$\tau$ CUSUM statistic $C_\tau$ for a data vector `y` and a candidate location `tau`. Check it on the four-point example of this chapter, $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, where $C_1 = 6.61$, $C_2 = 12.05$ and $C_3 = 7.13$.
 
-    c.  Season boundaries are natural candidate locations for a drop in quality. Find the episode numbers of the final episodes of seasons 8, 9, 10 and 12 (e.g. by grouping the data by `Season`, or reading them off your plot), and evaluate `C_tau` at each of these candidates. Which candidate gives the strongest evidence of a change in mean?
+    ```{r}
+    #| eval: false
+    C_tau <- function(y, tau) {
+      ### your code here
+    }
+    ```
 
-    d.  The normality result of written exercise 2 required $\tau$ to be fixed *before* seeing the data. Have we respected that assumption in (c)? Explain, in a couple of sentences, why choosing candidates by eye already blurs the line between a fixed-$\tau$ test and a search --- and why a principled version of this analysis needs both a search over *all* $\tau$s and a threshold that accounts for it. That is precisely where next week begins.
+    c.  Season boundaries are natural candidate locations for a drop in quality. Find the last episodes of seasons 8, 9, 10 and 12, and evaluate `C_tau` at each of them. Which candidate gives the strongest evidence of a change in mean?
+
+    d.  The result of Exercise 1 requires $\tau$ to be fixed *before* seeing the data. Have we respected this in (c)? Explain why a principled analysis needs both the search over all $\tau$s of this chapter, and a threshold that accounts for that search.
+
+    **Tips:**
+
+    -   Two calls to `mean()` are enough for `C_tau`: no loops needed.
+    -   `group_by(Season)` and `summarise(last_episode = max(Episode))` give the last episode of each season.

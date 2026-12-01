@@ -307,11 +307,25 @@ However, some might rightfully argue as well that the elbow could for 1 change..
 
 ### Written exercises
 
-1.  In Week 3, written exercise 1, you ran the Optimal Partitioning recursion by hand on $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, with $\sigma^2 = 1$ and $\beta = 5$, obtaining the optimal costs $\mathcal{Q}_{t, \beta}$ and the cost matrix $\mathcal{L}(y_{l:u})$.
+1.  For the vector $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, variance known $\sigma^2 = 1$, and a penalty $\beta = 5$, we will calculate, pen on paper (and calculator), all the Optimal Partitioning, Binary Segmentation and PELT steps for the Gaussian change-in-mean case.
 
-    a.  Using those same numbers, check the PELT pruning condition of @eq-PELT_condition, with $\kappa = 0$, at each iteration $t = 1, 2, 3$. Which candidate changepoints $\tau$ would PELT have discarded, and at which iteration?
+    a.  To speed up computations, pre-compute all segment costs $\mathcal{L}(y_{l:u})$. I have pre-computed some of these costs in the table below:\
+        $$
+        \begin{array}{c|cccc}
+        l \backslash u & 1 & 2 & 3 & 4 \\
+        \hline
+        1 & \mathcal{L}(y_{1:1}) & 0.18 & 94.59 & 145.43 \\
+        2 &  & 0.00 & \mathcal{L}(y_{2:3}) & 101.73 \\
+        3 &  &  & 0.00 & \mathcal{L}(y_{3:4}) \\
+        4 &  &  &  & 0.00 \\
+        \end{array}
+        $$
 
-    b.  How many segment-cost evaluations does PELT save over Optimal Partitioning on this tiny example? Explain why, on a long sequence with changes spread through it, that saving turns into the difference between $\mathcal{O}(n^2)$ and $\mathcal{O}(n \log n)$.
+    b.  Using the costs from (a), obtain step-by-step the optimal cost $\mathcal{Q}_{t, \beta}$ of segmenting the data up to time $t$. Do not forget to compute the changepoint estimates at each iteration.
+
+    c.  Using the costs from (a), obtain the Binary Segmentation recursive solution.
+
+    d.  If we had to implement the PELT pruning condition of @eq-PELT_condition, with $\kappa = 0$, which candidate changepoints would we have pruned, and at which time step? How many segment costs does PELT evaluate, compared with Optimal Partitioning?
 
 2.  The model (not the cost!) for a single segment of a *continuous* change-in-slope is given by:
 
@@ -321,7 +335,7 @@ $$ {#eq-continuous-slope}
 
 where $\theta_{\tau_i}$ represents the value of the slope at changepoint $\tau_i$ and $\theta_{\tau_{i+1}}$ is the value at the next changepoint $\tau_{i+1}$. Note, in this example, for simplicity, we assume the intercept is set equal to 0.
 
-This model is a variation from the change-in-slope model we saw in Week 2 as it enforces continuity, e.g. the value at the end of one segment, needs to be the at the next:
+This model is a variation from the change-in-slope model we saw in Week 2 as it enforces continuity, i.e. the value at the end of one segment needs to be the value at the start of the next:
 
 ```{r echo=FALSE}
 set.seed(1)
@@ -438,7 +452,7 @@ summary(full_seqs[[1]])
 
     a.  Plot four sample sequences, each with a different change pattern, with the true signal superimposed. You should replicate the figure above.
 
-    b.  Install the `changepoint` package. By researching `?cpt.mean`, learn about the change-in-mean function, then run PELT with the MBIC penalty on the four sequences you picked above. How many changes does it find in each, and how does that compare with the truth stored in `cps`?
+    b.  Run PELT with the MBIC penalty (see `?cpt.mean`) on the four sequences you picked above. How many changes does it find in each, and how does that compare with the truth stored in `cps`?
 
 2.  **A simulation study.** Compare, across the four different scenarios and over all 400 sequences, the performances of:
 
@@ -446,7 +460,7 @@ summary(full_seqs[[1]])
 
     b.  PELT, with AIC and BIC penalty
 
-    You will need to compare performances in term of Mean Square Error of the fitted signal $\text{MSE} = ||\mu_{1:n} - \hat\mu_{1:n}||^2_2$. A function has been already coded for you below:
+    You will need to compare performances in terms of Mean Square Error of the fitted signal $\text{MSE} = ||\mu_{1:n} - \hat\mu_{1:n}||^2_2$. A function has been already coded for you below:
 
     ```{r}
     mse_loss <- function(mu_true, mu_hat) {
@@ -460,11 +474,11 @@ summary(full_seqs[[1]])
 
     ```{r}
     #| eval: false
-    results <- # cpt.mean output here
-    rep(param.est(result)$mean, times = diff(c(0, cp_est, length(y))))
+    fit <- # cpt.mean output here
+    rep(param.est(fit)$mean, times = diff(c(0, cpts(fit), length(y))))
     ```
 
-    c.  **Choosing the penalty with CROPS.** Rather than committing to AIC or BIC in advance, we can look at a whole range of penalties at once. Take a single `rand1` sequence and run
+    c.  **Choosing the penalty with CROPS.** Take a single `rand1` sequence and run
 
     ```{r}
     #| eval: false
@@ -472,4 +486,4 @@ summary(full_seqs[[1]])
     plot(out, diagnostic = TRUE)
     ```
 
-    Read off the number of changes at the elbow of the diagnostic plot, and extract that segmentation with `cpts(out, k)`, where `k` is the number of changes you picked. How many changes does the elbow suggest, compared with the AIC and BIC fits of the same sequence in (a) and (b), and with the truth in `cps`? (You can also score the elbow segmentation with `mse_loss()`: the fitted signal is just the segment means of `y` between consecutive elements of `cpts(out, k)`.) Finally, repeat the exercise on a `none` sequence — what does an elbow plot look like when there is nothing to find?
+    Read off the number of changes `k` at the elbow of the diagnostic plot, and extract that segmentation with `cpts(out, k)`. Compare it with the AIC and BIC fits of the same sequence in (a) and (b), and with the truth in `cps`. Then repeat on a `none` sequence: what does the elbow plot look like when there is nothing to find?

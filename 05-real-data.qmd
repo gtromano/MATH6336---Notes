@@ -331,56 +331,9 @@ One final warning before we leave the changepoint half of the module: real data 
 
 ## Exercises
 
-### Written exercises
-
-1. Provide an interpretation of the residuals diagnostics from the Simpsons dataset:
-
-```{r}
-#| echo: false
-# Load Simpsons ratings data
-simpsons_episodes <- read.csv("extra/simpsons_episodes.csv")
-simpsons_episodes <- simpsons_episodes |>
-  mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
-simpsons_episodes <- simpsons_episodes[-nrow(simpsons_episodes), ]
-
-y <- simpsons_episodes$Rating
-
-library(changepoint)
-
-data <- cbind(y, 1, 1:length(y))
-out <- cpt.reg(data, method="PELT")
-
-plot(out, ylab="y", xlab="t", pch=16)
-abline(v = cpts(out), col = "red")
-
-hist(residuals(out), main = "Histogram of the residuals")
-
-# Generate a Q-Q plot for the residuals
-qqnorm(residuals(out), main = "Normal Q-Q Plot of the Residuals")
-qqline(residuals(out), col = "red")  # Adds a reference line
-
-
-plot(residuals(out), xlab = "t", ylab="residuals",  main = "Residuals over time", pch=16)
-abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
-```
-
-2. **Estimating the noise scale by hand.** A short series of $n = 10$ observations contains a single large change in mean at $\tau = 5$:
-
-   $$
-   y_{1:10} = (0,\ 1,\ 1,\ 0,\ 0,\ 10,\ 10,\ 11,\ 10,\ 10) .
-   $$
-
-   Within each segment the observations wobble by at most one unit around the segment mean, so the noise standard deviation is clearly no larger than order one.
-
-   a.  Compute the sample mean $\bar y$ and the naive estimate of the noise standard deviation, the sample standard deviation of the raw data (divide the sum of squared deviations by $n - 1 = 9$). Explain, in terms of what the sample variance actually measures, why this estimate comes out so much larger than the within-segment scatter.
-
-   b.  Write down the lag-1 differences $z_t = y_t - y_{t-1}$, $t = 2, \dots, 10$. From them compute two further estimates of $\sigma$: the difference-based estimate $\text{sd}(z_{1:n})/\sqrt{2}$, and the MAD-based estimate $1.4826 \times \text{MAD}(z_{1:n}) / \sqrt{2}$ (compute the raw MAD by hand: the median of the absolute deviations of the $z_t$ from their median). Which single difference still carries signal, what fraction of $\sum_t z_t^2$ does it contribute, and why does it inflate the first of these two estimates but barely move the second?
-
-   c.  Recall the accept/reject rule of this chapter: a split is worth making exactly when $\Delta\text{RSS} > 2\beta\sigma^2$. Suppose the true variance is $\sigma^2$ but you hand the algorithm an estimate that is wrong by a factor of two, $\tilde\sigma^2 = 2\sigma^2$. What happens to the effective penalty $\beta\tilde\sigma^2$, which changes disappear first, and does the algorithm now under- or over-estimate the number of changes? What about $\tilde\sigma^2 = \sigma^2/2$? Finally, rank the three estimates from (a) and (b): on a longer series of this kind, which direction would each one push a PELT analysis, and which is safe to use?
-
 ### Lab
 
-1.  **Residual diagnostics on a real sequence.** We return to the neuroblastoma copy-number data of Weeks 3 and 4. Load one profile with:
+1.  **Residual diagnostics on real sequences.** We return to the neuroblastoma copy-number data of Weeks 3 and 4. Load one profile with:
 
     ```{r}
     #| eval: false
@@ -393,25 +346,42 @@ abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
       pull(logratio)
     ```
 
-    a.  Rescale the series by a robust estimate of the noise standard deviation, `y <- y / (mad(diff(y)) / sqrt(2))`, then fit PELT for a change in mean with the MBIC penalty and plot the data together with the estimated changepoints.
+    a.  Rescale the series by a robust estimate of the noise standard deviation, `y <- y / (mad(diff(y)) / sqrt(2))`, then fit PELT for a change in mean with the MBIC penalty and plot the data together with the estimated changepoints. Produce the three diagnostics of this chapter: histogram of the residuals, normal Q-Q plot, and residuals over time with the change locations superimposed. Is there any evidence of over- or under-fitting?
 
-    b.  Produce the three diagnostics of this chapter -- histogram of the residuals, normal Q-Q plot, and residuals over time with the change locations superimposed. Is there any evidence of over- or under-fitting?
+    b.  Refit with `penalty = "Manual"` and a `pen.value` well *below* the MBIC value (try $\beta = \log(n)/2$), and then well *above* it (try $\beta = 80\log(n)$), and redraw the three diagnostics each time. Which plot, and which feature of it, gives away over-fitting, and which gives away under-fitting? What does *not* show up in the histogram and Q-Q plot?
 
-    c.  Refit with `penalty = "Manual"` and a `pen.value` well *below* the MBIC value (try $\beta = \log(n)/2$), and then well *above* it (try $\beta = 80\log(n)$), and redraw the three diagnostics each time. Which plot, and which feature of it, gives away over-fitting, and which gives away under-fitting? Note in particular what does *not* show up in the histogram and Q-Q plot.
-
-2.  **Estimating the variance, and getting it wrong.**
-
-    a.  Let $y_t = \mu_t + \epsilon_t$ with $\epsilon_t$ i.i.d. $\mathcal{N}(0, \sigma^2)$ and $\mu_t$ piecewise constant. Show, in one line, that for every $t$ that does not immediately follow a changepoint the lag-1 difference $z_t = y_t - y_{t-1}$ has mean $0$ and variance $2\sigma^2$, while at $t = \tau + 1$ it has mean $\Delta\mu$. Hence explain why a robust estimator of $\sigma$ is
+    c.  Now load the Simpsons ratings, and fit the piecewise linear regression of Week 4 (each segment with its own intercept and slope):
 
     ```{r}
     #| eval: false
-    sigma_hat <- function(y) mad(diff(y)) / sqrt(2)
+    simpsons_episodes <- read.csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
+    y <- simpsons_episodes$tmdb_rating
+    y <- y[-length(y)]
+
+    out <- cpt.reg(cbind(y, 1, 1:length(y)), method = "PELT")
     ```
 
-    remembering that R's `mad()` already includes the $1.4826$ factor.
+    Produce the same three diagnostics, and interpret them. Is there evidence of over-fitting, or of an assumption of the model that does not hold?
 
-    b.  Simulate 200 replicates of a sequence of length $n = 1000$ with $\sigma = 1$ and nine equally spaced changes of size $\pm 3$. For each replicate compute three estimates of $\sigma$: `sd(y)`, `sd(diff(y))/sqrt(2)` and `mad(diff(y))/sqrt(2)`. Summarise the three sampling distributions (a boxplot is enough). Which are biased, in which direction, and why?
+2.  **Estimating the noise scale, by hand and in R.** A short series of $n = 10$ observations has a single change in mean at $\tau = 5$:
+    $$
+    y_{1:10} = (0,\ 1,\ 1,\ 0,\ 0,\ 10,\ 10,\ 11,\ 10,\ 10) .
+    $$
 
-    c.  Take one of those sequences. For $\tilde\sigma \in \{\hat\sigma/4,\ \hat\sigma/2,\ \hat\sigma,\ 2\hat\sigma,\ 4\hat\sigma\}$ run `cpt.mean(y / sigma_tilde, method = "PELT", penalty = "MBIC")` and record the number of changepoints. Plot $\hat K$ against $\tilde\sigma$. Does *under*-estimating the variance give you too many changes, or too few? Justify the direction of the effect by looking at when the penalised cost accepts an extra change.
+    a.  Pen on paper: compute the naive estimate of the noise standard deviation, the sample standard deviation of $y_{1:10}$ (divide by $n - 1 = 9$). Why is it so much larger than the scatter within each segment?
 
-    d.  Finally, run PELT on the *raw* neuroblastoma logratios of lab exercise 1, with no rescaling at all, and compare with the rescaled fit. Explain what you see in the light of (c).
+    b.  Pen on paper: write down the lag-1 differences $z_t = y_t - y_{t-1}$, $t = 2, \dots, 10$, and compute the two estimates $\text{sd}(z)/\sqrt{2}$ and $1.4826 \times \text{MAD}(z)/\sqrt{2}$. Which difference still carries the signal, and why does it inflate the first estimate but barely move the second?
+
+    c.  Check your three estimates in R with `sd()`, `diff()` and `mad()`.
+
+3.  **Getting the variance wrong.** Simulate a sequence of length $n = 1000$, with $\sigma = 1$ and nine equally spaced changes of size $\pm 3$:
+
+    ```{r}
+    #| eval: false
+    mu <- rep(rep(c(0, 3), times = 5), each = 100)
+    y <- mu + rnorm(length(mu))
+    ```
+
+    a.  For $\tilde\sigma \in \{\hat\sigma/4,\ \hat\sigma/2,\ \hat\sigma,\ 2\hat\sigma,\ 4\hat\sigma\}$, with $\hat\sigma$ the MAD-based estimate of exercise 2, run `cpt.mean(y / sigma_tilde, method = "PELT", penalty = "MBIC")`, and plot the number of changes $\hat K$ against $\tilde\sigma$. Does *under*-estimating the variance give you too many changes, or too few? Justify the direction of the effect with the condition $\Delta\text{RSS} > 2\beta\sigma^2$ of this chapter.
+
+    b.  Run PELT on the *raw* neuroblastoma logratios of exercise 1, with no rescaling, and compare with the rescaled fit. Explain what you see in the light of (a).

@@ -32,120 +32,119 @@ Here we will consider under what conditions the simple AR and MA models are stat
 
 ## Polynomial Representation of Linear Time-Series
 
-You might have noticed that the construction of the AR and MA models often refers to shifted versions of the time-series or the error series. Since we will be investigating more specific properties of these models, it is convenient to introduce the so-called shift operator.
-
-**Definition (Backward Shift Operator).** The *backward shift* operator $B$ applied to a series $\epsilon_t$ replaces it by the shifted series with values $f_t=\epsilon_{t-1}$. Powers of $B$ are similarly defined, i.e.
-$$
-B \epsilon_t = \epsilon_{t-1} \quad\mathrm{and}\quad B^m \epsilon_t = \epsilon_{t-m}\;
-$$
-
-### MA($q$) time-series
-
-The shift operator enables us to quickly write down and study the properties of many time-series models. For instance, the MA($q$) model may be expressed as
-
-$$\begin{aligned}
-	y_t &= \mu + \epsilon_t - \theta_1 B \epsilon_t - \theta_2 B^2 \epsilon_t - \cdots - \theta_q
-	B^q \epsilon_t \\
-	&= \mu + (1-\theta_1 B - \theta_2 B^2 - \cdots - \theta_q B^q ) \epsilon_t \\
-	&= \mu + \theta (B) \epsilon_t
-\end{aligned}$$ {#eq-ma-operator}
-
-where $\theta (B)$ is a polynomial function in terms of the operator $B$.
-
-For example the MA($1$) model is
-$$
-y_t=\mu + (1-\theta B)\epsilon_t\;
-$$
+In Week 8 we wrote the AR and MA models as equations linking $y_t$ to its own past and to past shocks. In this section we rewrite them in a compact form, with every $y$ term on the left-hand side and every $\epsilon$ term on the right. The tool that makes the form compact is the *backshift operator*. For ease of presentation we take $\mu=0$ throughout; for a non-zero mean, replace $y_t$ by $y_t-\mu$ everywhere.
 
 ### AR($p$) time-series
 
-The same notation compresses the AR($p$) model to
+Let us start from the AR($p$) model as we wrote it in Week 8,
 $$
-(1-\phi_1 B - \phi_2 B^2 - \cdots - \phi_p B^p)(y_t-\mu) = \phi(B)(y_t-\mu) = \epsilon_t\;,
+y_t = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \cdots + \phi_p y_{t-p} + \epsilon_t .
 $$
-where $\phi(B)$ is the polynomial carrying the autoregressive coefficients. For the AR($1$) this reads $(1-\phi B)(y_t-\mu)=\epsilon_t$, and inverting the operator returns the infinite moving average of Chapter 8,
+The right-hand side mixes past values of the series with the new shock. Moving the lagged terms to the left-hand side separates the two:
 $$
-y_t-\mu=(1-\phi B)^{-1} \epsilon_t =(1+ \phi B + \phi^2 B^2 + \cdots) \epsilon_t.
+y_t - \phi_1 y_{t-1} - \phi_2 y_{t-2} - \cdots - \phi_p y_{t-p} = \epsilon_t .
+$$
+Every term on the left is now the same series $y$, read at a different lag: all that changes from one term to the next is how far back we look. The backshift operator is shorthand for exactly that.
+
+**Definition (Backward Shift Operator).** The *backward shift* operator $B$ shifts a series back by one time step, $B y_t = y_{t-1}$. Applying it $m$ times shifts it back by $m$ steps,
+$$
+B^2 y_t = B(B y_t) = B y_{t-1} = y_{t-2}, \qquad \ldots, \qquad B^m y_t = y_{t-m} .
 $$
 
-## Invertibility
-
-With an AR($\infty$) representation, the most recent error $\epsilon_t$ can be written in terms of the past and present observations $\{y_t,y_{t-1},\ldots\}$. This is what we mean by _invertibility_: a time-series model is invertible if its errors can be recovered from previous observations.
-
-Let's take the MA(1) model as an example. Provided $|\theta|<1$, we can expand to obtain:
-
-\begin{align*}
-\epsilon_t&=(1-\theta B)^{-1} (y_t-\mu)\\
-&=(1+\theta B +\theta^2 B^2 +\theta^3 B^3 + \cdots ) (y_t-\mu)\\
-&= (y_t-\mu) + \theta (y_{t-1}-\mu) + \theta^2 (y_{t-2}-\mu) + \theta^3 (y_{t-3}-\mu) + \cdots.
-\end{align*}
-
-We can directly verify from this expression that $\epsilon_t-\theta \epsilon_{t-1}=y_t-\mu$.
-
-The fact that the unobserved series $\epsilon_t$ can be 'recovered' from the observed series $y_t$ is the reason for choosing $|\theta|<1$. The general condition is:
-
-**Proposition (Invertibility Condition for MA Model).** Model @eq-ma-operator is invertible if the operator $\theta(B)$ satisfies
-
+With this notation each lagged term is $y_{t-j} = B^j y_t$, and we can collect $y_t$ on the left-hand side as we would collect a common factor:
 $$
-  \theta(B)\ne 0 \quad\text{for}\quad |B| \le 1\;.
-$$ {#eq-invert-cond}
+y_t - \phi_1 B y_t - \phi_2 B^2 y_t - \cdots - \phi_p B^p y_t = (1-\phi_1 B - \phi_2 B^2 - \cdots - \phi_p B^p)\, y_t .
+$$
+The bracket is a polynomial of degree $p$ in $B$, the *autoregressive* (or *characteristic*) polynomial $\phi(B) = 1-\phi_1 B - \phi_2 B^2 - \cdots - \phi_p B^p$. The whole AR($p$) model now fits in one line,
+$$
+\phi(B)\, y_t = \epsilon_t ,
+$$ {#eq-ar-operator}
+that is, applying the polynomial $\phi(B)$ to the series returns the white noise.
 
-Here, we are treating $B$ as a real or complex number rather than an operator.
+For example, the AR(1) $y_t = \phi y_{t-1} + \epsilon_t$ becomes $(1-\phi B)\,y_t = \epsilon_t$, and the AR(2) we fitted by Yule-Walker in Week 8, $y_t = 0.75\,y_{t-1} - 0.25\,y_{t-2} + \epsilon_t$, becomes $(1 - 0.75B + 0.25B^2)\,y_t = \epsilon_t$.
 
-What does this mean in practice? Well, we are essentially looking for the roots of the polynomial: if any root lies inside or *on* the unit circle, i.e. $|B|\le 1$, then the model is _not_ invertible.
+### MA($q$) time-series
 
-::: {.callout-note collapse="true"}
-## Optional: invertibility stated in full
-
-**Definition (Invertible MA Model).** The MA($q$) model of @eq-ma-operator is said to be *invertible* if it is possible to express $\epsilon_t$ in terms of the present and past values of $y_t$ as
+The MA($q$) model of Week 8 needs no rearranging: its lagged terms are shocks, and they already sit on the right-hand side together with $\epsilon_t$. The backshift operator acts on the shocks just as it acts on the series, $B^j \epsilon_t = \epsilon_{t-j}$, so we can collect $\epsilon_t$ in the same way:
 
 $$\begin{aligned}
-	\epsilon_t &= (y_t-\mu) - \pi_1 (y_{t-1}-\mu) - \pi_2 (y_{t-2}-\mu) -\cdots \\
-	&= (1-\pi_1 B - \pi_2 B^2 - \cdots) (y_t - \mu) \\
-	&= \pi(B) (y_t-\mu).
-\end{aligned}$$ {#eq-ma-invert}
+	y_t &= \epsilon_t - \theta_1 \epsilon_{t-1} - \theta_2 \epsilon_{t-2} - \cdots - \theta_q \epsilon_{t-q} \\
+	&= \epsilon_t - \theta_1 B \epsilon_t - \theta_2 B^2 \epsilon_t - \cdots - \theta_q B^q \epsilon_t \\
+	&= (1-\theta_1 B - \theta_2 B^2 - \cdots - \theta_q B^q ) \epsilon_t = \theta (B)\, \epsilon_t ,
+\end{aligned}$$ {#eq-ma-operator}
 
-where $\pi(B):=1-\sum_{i=1}^\infty \pi_i B^i$ in terms of backshift polynomials.
-:::
+where $\theta(B)$ is the *moving average* polynomial. For example, the MA(1) $y_t = \epsilon_t - \theta\epsilon_{t-1}$ is $y_t = (1-\theta B)\,\epsilon_t$. Both polynomials start with a $1$ and carry minus signs; this is why, in Week 8, the coefficients $\theta_j$ were written with a minus sign in front.
+
+The pay-off of this notation is that $\phi(B)$ and $\theta(B)$ can be handled as ordinary polynomials: we can multiply them, factorise them and find their roots. In the next two sections we ask when we can also *divide* by them. Dividing by $\phi(B)$ writes an AR model in terms of the shocks alone, and tells us when it is stationary; dividing by $\theta(B)$ writes an MA model in terms of the observations alone, and tells us when it is invertible.
 
 ## Stationarity
 
-While the AR($p$) process is by definition invertible (as long as $\sum_{k=1}^p\phi_k$ is finite), it is not necessarily stationary.
+An MA($q$) process is always stationary: in Week 8 we found that its mean and autocovariances do not depend on $t$, whatever the values of $\theta_1,\ldots,\theta_q$. An AR process is different. Whether it settles around its mean or wanders off depends on its coefficients, and in this section we find out how. We start from the AR(1), where we already have the answer, and then generalise.
 
-**Proposition (Stationarity Condition for AR($p$) process).** The AR($p$) model is stationary if the operator $\phi(B)$ satisfies
+#### Example: the AR(1) as an infinite moving average {-}
+
+In Week 8 we found the properties of the AR(1) model $y_t = \phi y_{t-1} + \epsilon_t$ by substituting the model into itself. The same equation holds one step earlier, $y_{t-1} = \phi y_{t-2} + \epsilon_{t-1}$, and substituting it in gives
 $$
-\phi(B) \ne 0 \;\text{for}\; |B| \le 1.
+y_t = \epsilon_t + \phi y_{t-1} = \epsilon_t + \phi\epsilon_{t-1} + \phi^2 y_{t-2} .
 $$
+After $L$ substitutions,
+$$
+y_t = \epsilon_t + \phi \epsilon_{t-1} + \phi^2 \epsilon_{t-2} + \cdots + \phi^L \epsilon_{t-L} + \phi^{L+1} y_{t-L-1} .
+$$
+The shocks enter with the geometric weights $1,\phi,\phi^2,\ldots$, and everything we have not yet substituted is in the remainder $\phi^{L+1} y_{t-L-1}$.
 
-The condition is exactly the one @eq-invert-cond imposes on $\theta(B)$ for an MA model to be invertible, and for the same reason: it is what makes the expansion $y_t-\mu=\phi(B)^{-1}\epsilon_t=(1+\psi_1 B + \psi_2 B^2 + \cdots)\epsilon_t$ convergent. A stationary AR($p$) can therefore always be written as an infinite moving average, and it is that representation which we use whenever we need its second-order structure.
+If $|\phi|<1$, the remainder shrinks to zero as $L\to\infty$ (for a series that is bounded in the infinite past), and we are left with
+$$
+y_t = \epsilon_t + \phi \epsilon_{t-1} + \phi^2 \epsilon_{t-2} + \cdots = \sum_{i=0}^\infty \phi^i \epsilon_{t-i} .
+$$
+This is a moving average with infinitely many terms, an **MA($\infty$)**, and it is stationary: by the Week 8 formula for $q=\infty$, its variance is $\sigma^2_\epsilon(1+\phi^2+\phi^4+\cdots) = \sigma^2_\epsilon/(1-\phi^2)$, and its autocovariances do not depend on $t$. If instead $|\phi|\ge 1$, the remainder does not vanish and the weights do not decay. At $\phi=1$, for instance, every past shock keeps weight one, and the variance grows without bound.
 
-::: {.callout-note collapse="true"}
+Let us now redo the calculation with the backshift operator. In operator form the AR(1) is $(1-\phi B)\,y_t = \epsilon_t$, and the substitution has rewritten it as
+$$
+y_t = (1 + \phi B + \phi^2 B^2 + \phi^3 B^3 + \cdots)\,\epsilon_t .
+$$
+That is, the substitution has *divided* by $(1-\phi B)$. The bracket is the geometric series
+$$
+\frac{1}{1-x} = 1 + x + x^2 + x^3 + \cdots, \qquad |x|<1,
+$$
+with $x = \phi B$, so we may write $y_t = (1-\phi B)^{-1}\epsilon_t$. The condition under which the geometric series converges, $|\phi|<1$, is the same condition under which the remainder vanished.
+
+Finally, we state this condition in terms of the polynomial, because this is the form that generalises. Treating $B$ as a number rather than an operator, the polynomial $\phi(B) = 1-\phi B$ has its root at $B = 1/\phi$, and
+$$
+|\phi| < 1 \quad\Longleftrightarrow\quad |1/\phi| > 1 .
+$$
+So the AR(1) is stationary exactly when the root of $\phi(B)$ lies *outside* the unit circle.
+
+#### The General AR($p$) Case {-}
+
+**Proposition (Stationarity Condition for AR($p$) process).** The AR($p$) model $\phi(B)\,y_t = \epsilon_t$ is stationary if
+$$
+\phi(B) \ne 0 \quad\text{for}\quad |B| \le 1 ,
+$$ {#eq-stat-cond}
+that is, if every root of $\phi(B)$, real or complex, lies outside the unit circle.
+
+The intuition is the one of the AR(1), applied one factor at a time. A polynomial of degree $p$ with constant term $1$ factorises as $\phi(B) = (1-a_1 B)(1-a_2 B)\cdots(1-a_p B)$, with roots $1/a_1,\ldots,1/a_p$. If every root lies outside the unit circle, then $|a_j|<1$ for each $j$, each factor can be inverted by a geometric series, and multiplying the $p$ series together gives
+$$
+y_t = \phi(B)^{-1} \epsilon_t = (1+ \psi_1 B + \psi_2 B^2 + \cdots)\, \epsilon_t = \sum_{i=0}^\infty \psi_i \epsilon_{t-i},
+$$
+with weights $\psi_i \to 0$. A stationary AR($p$) can therefore always be written as an MA($\infty$), and it is this representation that we use whenever we need its second-order structure.
+
+::: {.callout-note .optional collapse="true"}
 ## Optional: proof of the stationarity condition
 
-**Proof.** Using operator notation the AR model may be written:
-
+**Proof.** Write $\phi(B) = (1-a_1 B)\cdots(1-a_p B)$ as above, with $|a_j|<1$ for every $j$ (the $a_j$ may be complex). Each factor inverts as $(1-a_j B)^{-1} = \sum_{i=0}^\infty a_j^i B^i$, and its coefficients are absolutely summable, $\sum_{i\ge0} |a_j|^i = 1/(1-|a_j|) < \infty$. The product of $p$ absolutely summable series is again absolutely summable, so
 $$
-(1-\phi_1 B -\phi_2 B^2 - \cdots - \phi_p B^p)(y_t-\mu) =
-\phi(B)(y_t-\mu)=\epsilon_t.
-$$ {#eq-ar-operator}
-
-The stationarity condition is the same as that required of $\theta(B)$ for a moving average model to be invertible, see @eq-invert-cond. In this case it means that it is possible to carry out the convergent expansion following from @eq-ar-operator:
-\begin{align*}
-	\phi(B)(y_t-\mu) &= \epsilon_t\\
- \Rightarrow\ y_t-\mu &= \phi(B)^{-1} \epsilon_t\\
-&= (1+ \psi_1 B + \psi_2 B^2 + \cdots) \epsilon_t\\
-\Rightarrow\ y_t &= \mu + \sum_{i=0}^\infty \psi_i \epsilon_{t-i}
-\end{align*}
-where $\psi_j \rightarrow 0$.
-
-This is an *infinite moving average* representation of the model (compare with the finite representation of @eq-ma-operator for MA processes). This MA representation is stationary, thus the AR(p) will also be stationary.
+\phi(B)^{-1} = \prod_{j=1}^p (1-a_j B)^{-1} = \sum_{i=0}^\infty \psi_i B^i
+\qquad\text{with}\qquad \sum_{i=0}^\infty |\psi_i| < \infty ,
+$$
+and in particular $\psi_i\to0$ and $\sum_i \psi_i^2 < \infty$. The process $y_t = \sum_{i\ge0}\psi_i \epsilon_{t-i}$ is then an MA($\infty$) with finite variance $\sigma^2_\epsilon\sum_i\psi_i^2$ and, by the Week 8 formula for $q=\infty$, autocovariances $\gamma_k = \sigma^2_\epsilon\sum_i \psi_i\psi_{i+k}$ that do not depend on $t$. Hence the AR($p$) is stationary.
 :::
 
 **Example (an AR(2)).** Consider
 $$
 y_t = 0.75\, y_{t-1} - 0.25\, y_{t-2} + \epsilon_t ,
 $$
-which is the model we fitted by Yule-Walker in the previous chapter from $r_1 = 0.6$, $r_2 = 0.2$. Its characteristic polynomial is
+which is the model we fitted by Yule-Walker in the previous chapter from $r_1 = 0.6$, $r_2 = 0.2$. As we saw at the start of the chapter, its characteristic polynomial is
 $$
 \phi(B) = 1 - 0.75B + 0.25B^2 .
 $$
@@ -174,6 +173,68 @@ for instance $\rho_2 = 0.75(0.6) - 0.25(1) = 0.2$ and $\rho_3 = 0.75(0.2) - 0.25
 The ACF does not just decay --- it decays *and* changes sign, crossing zero near $k=3$, reaching a small negative trough, and coming back up. That damped oscillation is the fingerprint of complex roots, and it is why an AR(2) can produce a series that looks vaguely cyclical without any seasonal term in it. Writing the roots as $B = 2e^{\pm i\omega}$ with $\cos\omega = 1.5/2 = 0.75$ gives $\omega = 0.72$ radians, i.e. a pseudo-period of $2\pi/0.72 \approx 8.7$ time steps --- which is about the distance between the two zero crossings above, doubled.
 
 **Remark.** Real roots, by contrast, give a pure geometric decay with no sign changes, as in the AR(1). So a sample ACF that decays *smoothly* suggests real roots; one that decays *while oscillating* suggests complex ones, and hence at least an AR(2).
+
+## Invertibility {#sec-invertibility}
+
+An MA model describes the series in terms of shocks $\epsilon_t$ that we never observe. To fit it, and later to forecast with it, we need the opposite: the shocks in terms of what we do observe, $y_t, y_{t-1}, y_{t-2},\ldots$. This is the question of *invertibility*. As for stationarity, we start from the simplest case.
+
+#### Example: the MA(1) as an infinite autoregression {-}
+
+Take the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, and rearrange it for the current shock:
+$$
+\epsilon_t = y_t + \theta\epsilon_{t-1} .
+$$
+This gives $\epsilon_t$ in terms of an observation, $y_t$, and of an unobserved shock, $\epsilon_{t-1}$. The same equation one step earlier reads $\epsilon_{t-1} = y_{t-1} + \theta\epsilon_{t-2}$, and substituting it in,
+$$
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2\epsilon_{t-2} .
+$$
+Once more, with $\epsilon_{t-2} = y_{t-2} + \theta\epsilon_{t-3}$,
+$$
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \theta^3\epsilon_{t-3} ,
+$$
+and after $L$ substitutions
+$$
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \cdots + \theta^L y_{t-L} + \theta^{L+1}\epsilon_{t-L-1} .
+$$
+This is the AR(1) calculation of the previous section, with the roles of $y$ and $\epsilon$ swapped. Each substitution trades one unobserved shock for one observation, and the observations enter with the geometric weights $1,\theta,\theta^2,\ldots$.
+
+The remainder $\theta^{L+1}\epsilon_{t-L-1}$ has variance $\theta^{2(L+1)}\sigma^2_\epsilon$, which tends to zero as $L\to\infty$ only if $|\theta|<1$. In that case
+$$
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \cdots = \sum_{j=0}^\infty \theta^j y_{t-j} ,
+$$
+or, rearranging for $y_t$,
+$$
+y_t = -\theta y_{t-1} - \theta^2 y_{t-2} - \theta^3 y_{t-3} - \cdots + \epsilon_t .
+$$
+The second form is an autoregression with infinitely many lags, an **AR($\infty$)**: an MA(1) is an AR($\infty$) in disguise.
+
+To see why the condition matters, compare $\theta = 0.5$ with $\theta = 2$. With $\theta = 0.5$ the weights are $1, 0.5, 0.25, 0.125, \ldots$: recent observations count the most, and the distant past is forgotten. With $\theta = 2$ they are $1, 2, 4, 8, \ldots$: the further back an observation, the more it would count, the sum does not converge, and $\epsilon_t$ cannot be recovered from the data. Recall from Week 8 that $\theta$ and $1/\theta$ give the same ACF. Here $0.5$ and $2$ are such a pair, and only one of the two can be inverted: this is the reason for the convention $|\theta|<1$.
+
+#### The General MA($q$) Case {-}
+
+**Definition (Invertible MA Model).** The MA($q$) model of @eq-ma-operator is said to be *invertible* if $\epsilon_t$ can be expressed as a convergent expansion in the present and past values of the series,
+
+$$\begin{aligned}
+	\epsilon_t &= y_t - \pi_1 y_{t-1} - \pi_2 y_{t-2} -\cdots \\
+	&= (1-\pi_1 B - \pi_2 B^2 - \cdots)\, y_t = \pi(B)\, y_t ,
+\end{aligned}$$ {#eq-ma-invert}
+
+where $\pi(B) = 1-\sum_{i=1}^\infty \pi_i B^i$. For the MA(1) above, $\pi_j = -\theta^j$.
+
+In operator form, the substitution has divided by $\theta(B)$: from $y_t = (1-\theta B)\,\epsilon_t$ we obtained
+$$
+\epsilon_t = (1-\theta B)^{-1} y_t = (1+\theta B + \theta^2 B^2 + \theta^3 B^3 + \cdots)\, y_t ,
+$$
+the geometric series of the AR(1), with $\theta$ in place of $\phi$. In general $\pi(B) = \theta(B)^{-1}$, and whether this series converges is again a question about the roots.
+
+**Proposition (Invertibility Condition for MA Model).** The MA($q$) model of @eq-ma-operator is invertible if
+$$
+  \theta(B)\ne 0 \quad\text{for}\quad |B| \le 1\;.
+$$ {#eq-invert-cond}
+
+As for stationarity, we treat $B$ as a real or complex number and look at the roots of the polynomial: if any root lies inside or *on* the unit circle, $|B|\le 1$, then the model is _not_ invertible. For the MA(1), the root of $1-\theta B$ is $B = 1/\theta$, which lies outside the unit circle exactly when $|\theta|<1$. The condition is the one of @eq-stat-cond applied to the other polynomial, and it holds for the same reason: each factor of $\theta(B)$ must be invertible by a geometric series.
+
+The two conditions split neatly between the two models. An MA($q$) is always stationary, and it is invertible when the roots of $\theta(B)$ lie outside the unit circle. An AR($p$) is always invertible, since $\epsilon_t = \phi(B)\,y_t$ already gives the shocks in terms of finitely many observations, and it is stationary when the roots of $\phi(B)$ lie outside the unit circle.
 
 ## Autoregressive Moving-Average (ARMA) Models
 
@@ -219,7 +280,7 @@ $$
 \quad\text{for}\; k\ge1 .
 $$
 
-::: {.callout-note collapse="true"}
+::: {.callout-note .optional collapse="true"}
 ## Optional: the ARMA(1,1) autocovariance in full
 
 Expanding $\theta(B)/\phi(B)$ and collecting powers of $B$ gives
@@ -334,7 +395,7 @@ The most common test of this kind is the **Dickey-Fuller** test, and its *augmen
 
 That caveat matters more than usual here: it is notoriously hard to tell an AR(1) which is merely *close* to non-stationary (a root near one) from one which truly has a unit root, since both give a slowly decaying ACF, so these tests have low power against exactly the alternatives we care about (see Chatfield pages 262-264). In most applications it is not necessary to difference more than once, and the test is best used to choose between $d=1$ and $d=0$.
 
-::: {.callout-note collapse="true"}
+::: {.callout-note .optional collapse="true"}
 ## Optional: where the Dickey-Fuller test comes from
 
 The class of Dickey-Fuller tests consider evidence against the null hypothesis that the AR($p$) component has a unit root. Consider the AR(1) model $y_t = \phi y_{t-1} + \epsilon_t$; applying the differencing operator we obtain
@@ -398,7 +459,7 @@ f(y_1,\ldots,y_n| \phi_1,\ldots,\phi_p) &= f(y_n|F_{n-1}) f(y_{n-1}|F_{n-2}) \ld
 
 In general, the initialising term $f(y_1,\ldots,y_p|\phi_1,\ldots,\phi_p)$ --- the last factor of @eq-cond-lik --- may be hard to compute, it would depend for instance on how we instantiate the initial density $f(y_1|\{\phi\})$, this is not trivial as ideally we would like to condition on the infinite history of the process. To some extent, this term may be considered analogously to the burn-in period when we simulate from time-series models: we needed to give the simulation some time to reach a distribution which appeared stationary. What is typically done instead of maximising the full conditional likelihood (@eq-cond-lik), is to simply omit the initialising term and consider the likelihood up to a factor of this quantity. The justification is that when $n\gg p$ the nuisance term becomes a smaller and smaller component of the overall product, and thus it is asymptotically reasonable to ignore it.
 
-::: {.callout-note collapse="true"}
+::: {.callout-note .optional collapse="true"}
 ## Optional: an analogy you have seen before
 
 **Remark.** You will probably have seen a similar argument to the above been made previously when going from a discrete probability mass function (pmf) based likelihood to a probability density function (pdf) based definition of likelihood. Clearly, the probability of observing any data-point to be exactly $y_i\in\mathbb{R}$ is zero. The solution in this continuous case is to consider probability within a small interval and let this interval tend to zero. Recall:
@@ -451,7 +512,7 @@ and then $\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1
 2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the Yule-Walker estimate of Chapter 3. The three routes into AR estimation land in the same place.
 3.  The term we threw away is not mysterious here. For a stationary AR(1), $y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)$, so the *exact* likelihood is the above times $f(y_1)$. Keeping it costs one extra term out of $n$; dropping it is the "conditional" in conditional likelihood.
 
-The MA(1) case is genuinely different: there $\epsilon_t$ depends on the whole history of the series, the sum of squares is no longer quadratic in the parameter, and there is no closed form --- which is why `arima()` optimises numerically. You will construct that likelihood in Written exercise 2 and code it in Lab exercise 1.
+The MA(1) case is genuinely different: there $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form --- which is why `arima()` optimises numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 1.
 
 ### An Iterative Approach to Model Building
 
@@ -506,116 +567,119 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
 
 1.  **Reading a model off its polynomials.**
 
-    a.  Consider
+    a.  Consider the model
         $$
         y_t = \tfrac{2}{3}\,y_{t-2} + \epsilon_t + \epsilon_{t-1}.
         $$
-        State $p$ and $q$. Write the model in backshift form $\phi(B)y_t = \theta(B)\epsilon_t$, giving both polynomials explicitly. Find the roots of each polynomial, and hence decide whether the model is (i) stationary and (ii) invertible. State the condition you are applying in each case.
+        Move the lagged $y$ term to the left-hand side and write the model as $\phi(B)\,y_t = \theta(B)\,\epsilon_t$. State $p$ and $q$, find the roots of both polynomials, and decide whether the model is stationary and whether it is invertible.
 
-    b.  Do the same for the MA(2) of Chapter 8, $y_t = \epsilon_t - 0.7\epsilon_{t-1} - 0.6\epsilon_{t-2}$: find the roots of $\theta(B)$ and comment. Given your Week 8 answer for its ACF, what does this tell you about the relationship between a model being invertible and its ACF being "reasonable"?
+    b.  For the MA(1) model $y_t = \epsilon_t + 0.5\,\epsilon_{t-1}$, rearrange for $\epsilon_t$ and substitute repeatedly, as in @sec-invertibility, to write $\epsilon_t$ in terms of $y_t, y_{t-1}, y_{t-2}, \ldots$. Why does the remainder vanish? Check that the weights are the coefficients of the power series of $1/\theta(B)$.
 
-    c.  Identify $p$, $d$ and $q$ for the ARIMA model
+    c.  Find the roots of $\theta(B)$ for the MA(2) model $y_t = \epsilon_t - 0.7\,\epsilon_{t-1} - 0.6\,\epsilon_{t-2}$ of Week 8, Lab exercise 1(a). Is it invertible? Its ACF was perfectly reasonable: what does this tell you about the relationship between invertibility and the ACF?
+
+    d.  Identify $p$, $d$ and $q$ for the ARIMA model
         $$
         (1 - aB)\big(y_t - 2y_{t-1} + y_{t-2}\big) + c\,\epsilon_{t-3} = \epsilon_t - b\,\epsilon_{t-1}.
         $$
         *Hint: first recognise the bracket on the left as a repeated difference.*
 
-    d.  For the AR(2) model $y_t = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \epsilon_t$, write down $\phi(B)$ and find the condition on $\phi_1, \phi_2$ under which its roots are complex. What does a complex pair of roots do to the shape of the ACF?
+2.  **The AR(2).** Consider the model $y_t = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \epsilon_t$.
 
-    e.  Show that the stationarity condition for the AR(2) is equivalent to the three inequalities
+    a.  Write down $\phi(B)$, and find the condition on $\phi_1, \phi_2$ under which its roots are complex. What does a complex pair of roots do to the shape of the ACF?
+
+    b.  Show that the stationarity condition is equivalent to the three inequalities
         $$
         \phi_1 + \phi_2 < 1, \qquad \phi_2 - \phi_1 < 1, \qquad |\phi_2| < 1,
         $$
-        and sketch the resulting region in the $(\phi_1,\phi_2)$ plane. Mark on your sketch the sub-region in which the roots are complex.
+        and sketch the resulting region in the $(\phi_1,\phi_2)$ plane. Mark the sub-region in which the roots are complex.
 
-2.  **Conditional likelihood, and choosing between models.** In parts (a)--(c), $\{y_t\}$ is the AR(1) process $y_t = \phi y_{t-1} + \epsilon_t$ with $\epsilon_t \overset{iid}{\sim}\mathcal{N}(0,\sigma^2_\epsilon)$ and $|\phi|<1$, whose *conditional* log-likelihood and estimator $\hat\phi$ are derived in the worked AR(1) example of @sec-likelihood-construction.
+3.  **Conditional likelihood, and choosing between models.** In parts a and b, $\{y_t\}$ is the AR(1) process $y_t = \phi y_{t-1} + \epsilon_t$, with $\epsilon_t \overset{iid}{\sim}\mathcal{N}(0,\sigma^2_\epsilon)$ and $|\phi|<1$, whose conditional log-likelihood and estimator $\hat\phi$ are derived in the worked example of @sec-likelihood-construction.
 
-    a.  The *exact* likelihood keeps the initialising factor,
-        $$
-        f(y_{1:n}) = f(y_1)\prod_{t=2}^n f(y_t \mid y_{t-1}),
-        $$
-        where the stationary marginal is $y_1 \sim \mathcal{N}(0,\sigma^2_\epsilon/(1-\phi^2))$. Write out the exact log-likelihood in full. Show that $\partial l/\partial\phi$ now contains a term in $\phi/(1-\phi^2)$, so that --- unlike the conditional case --- there is no closed-form maximiser.
+    a.  The *exact* likelihood keeps the initialising factor $f(y_1)$, where $y_1 \sim \mathcal{N}(0,\sigma^2_\epsilon/(1-\phi^2))$. Write out the exact log-likelihood, and show that $\partial l/\partial\phi$ now contains a term in $\phi/(1-\phi^2)$, so that there is no closed-form maximiser. Why is dropping $f(y_1)$ asymptotically harmless, and when would it not be?
 
-    b.  Justify dropping $f(y_1)$: explain, in terms of the relative contribution of one factor out of $n$, why this is asymptotically harmless, and give one situation in which it would *not* be harmless.
+    b.  For the six observations $y_{1:6} = (1.2,\ 0.8,\ -0.3,\ -1.0,\ 0.4,\ 0.9)$, with mean known to be zero, compute $\hat\phi$ and the lag-1 sample autocorrelation $r_1 = c_1/c_0$, with $c_k = n^{-1}\sum_{t=k+1}^n y_t y_{t-k}$. The two numerators are identical: by which term do the two denominators differ?
 
-    c.  Take the six observations
-        $$
-        y_{1:6} = (1.2,\ 0.8,\ -0.3,\ -1.0,\ 0.4,\ 0.9),
-        $$
-        and assume the mean is known to be zero. Compute $\hat\phi$, and compute the lag-1 sample autocorrelation $r_1 = c_1/c_0$ using $c_k = n^{-1}\sum_{t=k+1}^n y_t y_{t-k}$. The two numerators are identical: identify exactly which term the two *denominators* differ by, and hence explain why the conditional MLE and the Yule-Walker estimate agree to $O(1/n)$ but not exactly.
+    c.  Write down the conditional log-likelihood of the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, reconstructing the unobserved $\epsilon_t$ from the data with the convention $\epsilon_0 = 0$. Why is there no closed-form maximiser here?
 
-    d.  Write down the conditional log-likelihood for the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$. Explain carefully how the unobserved $\epsilon_t$ are reconstructed from the data, given the convention $\epsilon_0 = 0$. Why is there no closed-form maximiser here, and what do we do instead?
-
-    e.  Three models are fitted to the same series of length $n = 200$, with maximised log-likelihoods and parameter counts (including the mean):
+    d.  Three models are fitted to the same series of length $n = 200$, with maximised log-likelihoods and parameter counts (including the mean)
         $$
-        \text{AR(1)}: \ l = -102.3,\ K = 2; \qquad
-        \text{AR(2)}: \ l = -101.8,\ K = 3; \qquad
-        \text{ARMA(1,1)}: \ l = -101.0,\ K = 3.
+        \begin{array}{lcc}
+        \text{model} & l & K \\
+        \hline
+        \text{AR(1)} & -102.3 & 2 \\
+        \text{AR(2)} & -101.8 & 3 \\
+        \text{ARMA(1,1)} & -101.0 & 3
+        \end{array}
         $$
-        Compute the AIC for each and state which model you would report. Then say why you would still look at the residual diagnostics before believing the answer.
+        Compute the AIC of each, and state which model you would report. Why would you still look at the residual diagnostics?
 
 ### Lab
 
-1.  **Coding a likelihood and optimising it: the MA(1).** In this exercise you build, by hand, the estimator that `arima()` hides from you.
+1.  **Coding a likelihood: the MA(1).**
 
-    a.  Write an R function `ma1_nll(theta, y)` returning the *negative* conditional log-likelihood of the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$ with $\epsilon_0 = 0$, profiled over $\sigma^2_\epsilon$ (that is, substitute $\hat\sigma^2_\epsilon(\theta) = n^{-1}\sum_t \hat\epsilon_t(\theta)^2$, so the function depends on $\theta$ alone). Use your answer to Written exercise 2(d).
+    a.  Complete the function `ma1_nll(theta, y)` below, which returns the negative conditional log-likelihood of the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, with $\epsilon_0 = 0$ and $\sigma^2_\epsilon$ profiled out, $\hat\sigma^2_\epsilon(\theta) = n^{-1}\sum_t \hat\epsilon_t(\theta)^2$. Use your answer to Written exercise 3(c).
 
-    b.  Simulate $n = 500$ observations with true $\theta = 0.6$. *Note the sign convention: R writes the MA polynomial as $1+b_1B$, so `arima.sim(n = 500, list(ma = -0.6))` gives our $\theta = 0.6$.* Evaluate `ma1_nll` on a grid $\theta \in (-0.95, 0.95)$ and plot the profile. Where is the minimum?
+    b.  Simulate $n = 500$ observations with $\theta = 0.6$, plot `ma1_nll` over a grid of $\theta \in (-0.95, 0.95)$, and locate its minimum with `optimize()`. Compare $\hat\theta$ and $\hat\sigma^2_\epsilon$ with the output of `arima(y, order = c(0, 0, 1), include.mean = FALSE)`.
 
-    c.  Use `optim()` (or `optimize()`, since this is one-dimensional) to locate $\hat\theta$, and recover $\hat\sigma^2_\epsilon$. Compare with `arima(y, order = c(0,0,1), include.mean = FALSE)`, remembering to flip the sign of R's `ma1` coefficient. Do they agree to two or three decimal places?
+    c.  Repeat the simulate-and-estimate step $200$ times. Is $\hat\theta$ roughly unbiased at $n = 500$? Compare the standard deviation of the $200$ estimates with the standard error that `arima()` reports for a single fit.
 
-    d.  Repeat the simulate-and-estimate step $200$ times and plot a histogram of $\hat\theta$. Is the estimator roughly unbiased at $n=500$? Compare the empirical standard deviation of your $200$ estimates with the standard error `arima()` reports for a single fit.
-
-    e.  Finally, simulate a series with $\theta = 1/0.6 \approx 1.67$ (a *non-invertible* MA(1)). Plot the profile of `ma1_nll` again over the same grid. What do you see, and how does it relate to Chapter 8 Written exercise 1(c) and to the invertibility condition of Written exercise 1(a)? What does `arima()` return for this series?
+    d.  Simulate a series with the non-invertible $\theta = 1/0.6 \approx 1.67$, and plot the profile of `ma1_nll` again. Where is the minimum, and what does `arima()` return? Explain using @sec-invertibility.
 
     ```{r}
     #| eval: false
     ma1_nll <- function(theta, y) {
       n <- length(y)
       eps <- numeric(n)
-      eps[1] <- y[1]                       # convention eps_0 = 0
-      for (t in 2:n) eps[t] <- y[t] + theta * eps[t - 1]
+      eps[1] <- y[1]              # convention eps_0 = 0
+      for (t in 2:n) {
+        ### your recursion for eps[t] here
+      }
       s2 <- mean(eps^2)
-      0.5 * n * (log(2 * pi * s2) + 1)     # profiled negative log-likelihood
+      # profiled negative log-likelihood
+      0.5 * n * (log(2 * pi * s2) + 1)
     }
 
     set.seed(1)
     y <- arima.sim(n = 500, list(ma = -0.6))
     grid <- seq(-0.95, 0.95, by = 0.01)
     plot(grid, sapply(grid, ma1_nll, y = y), type = "l",
-         xlab = expression(theta), ylab = "negative log-likelihood")
+         xlab = expression(theta), ylab = "negative log-lik.")
     optimize(ma1_nll, interval = c(-0.95, 0.95), y = y)
     arima(y, order = c(0, 0, 1), include.mean = FALSE)
     ```
 
-2.  **The Box-Jenkins loop.** You are given three simulated series, `data/series_a.csv`, `data/series_b.csv` and `data/series_c.csv`, and one real one, `data/ABC.csv`. For each, your job is to recover a plausible ARIMA($p,d,q$) specification.
+    **Tips:**
 
-    a.  For each series: plot it, and plot its sample ACF and PACF. Does it look stationary? If not, difference it and repeat.
+    -   R writes the MA polynomial as $1 + b_1 B$: `arima.sim(n = 500, list(ma = -0.6))` gives our $\theta = 0.6$, and `arima()` reports `ma1` $= -\hat\theta$.
 
-    b.  Support your decision about $d$ with an augmented Dickey-Fuller test, `tseries::adf.test(x, alternative = "stationary", k = 3)`. State clearly what the null hypothesis is, and therefore what a large p-value does and does not license you to conclude.
+2.  **The Box-Jenkins loop.** The files `data/series_a.csv`, `data/series_b.csv` and `data/series_c.csv` contain three simulated series, and `data/ABC.csv` a real one. For each of the four, find a plausible ARIMA($p,d,q$) model.
 
-    c.  From the ACF/PACF of the (differenced) series, propose $p$ and $q$ using the characteristic properties from Chapter 8. Fit the model with `arima()`.
+    a.  Plot the series and its sample ACF and PACF, and decide whether it needs differencing. Support your choice of $d$ with the augmented Dickey-Fuller test `adf.test(x, alternative = "stationary", k = 3)`: what is the null hypothesis, and what does a large p-value allow you to conclude?
 
-    d.  Check the residuals: `tsdiag()`, plus `Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = p + q)`. If the residuals are not consistent with white noise, revise your specification and go round again. Record how many iterations each series took.
+    b.  From the ACF and PACF of the (differenced) series, propose $p$ and $q$, and fit the model with `arima()`. Check the residuals with `tsdiag()` and with `Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = p + q)`, and revise the model until they are consistent with white noise.
 
-    e.  For your chosen model of each series, also fit one *neighbouring* model (one extra AR term, or one extra MA term) and compare AIC. Does AIC agree with the choice you made from the ACF/PACF? Where they disagree, say which you would follow and why.
+    c.  Fit one neighbouring model, with one extra AR or MA term, and compare the AIC of the two. Does AIC agree with your choice?
 
-    f.  Write down your final model for each of the four series in the form
-        $$
-        (1-\hat\phi_1 B - \cdots)(1-B)^{d} y_t = (1 - \hat\theta_1 B - \cdots)\epsilon_t,
-        $$
-        with your estimated coefficients substituted in.
+    d.  Write each final model as $(1-\hat\phi_1 B - \cdots)(1-B)^{d}\, y_t = (1 - \hat\theta_1 B - \cdots)\,\epsilon_t$, with the estimated coefficients substituted in.
 
     ```{r}
     #| eval: false
     library(tseries)
     x <- read.csv("data/series_a.csv")$x
-    par(mfrow = c(1, 3)); plot(x, type = "l"); acf(x, main = ""); pacf(x, main = "")
+    par(mfrow = c(1, 3))
+    plot(x, type = "l"); acf(x, main = ""); pacf(x, main = "")
     adf.test(x, alternative = "stationary", k = 3)
 
-    z <- diff(x)
-    mod <- arima(x, order = c(1, 1, 0))
+    ### your choice of order here
+    mod <- arima(x, order = c(1, 0, 0))
     tsdiag(mod, gof.lag = 20)
-    Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = 1)
+    Box.test(residuals(mod), lag = 20, type = "Ljung-Box",
+             fitdf = 1)
     AIC(mod)
     ```
+
+    **Tips:**
+
+    -   Remember the first step of the Box-Jenkins checklist: a deterministic trend or season is modelled and removed first, as in Week 6.
+
+    -   The Ljung-Box p-values plotted by `tsdiag()` do not subtract the degrees of freedom of the fit; quote those of `Box.test()` with `fitdf = p + q`.

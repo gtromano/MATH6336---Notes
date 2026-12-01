@@ -59,7 +59,7 @@ y_{n+3}=\phi y_{n+2} + \epsilon_{n+3}= \phi^3 y_{n} +&\phi^2 \epsilon_{n+1} & + 
 + \epsilon_{n+3}\;.
 \end{array}
 $$
-The dependence of $y_{n+k}$ on what we have observed is carried entirely by the coefficient $\phi^k$ of $y_n$, decaying geometrically; everything else on the right is future noise, invisible at time $n$. The coefficients attached to those future innovations, $1,\phi,\phi^2,\ldots$, are exactly the weights $\psi_j=\phi^j$ of the infinite moving average representation $y_t=(1-\phi B)^{-1}\epsilon_t$ from Week 8, which is what makes the general treatment below possible.
+The dependence of $y_{n+k}$ on what we have observed is carried entirely by the coefficient $\phi^k$ of $y_n$, decaying geometrically; everything else on the right is future noise, invisible at time $n$. The coefficients attached to those future innovations, $1,\phi,\phi^2,\ldots$, are exactly the weights $\psi_j=\phi^j$ of the infinite moving average representation $y_t=(1-\phi B)^{-1}\epsilon_t$ from Week 9, which is what makes the general treatment below possible.
 
 The same substitution gives two further facts. For an **MA($q$)** model, $y_{n+k}$ contains no term in $\epsilon_n,\epsilon_{n-1},\ldots$ once $k>q$: beyond $q$ steps the past has been forgotten completely. For the non-stationary **IMA($1,1$)** model $y_t=y_{t-1}+\epsilon_t-\theta\epsilon_{t-1}$ --- that is the ARIMA($0,1,1$), also called an *integrated moving average* --- it gives
 $$
@@ -143,6 +143,9 @@ V_k=\sigma^2_\epsilon\left\{1+(k-1)(1-\theta)^2\right\},
 $$
 which grows without bound: the limits keep widening instead of settling down.
 
+::: {.cut}
+**Removal candidate** (*a second worked example of the same point: the IMA($1,1$) forecast function and its unbounded $V_k$ have just been derived, and the random walk is simply its $\theta=0$ case; ~4 minutes*).
+
 **Example (a random walk, for contrast).** Take the simplest non-stationary model, $y_t=y_{t-1}+\epsilon_t$ (the IMA($1,1$) with $\theta=0$), again with $\sigma^2_\epsilon=1$ and $y_n=3$. Here every $\psi_j=1$, so $\hat{y}_{n,k}=y_n=3$ for every $k$ and $V_k=\sigma^2_\epsilon k$. The forecast function is flat --- the best guess about tomorrow is today --- and the interval is $3\pm1.96\sqrt{k}$:
 $$
 k=1:\ (1.04,\,4.96), \qquad
@@ -150,6 +153,7 @@ k=4:\ (-0.92,\,6.92), \qquad
 k=100:\ (-16.6,\,22.6).
 $$
 Compare the AR(1) above, where the interval stopped at $\pm3.27$ however far ahead we looked. Here it grows like $\sqrt{k}$ and never stops. That is the practical meaning of non-stationarity for a forecaster: there is no long-run level to fall back on, so the honest uncertainty is unbounded.
+:::
 
 ### Forecasts in R
 
@@ -260,11 +264,11 @@ So large recent shocks imply a large conditional variance for the next shock, an
 #| fig-height: 3.5
 #| message: false
 #| code-fold: true
-library(TSA)
-# first element of alpha is the intercept, second the ARCH term
+# TSA::garch.sim, without library(TSA), which would mask stats::arima and acf.
+# The first element of alpha is the intercept, the second the ARCH term
 par(mfrow=c(1,2))
-plot(garch.sim(alpha=c(1, 0),   n=500), type='l', xlab="t", ylab="alpha_1 = 0")
-plot(garch.sim(alpha=c(1, 0.9), n=500), type='l', xlab="t", ylab="alpha_1 = 0.9")
+plot(TSA::garch.sim(alpha=c(1, 0),   n=500), type='l', xlab="t", ylab="alpha_1 = 0")
+plot(TSA::garch.sim(alpha=c(1, 0.9), n=500), type='l', xlab="t", ylab="alpha_1 = 0.9")
 ```
 
 We will not develop the theory of this process --- for this module, the ARCH is a process to understand, simulate and fit, not to analyse. Three of its properties are worth stating, without proof, because they explain why it is exactly the right noise for financial returns: the process has mean zero; it is serially *uncorrelated*, so it is precisely a **dependent white noise** --- flat ACF, structure in the squares, as in @fig-acf-sandp; and provided $\alpha_1+\ldots+\alpha_m<1$ (the analogue of $|\phi|<1$ for an autoregression) it is stationary, with constant unconditional variance $\alpha_0/(1-\alpha_1-\ldots-\alpha_m)$.
@@ -280,7 +284,7 @@ If an ARCH($m$) does look appropriate, the order $m$ is chosen from the **PACF o
 3. check that the ACF and PACF of $\{a^2_t\}$ are *not* --- the ARCH effect, and the evidence that $\{a_t\}$ is a dependent white noise;
 4. set $m$ to the highest lag at which the PACF of $\{a^2_t\}$ is significantly non-zero.
 
-For the S&P 500 squared returns in @fig-acf-sandp many lags lie outside the bands, partly because $n\approx10{,}000$ makes those bands very narrow. Reading the low lags, where the interesting behaviour is, lag $5$ is arguably the last clearly large one, so an ARCH(5) is a reasonable proposal. The parameters are estimated by *(conditional) maximum likelihood*: the volatility recursion turns the data into a likelihood, whose first $m$ terms are dropped because the recursion cannot start without them, and the rest is maximised numerically --- exactly as for the MA models of Week 9. The likelihood does need a distribution for the driving noise: the default is $\epsilon_t\sim\mathcal{N}(0,1)$, but real returns have heavier tails than a Gaussian-driven ARCH can produce, so a $t$ density is often used instead --- the `cond.dist` argument, which you will try in Lab exercise 2(d). In practice this is a one-liner with the `fGarch` package, which reports $\alpha_0$ under the name `omega`:
+For the S&P 500 squared returns in @fig-acf-sandp many lags lie outside the bands, partly because $n\approx10{,}000$ makes those bands very narrow. Reading the low lags, where the interesting behaviour is, lag $5$ is arguably the last clearly large one, so an ARCH(5) is a reasonable proposal. The parameters are estimated by *(conditional) maximum likelihood*: the volatility recursion turns the data into a likelihood, whose first $m$ terms are dropped because the recursion cannot start without them, and the rest is maximised numerically --- exactly as for the MA models of Week 9. The likelihood does need a distribution for the driving noise: the default is $\epsilon_t\sim\mathcal{N}(0,1)$, but real returns have heavier tails than a Gaussian-driven ARCH can produce, so a $t$ density is often used instead --- the `cond.dist` argument, which you will try in Lab exercise 3(d). In practice this is a one-liner with the `fGarch` package, which reports $\alpha_0$ under the name `omega`:
 
 ```{r}
 #| message: false
@@ -297,189 +301,242 @@ There is one loose end left in this module, and it was left deliberately, in Wee
 
 To a change-in-mean model, those excursions are indistinguishable from genuine shifts in the signal. The typical symptom is that, under positive temporal dependence, we **overestimate the number of changepoints**: the algorithm places spurious changes to track what is really just autocorrelated noise. Residual diagnostics can help you spot this: check the ACF of the residuals from your segmentation, exactly as you have done for every model fitted in this half of the module, starting with the trend models of Week 6.
 
-What can be done? The change-in-slope model of Week 2 is one pragmatic way of accounting for smoothly drifting behaviour without adding spurious mean shifts. But the honest answer is to model both things at once, and now --- unlike in Week 5 --- we have the language to say what that means. One such model is **DeCAFS** [@romano2021detecting], which combines the two halves of this module in a single equation: an AR(1) noise process, exactly the one of Week 8, sitting *around* a signal that is allowed to change abruptly, exactly as in Weeks 1--5. DeCAFS (Detecting Changes in Autocorrelated and Fluctuating Series) detects abrupt changes in the mean in the presence of autocorrelated noise and local fluctuations, and does so with a penalised-cost formulation solved by a dynamic-programming recursion --- the same ideas as the optimal partitioning and PELT algorithms of Weeks 3 and 4, extended to a dependent noise process.
+What can be done? The change-in-slope model of Week 2 is one pragmatic way of accounting for smoothly drifting behaviour without adding spurious mean shifts. But the honest answer is to model both things at once, and now --- unlike in Week 5 --- we have the language to say what that means. One such model is **DeCAFS**, for Detecting Changes in Autocorrelated and Fluctuating Signals [@romano2021detecting], which combines the two halves of this module in a single model: an AR(1) noise process, exactly the one of Week 8, sitting *around* a signal that is allowed to change abruptly, exactly as in Weeks 1--5, and to fluctuate locally in between. Written out, for $t=1,\ldots,n$,
+$$
+y_t = \mu_t + \epsilon_t,
+$$
+and, for $t=2,\ldots,n$,
+$$
+\begin{aligned}
+\mu_t &= \mu_{t-1} + \eta_t + \delta_t, &\qquad \eta_t &\overset{\text{iid}}{\sim} \mathcal{N}(0,\sigma^2_\eta),\\
+\epsilon_t &= \phi\,\epsilon_{t-1} + \nu_t, &\qquad \nu_t &\overset{\text{iid}}{\sim} \mathcal{N}(0,\sigma^2_\nu),
+\end{aligned}
+$$
+with $0\le\phi<1$ and $\epsilon_1\sim\mathcal{N}\left(0,\sigma^2_\nu/(1-\phi^2)\right)$, so that the noise is a stationary AR(1). The jumps $\delta_t$ are zero except immediately after one of the $m$ changepoints $0<\tau_1<\cdots<\tau_m<n$, that is $\delta_t=0$ unless $t=\tau_j+1$ for some $j$. So the signal is a random walk, whose steps $\eta_t$ are the local fluctuations, with abrupt changes $\delta_t$ added at the changepoints. Note the roles of the symbols: here $\epsilon_t$ is the AR(1) noise process itself, and the white noise driving it is $\nu_t$.
+
+The model nests much of this module:
+
+- $\sigma^2_\eta=0$ and $\phi=0$: a piecewise constant mean in i.i.d. Gaussian noise, the change-in-mean model of Weeks 1--5;
+- $\sigma^2_\eta=0$ alone: changes in mean with AR(1) noise;
+- $\phi=0$ alone: a random walk plus i.i.d. noise, with abrupt changes;
+- no changes ($m=0$) and $\sigma^2_\eta=0$: the stationary AR(1) of Week 8 around a constant mean;
+- no changes, $\sigma^2_\eta=0$ and $\phi=0$: an i.i.d. Gaussian sequence, the null hypothesis of the CUSUM test of Week 2.
+
+DeCAFS estimates the number and the locations of the changepoints by minimising a penalised cost: minus twice the log-likelihood of this model, plus a penalty $\beta$ for each changepoint, with $\phi$, $\sigma^2_\eta$ and $\sigma^2_\nu$ estimated robustly from the data beforehand. The AR(1) noise carries dependence across the changepoints, so optimal partitioning and PELT cannot be applied as they stand; the minimisation is still exact, by a dynamic-programming recursion that extends the ideas of Weeks 3 and 4 to a dependent noise process.
 
 The practical payoff is exactly the situation this chapter has been studying: series --- financial ones very much included --- that show *both* serial dependence *and* sudden shifts. A change-in-mean method from Week 3 applied to such a series chases the autocorrelation and over-segments; an ARMA model from Week 8 applied to it smears the abrupt shifts into spuriously high dependence. A model that contains both components can attribute the slow wandering to the noise and the jumps to the signal, and estimate each honestly. The details are beyond this module, but the message is not: the two halves you have studied are not two subjects --- they are the two components of one model of real data.
 
 ## The Simpsons, one last time
 
-We close the module by keeping the promise of Week 6 and asking: how will The Simpsons do in the future? The plan is the module in miniature. First, the tools of Weeks 1--5: segment the ratings series, so that we know which stretch of the data still describes the show as it is *now*. Then, the tools of Weeks 6--10: fit a time-series model to that final segment, and forecast beyond the end of the data, with honest intervals.
+We close the module by keeping the promise of Week 6 and asking: how will The Simpsons do in the future? The plan is the module in miniature. First, the tools of Weeks 1--5: segment the ratings series, so that we know which stretch of the data still describes the show as it is *now*. Then, the tools of Weeks 6--10: fit a time-series model to that final segment, and forecast beyond the end of the data, with honest intervals. Finally, since some of the future has already aired, we check the forecast against it.
 
-We load the ratings and refit the piecewise linear regression of the Week 4 and Week 5 exercises --- `cpt.reg` with PELT, each segment getting its own intercept and slope:
+For this last analysis we update the data, using the IMDb ratings of every rated episode, downloaded on 30 November 2026 from IMDb's public datasets [@imdb_datasets]. These are averages of IMDb users' votes: both the source and the scale differ from the TMDB ratings of Weeks 1--5, so the numbers below are not comparable with those of the changepoint half. To judge the forecast against reality, we hold out the last $h=12$ episodes, and fit everything to the episodes before them, as if the last twelve had not aired yet. We then refit the piecewise linear regression of the Week 4 and Week 5 exercises --- `cpt.reg` with PELT, each segment getting its own intercept and slope:
 
 ```{r}
 #| message: false
 #| warning: false
 library(changepoint)
 
-simpsons <- read.csv("extra/simpsons_episodes.csv")
-simpsons <- simpsons[-nrow(simpsons), ]      # drop the most recent, partial entry
-y <- simpsons$tmdb_rating
-n <- length(y)
+simpsons <- read.csv("extra/simpsons_episodes_imdb.csv")
+y_all <- simpsons$imdb_rating
+h <- 12                             # the last 12 episodes are held out
+n <- length(y_all) - h
+y <- y_all[1:n]
 
-X <- cbind(y, 1, 1:n)
-seg <- cpt.reg(X, method = "PELT")
+seg <- cpt.reg(cbind(y, 1, 1:n), method = "PELT")
 cpts(seg)
 ```
 
+The file holds `r length(y_all)` rated episodes, from season 1 to episode `r simpsons$number_in_season[length(y_all)]` of season `r simpsons$season[length(y_all)]`, so the fit uses the first $n=`r n`$.
+
 ```{r}
 #| label: fig-simpsons-seg
-#| fig-cap: "The Simpsons episode ratings with the fitted piecewise linear segmentation. The final changepoint defines the segment we forecast from."
+#| fig-cap: "IMDb ratings of the first n episodes of The Simpsons, with the fitted piecewise linear segmentation and its changepoints (in red). The final changepoint defines the segment we forecast from."
 #| fig-height: 3.5
 plot(seg, ylab = "rating", xlab = "episode", pch = 16)
 abline(v = cpts(seg), col = "red")
 ```
 
-The story is the one the changepoint half told us: a rise, the long classic plateau, the decline --- and a final change, here at episode `r max(cpts(seg))`, after which the ratings sit on their own, most recent regime. Only that last segment describes the show today, so it is the only honest basis for a forecast (Written exercise 2 makes this point precise: averaging over pre-change episodes would bias every prediction). We extract it:
+The story is the one the changepoint half told us: a rise to a peak in season `r simpsons$season[cpts(seg)[1]]`, a decline over the following seasons, then a slower one --- and a final change at episode `r max(cpts(seg))`, after which the ratings sit on their own, most recent and almost flat regime. That regime starts in season `r simpsons$season[max(cpts(seg)) + 1]`, in `r simpsons$air_year[max(cpts(seg)) + 1]`. Only that last segment describes the show today, so it is the only honest basis for a forecast: averaging over the earlier regimes would pull every prediction towards the classic era (Lab exercise 1(d) computes by how much). We extract it, together with its time index:
 
 ```{r}
 tau <- max(cpts(seg))
 y_last <- y[(tau + 1):n]
+t_last <- (tau + 1):n
 length(y_last)
 ```
 
+**A forecasting model compatible with the segmentation.** The segmentation is a piecewise *linear* regression: on the final segment, it fits a line $\beta_0+\beta_1t$. A stationary ARMA model fitted to the segment would ignore that slope, and revert to a constant mean. Instead, we keep the segment's line as the deterministic part, and let the noise around it be an AR(1):
+$$
+y_t=\beta_0+\beta_1t+u_t,\qquad u_t=\phi\,u_{t-1}+\epsilon_t,\qquad t=\tau+1,\ldots,n.
+$$
+This is the regression with correlated errors from the start of this chapter, so the forecast extrapolates both the line and the error structure,
+$$
+\hat{y}_{n,k}=\beta_0+\beta_1(n+k)+\phi^k u_n,
+$$
+and its forecast error variance is the $V_k$ of the AR(1), since the line carries no uncertainty once the parameters are known. In R, the line enters `arima()` through the argument `xreg`, which takes the time index (named `t`, so that its coefficient is labelled):
+
 ```{r}
-#| label: fig-simpsons-acf
-#| fig-cap: "Sample ACF and PACF of the final segment of the ratings."
-#| fig-height: 3.5
-par(mfrow = c(1, 2))
-acf(y_last, main = "final segment")
-pacf(y_last, main = "final segment")
+mod <- arima(y_last, order = c(1, 0, 0), xreg = cbind(t = t_last))
+mod
 ```
 
-Which model? The segment is short --- a few dozen episodes --- so the white-noise bands on these plots sit at $\pm 2/\sqrt{`r length(y_last)`} \approx \pm `r round(2/sqrt(length(y_last)), 2)`$, and almost nothing could clear them. There is no evidence for anything beyond lag one, and with this little data there is no basis for estimating anything richer: a low-order autoregression is the most we can honestly ask for, so we fit an AR(1) (the lab lets you check this choice against the AIC) and forecast the next twelve episodes:
+The fitted line is almost exactly the final segment's line from `cpt.reg` (the last row of `param.est(seg)$beta`), and it is nearly flat: it loses `r round(-100 * coef(mod)[["t"]], 2)` rating points every hundred episodes. The autoregressive coefficient is small too, $\hat\phi=`r round(coef(mod)[["ar1"]], 2)`$, well within two standard errors of zero. Before forecasting, we check the residuals, as for every model in this half of the module:
 
 ```{r}
-mod <- arima(y_last, order = c(1, 0, 0))
-mod
-fc <- predict(mod, n.ahead = 12)
+#| label: fig-simpsons-resid
+#| fig-cap: "Sample ACF and PACF of the residuals of the linear trend plus AR(1) fit to the final segment."
+#| fig-height: 3.5
+par(mfrow = c(1, 2))
+acf(residuals(mod), main = "residuals")
+pacf(residuals(mod), main = "residuals")
+```
+
+```{r}
+Box.test(residuals(mod), lag = 10, type = "Ljung-Box", fitdf = 1)
+```
+
+Nothing is left: with `r length(y_last)` observations the white-noise bands sit at $\pm 2/\sqrt{`r length(y_last)`} \approx \pm `r round(2/sqrt(length(y_last)), 2)`$, every bar is inside them, and the Ljung-Box test does not reject. Once the line is removed there is in fact little dependence to model at all, and the AR(1) term is hardly needed (Lab exercise 1(b) checks this against the AIC). We now forecast the twelve held-out episodes, passing their time index to `predict()` through `newxreg`, and count how many of the real ratings fall inside the $95\%$ intervals:
+
+```{r}
+M <- (n + 1):(n + h)
+fc <- predict(mod, n.ahead = h, newxreg = M)
+lower <- fc$pred - 1.96 * fc$se
+upper <- fc$pred + 1.96 * fc$se
+sum(y_all[M] >= lower & y_all[M] <= upper)
 ```
 
 ```{r}
 #| label: fig-simpsons-forecast
-#| fig-cap: "Forecasting the next twelve episodes from the final segment: the AR(1) forecast function (green) with 95% prediction intervals."
+#| fig-cap: "Forecasting the twelve held-out episodes from the final segment. Black: the last 60 ratings used in the fit, with the fitted line in grey; green: the forecast function with 95% prediction intervals; red: the real ratings of the held-out episodes."
 #| fig-height: 4
-h <- 12
-M <- (n + 1):(n + h)
-plot((tau + 1):n, y_last, xlim = c(tau + 1, n + h),
-     ylim = range(y_last) + c(-2.5, 2.5), type = "b", pch = 16,
+past <- (n - 59):n
+plot(past, y[past], xlim = c(n - 59, n + h),
+     ylim = range(y[past], y_all[M], lower, upper), pch = 16,
      xlab = "episode", ylab = "rating")
+abline(a = coef(mod)[["intercept"]], b = coef(mod)[["t"]], col = "grey60")
 lines(M, fc$pred, type = "b", col = "darkgreen", pch = 17)
-lines(M, fc$pred + 1.96 * fc$se, col = "darkgreen", lty = 2)
-lines(M, fc$pred - 1.96 * fc$se, col = "darkgreen", lty = 2)
+lines(M, lower, col = "darkgreen", lty = 2)
+lines(M, upper, col = "darkgreen", lty = 2)
+points(M, y_all[M], col = "red", pch = 16)
 abline(v = n + 0.5, col = "grey60", lty = 3)
 ```
 
-Read the picture with this chapter's eyes. The forecast function does what every stationary AR(1) forecast does: it starts from the last observation and slides geometrically back to the segment mean --- the show's recent average, not its classic-era glory. And the intervals are *wide*: the residual standard deviation of this segment is around one rating point, so the 95% band spans roughly two points either side, on a scale where the whole history of the show lives between about five and eight. That width is not a failure of the method; it **is** the lesson. The final segment is short, recent episodes are noisily rated, and a forecast built on a few dozen noisy observations *should* admit that it knows little. A model that quoted narrow intervals here would simply be lying, and everything in this chapter --- $V_k$, its limit, the honest widening --- is the machinery for not lying.
+```{r}
+#| include: false
+out <- which(y_all[M] < lower | y_all[M] > upper)
+```
+
+Read the picture with this chapter's eyes. With $\hat\phi$ this close to zero, the memory of the last episode is spent within a step: the forecast function is the segment's line, at about `r round(mean(fc$pred), 1)`, and the intervals reach their limit, $\pm 1.96\,\hat\sigma_y \approx \pm `r round(1.96 * fc$se[h], 2)`$, almost at once. Against the real ratings, the intervals do their job: `r sum(y_all[M] >= lower & y_all[M] <= upper)` of the `r h` held-out episodes fall inside them, close to the $95\%$ promised, and the one outside is *`r simpsons$title[n + out]`*, rated `r y_all[n + out]`.
+
+The point forecast fares less well. Of the `r h` held-out ratings, `r sum(y_all[M] > fc$pred)` sit above it, and their average, `r round(mean(y_all[M]), 2)`, is `r round(mean(y_all[M] - fc$pred), 2)` rating points above the forecast: the most recent episodes are rated more kindly than the rest of the final segment. This may be a genuine revival, the start of a new segment still too short for any penalty to accept. Or it may simply be that recently aired episodes are rated by fewer, and keener, viewers: the held-out episodes have a median of `r round(median(simpsons$imdb_votes[M]))` votes each, against `r round(median(simpsons$imdb_votes[t_last]))` over the final segment. The forecast cannot tell the two apart, because it assumes that the final segment has not ended; holding out the last episodes is how we check that assumption. Here, the intervals were honest, but the level they are centred on may already be out of date.
 
 And that is the module. The first half found the changes: it told us when the level shifted, when the decline began, and which stretch of data still speaks for the present. The second half modelled what happens *between* the changes --- trend, dependence, ARMA --- and then, this week, pushed beyond the data altogether, with forecasts that carry their own uncertainty. Neither half is enough on its own: without the segmentation the forecast would average over regimes that no longer exist, and without the time-series models the segmentation would end at the last changepoint with nothing to say about tomorrow. Put together, they answer the two questions any real series poses: *what happened?* --- and *what happens next?*
 
 ## Exercises
 
-### Written exercises
-
-1.  **Forecast functions and how fast the uncertainty grows.** Throughout, write $\hat{y}_{n,k}$ for the $k$-step-ahead forecast made at time $n$, and $V_k = \text{Var}(y_{n+k} - \hat{y}_{n,k})$.
-
-    a.  For the stationary AR(1) model $y_t = \phi y_{t-1} + \epsilon_t$ with $|\phi|<1$, show by repeated substitution that
-        $$
-        \hat{y}_{n,k} = \phi^k y_n .
-        $$
-        What is $\lim_{k\to\infty}\hat{y}_{n,k}$, and what would the answer be if the model had a non-zero mean $\mu_y$?
-
-    b.  For the same model show that
-        $$
-        V_k = \sigma^2_\epsilon\big(1 + \phi^2 + \cdots + \phi^{2(k-1)}\big) = \sigma^2_y\big(1 - \phi^{2k}\big),
-        \qquad \sigma^2_y = \frac{\sigma^2_\epsilon}{1-\phi^2}.
-        $$
-        What does $V_k$ tend to as $k\to\infty$, and why is that the *right* answer?
-
-    c.  Sketch $\hat{y}_{n,k} \pm 2\sqrt{V_k}$ against $k$ for $\phi = 0.5$ and for $\phi = 0.95$, taking $y_n > 0$ and $\sigma^2_\epsilon = 1$. Describe in words what happens to the forecast function and to the interval as $\phi \to 1$.
-
-    d.  For the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, obtain $V_1$ and $V_k$ for $k \ge 2$. Why does the forecast error variance stop growing after one step, and what is the forecast $\hat{y}_{n,k}$ for $k \ge 2$?
-
-    e.  For the non-stationary IMA(1,1) model $y_t = y_{t-1} + \epsilon_t - \theta\epsilon_{t-1}$, use the (formal) infinite moving-average weights $\psi_0 = 1$, $\psi_j = 1-\theta$ for $j \ge 1$ to show that
-        $$
-        \hat{y}_{n,k} = \hat{y}_{n,1} \quad \text{for all } k \ge 1,
-        \qquad
-        V_k = \sigma^2_\epsilon\big\{1 + (k-1)(1-\theta)^2\big\}.
-        $$
-        Contrast the growth of $V_k$ here with your answer in (b): what is the practical consequence of forecasting a series that needed differencing?
-
-2.  **Forecasting after a changepoint.** Let $y_{1:n}$ carry a single change in mean at a *known* location $\tau$:
-    $$
-    y_t = \begin{cases} \mu_1 + \epsilon_t & t \le \tau \\ \mu_2 + \epsilon_t & t > \tau \end{cases}
-    \qquad \Delta = \mu_2 - \mu_1 ,
-    $$
-    with $\{\epsilon_t\}$ a white noise with variance $\sigma^2$. We want to forecast $y_{n+1}$, an observation from the *post*-change regime.
-
-    a.  The simplest forecast that ignores the changepoint is the global average $\bar{y}_{1:n}$. Show that
-        $$
-        \mathbb{E}\left(\bar{y}_{1:n}\right) = \mu_2 - \frac{\tau}{n}\,\Delta ,
-        $$
-        so that as a predictor of $y_{n+1}$ it carries a bias of $-\tau\Delta/n$. Evaluate this bias for $n = 700$, $\tau = 500$ and a decline of $\Delta = -1.5$ rating points, and hence explain in one sentence why we fit and forecast from $y_{(\tau+1):n}$ only.
-
-    b.  Now the price of doing the right thing. Forecasting from the final segment leaves us $n - \tau$ observations instead of $n$. Suppose the post-change segment is modelled as an AR(1). Explain *qualitatively* how the width of an honest prediction interval built from the segment compares with one built from the full series: which ingredients of $\hat{y}_{n,k} \pm 1.96\sqrt{V_k}$ are unaffected by the smaller sample, and which are estimated more noisily? To fix ideas, compare the standard error of a sample mean based on $n - \tau = 200$ observations with one based on all $n = 700$ (take $\sigma = 1$): by what factor does it grow? Frame your answer as a bias/variance trade-off: what does using the full series buy, and what does it cost?
-
-    c.  Discarding $y_{1:\tau}$ throws away most of the data even though the *noise* did not change at $\tau$ --- only the mean did. In the light of the DeCAFS discussion in this chapter, explain what one could do instead of discarding the pre-change data, and why a model that contains both the changepoints and the noise dependence can use all $n$ observations to estimate the noise parameters while still forecasting from the current regime.
-
 ### Lab
 
-1.  **The Simpsons, hands-on.** This lab reproduces, and interrogates, the closing analysis of the chapter. The data are in `extra/simpsons_episodes.csv`.
+1.  **The Simpsons, hands-on.** We reproduce, and question, the closing analysis of this chapter. The data are in `extra/simpsons_episodes_imdb.csv`.
 
-    a.  Load the ratings (code below), and segment the series with the piecewise linear regression fit used in the chapter: `cpt.reg` on `cbind(y, 1, 1:n)` with `method = "PELT"`. Report the changepoints, and hence the episode at which the final segment begins.
+    a.  Load the ratings, hold out the last $h = 12$ episodes, and segment the remaining $n$ with `cpt.reg` on `cbind(y, 1, 1:n)` and `method = "PELT"`. Report the changepoints, and the season and year in which the final segment begins.
 
-    b.  Extract the post-changepoint segment. How many observations does it contain, and where do the white-noise bands $\pm 2/\sqrt{n_{\text{seg}}}$ on its correlogram sit? Plot the ACF and PACF of the segment: how much structure could plots this short realistically resolve? Propose a low AR order, and back your choice up by comparing the AIC of `arima()` fits of orders $0$, $1$ and $2$.
+    b.  The skeleton fits a linear trend plus AR(1) errors to the final segment. Compare its intercept and slope with the last row of `param.est(seg)$beta`. Check the residuals with their ACF, PACF and a Ljung-Box test, and compare the AIC of the fit with that of the same model with AR order $0$ and $2$.
 
-    c.  Fit your chosen model to the final segment and produce $h = 12$ step-ahead forecasts with `predict()`. Plot the segment, the forecast function and the $95\%$ intervals $\hat{y}_{n,k} \pm 1.96\sqrt{V_k}$. Where does the forecast function settle, and how does that value compare with the show's classic-era ratings?
+    c.  Plot the forecasts of the $h$ held-out episodes, their $95\%$ intervals and the real ratings. How many real ratings fall inside the intervals, and how many above the forecast?
 
-    d.  The verdict: are the ratings forecast to recover? Answer honestly, in two parts --- what the point forecast says, and what the intervals say. How wide are the intervals relative to the range of the whole ratings series, and what feature of the analysis (think: the length of the segment you fitted to) makes them so wide? Is that width a defect of the method or a property of the question?
+    d.  Ignoring the changepoints, one could forecast every episode by the average of all $n$ ratings. For a single change in mean, $y_t=\mu_1+\epsilon_t$ for $t\le\tau$ and $y_t=\mu_2+\epsilon_t$ for $t>\tau$, with $\Delta=\mu_2-\mu_1$, show that
+        $$
+        \mathbb{E}\left(\bar{y}_{1:n}\right)=\mu_2-\frac{\tau}{n}\,\Delta .
+        $$
+        Evaluate this bias with $\tau$ the last changepoint and $\mu_1,\mu_2$ the mean ratings before and after it. Then compare $\bar{y}_{1:n}$ and your forecasts from (c) with the held-out ratings: which is closer, and does that settle which one to use?
 
     ```{r}
     #| eval: false
     library(changepoint)
-    simpsons <- read.csv("extra/simpsons_episodes.csv")
-    simpsons <- simpsons[-nrow(simpsons), ]
-    y <- simpsons$tmdb_rating
-    n <- length(y)
+    simpsons <- read.csv("extra/simpsons_episodes_imdb.csv")
+    y_all <- simpsons$imdb_rating
+    h <- 12
+    n <- length(y_all) - h
+    y <- y_all[1:n]
 
     seg <- cpt.reg(cbind(y, 1, 1:n), method = "PELT")
-    cpts(seg)
-
     tau <- max(cpts(seg))
     y_last <- y[(tau + 1):n]
+    t_last <- (tau + 1):n
 
-    # (b) diagnostics and order choice
-    par(mfrow = c(1, 2)); acf(y_last); pacf(y_last)
-    sapply(0:2, function(p) AIC(arima(y_last, order = c(p, 0, 0))))
+    mod <- arima(y_last, order = c(1, 0, 0), xreg = cbind(t = t_last))
+    ### your code here: residual checks and AIC
 
-    # (c) fit and forecast
-    mod <- arima(y_last, order = c(1, 0, 0))
-    fc <- predict(mod, n.ahead = 12)
+    M <- (n + 1):(n + h)
+    fc <- predict(mod, n.ahead = h, newxreg = M)
+    ### your code here: plot, and compare with y_all[M]
     ```
 
-2.  **Volatility in a financial series.** We use `data/Microsoft.txt`: $407$ monthly closing prices, March 1986 to January 2020, which give $406$ log returns.
+    **Tips:**
 
-    a.  Load the prices $y_t$ and form the log returns $r_t = \log y_t - \log y_{t-1}$ with `diff(log(y))`. Plot both series. Identify by eye the episodes of high volatility, and check the mean of $r_t$ --- is it close to zero, as the chapter claims for financial returns?
+    -   `simpsons$season[tau + 1]` and `simpsons$air_year[tau + 1]` locate the start of the final segment.
+    -   The residuals of an `arima()` fit are the estimated innovations $\hat\epsilon_t$, so `Box.test(..., fitdf = 1)` applies to them.
 
-    b.  Plot `acf(r)`, `pacf(r)`, `acf(r^2)` and `pacf(r^2)` on one page. Back up your reading with `Box.test(r, lag = 10, type = "Ljung-Box")` and `Box.test(r^2, lag = 10, type = "Ljung-Box")`. Is there an ARCH effect? Say precisely which of the four plots and which of the two tests carries the evidence.
+2.  **Forecast functions, by hand and in R.** Write $\hat{y}_{n,k}$ for the forecast of $y_{n+k}$ made at time $n$, and $V_k=\text{Var}(y_{n+k}-\hat{y}_{n,k})$.
 
-    c.  Propose an ARCH order $m$ from the PACF of the squared returns (part (b) will have shown that the returns themselves are nearly uncorrelated, so a constant conditional mean $\mu_t = \mu$ is enough). Fit the model with `fGarch::garchFit(r ~ garch(m, 0), data = r, trace = FALSE)`. Report $\hat\alpha_0,\ldots,\hat\alpha_m$ --- note that `garchFit` calls $\alpha_0$ `omega` --- and check that $\sum_i \hat\alpha_i < 1$, i.e. that your fitted model is stationary. Compare $\hat\alpha_0/(1-\sum_i\hat\alpha_i)$ with the sample variance of $r_t$.
+    a.  For the AR(1) model $y_t-\mu=\phi(y_{t-1}-\mu)+\epsilon_t$, with $|\phi|<1$, show by repeated substitution that
+        $$
+        \hat{y}_{n,k}=\mu+\phi^k(y_n-\mu),
+        \qquad
+        V_k=\sigma^2_\epsilon\,\frac{1-\phi^{2k}}{1-\phi^2}.
+        $$
+        What are the limits of $\hat{y}_{n,k}$ and $V_k$ as $k\to\infty$, and why are they the right answers?
 
-    d.  Extract the standardised residuals, `residuals(mod, standardize = TRUE)`, and repeat the diagnostics of (b) on $\hat\epsilon_t$ and $\hat\epsilon^2_t$. Has the ARCH effect been removed? Finally, refit with `cond.dist = "std"` (a $t$-distributed driving noise) and compare the two fits by AIC. Which do you prefer, and what feature of financial returns is the $t$ accommodating?
+    b.  For the IMA(1,1) model $y_t=y_{t-1}+\epsilon_t-\theta\epsilon_{t-1}$, show that $\hat{y}_{n,k}=y_n-\theta\epsilon_n$ for every $k\ge1$, and that $V_k=\sigma^2_\epsilon\{1+(k-1)(1-\theta)^2\}$. Contrast the growth of $V_k$ with (a).
+
+    c.  Check both results in R: fit the two models below with `arima()`, and compare the `pred` and `se` returned by `predict()` with your formulas, evaluated at the fitted parameters. Plot `se` against $k$ for the two models.
+
+    ```{r}
+    #| eval: false
+    set.seed(1)
+    y1 <- 10 + as.numeric(arima.sim(list(ar = 0.8), n = 300))    # AR(1), mu = 10, phi = 0.8
+    y2 <- cumsum(as.numeric(arima.sim(list(ma = -0.5), n = 300))) # IMA(1,1), theta = 0.5
+    mod1 <- arima(y1, order = c(1, 0, 0))
+    mod2 <- arima(y2, order = c(0, 1, 1))
+    fc1 <- predict(mod1, n.ahead = 20)
+    fc2 <- predict(mod2, n.ahead = 20)
+
+    ### your code here: the formulas of (a) and (b) at the fitted parameters
+    ```
+
+    **Tips:**
+
+    -   R writes the MA(1) as $\epsilon_t+b_1\epsilon_{t-1}$, so `coef(mod2)` returns $-\hat\theta$.
+    -   $\hat\sigma^2_\epsilon$ is `mod1$sigma2`, and $\hat\epsilon_n$ is the last residual, `residuals(mod2)[300]`.
+
+3.  **Volatility in a financial series.** We use `data/Microsoft.txt`: $407$ monthly closing prices, March 1986 to January 2020, which give $406$ log returns.
+
+    a.  Load the prices $y_t$, form the log returns $r_t=\log y_t-\log y_{t-1}$, and plot both series. Where are the episodes of high volatility, and is the mean of $r_t$ close to zero?
+
+    b.  Plot the ACF and PACF of $r_t$ and of $r^2_t$, and run a Ljung-Box test at lag $10$ on both. Is there an ARCH effect? Say which plots, and which test, carry the evidence.
+
+    c.  Choose the ARCH order $m$ from the PACF of $r^2_t$, and fit the model with a constant conditional mean. Check that $\sum_i\hat\alpha_i<1$, and compare $\hat\alpha_0/(1-\sum_i\hat\alpha_i)$ with the sample variance of $r_t$.
+
+    d.  Repeat the diagnostics of (b) on the standardised residuals $\hat\epsilon_t$. Has the ARCH effect been removed? Refit with a $t$-distributed driving noise, `cond.dist = "std"`, and compare the two fits by AIC: what feature of financial returns does the $t$ accommodate?
 
     ```{r}
     #| eval: false
     library(fGarch)
     y <- scan("data/Microsoft.txt", skip = 1)
     r <- diff(log(y))
+
     par(mfrow = c(2, 2))
-    acf(r, main = "r"); pacf(r, main = "r")
-    acf(r^2, main = "r^2"); pacf(r^2, main = "r^2")
+    ### your code here: ACF and PACF of r and of r^2
+    Box.test(r, lag = 10, type = "Ljung-Box")
 
-    Box.test(r,   lag = 10, type = "Ljung-Box")
-    Box.test(r^2, lag = 10, type = "Ljung-Box")
-
-    mod <- garchFit(r ~ garch(3, 0), data = r, trace = FALSE)
+    mod <- garchFit(r ~ garch(1, 0), data = r, trace = FALSE)  # replace 1 by your m
     coef(mod)
     eps <- residuals(mod, standardize = TRUE)
+    ### your code here
     ```
+
+    **Tips:**
+
+    -   `garchFit` calls $\alpha_0$ `omega`, and the constant conditional mean `mu`.
+    -   `mod@fit$ics` holds the information criteria, divided by the number of observations.

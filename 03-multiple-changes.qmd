@@ -640,28 +640,6 @@ Some of you might come up with two (very interesting) questions that hopefully w
 
 ## Exercises
 
-### Written exercises
-
-1.  For the vector $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, variance known $\sigma^2 = 1$, and a penalty $\beta = 5$ we will calculate, pen on paper (and calculator), all the Optimal Partitioning and Binary Segmentation steps for the Gaussian change-in-mean case.
-
-    a.  To speed up computations, pre-compute all segment costs $\mathcal{L}(y_{l:u})$. I have pre-computed some of these costs in the table below:\
-        $$
-        \begin{array}{c|cccc}
-        l \backslash u & 1 & 2 & 3 & 4 \\
-        \hline
-        1 & \mathcal{L}(y_{1:1}) & 0.18 & 94.59 & 145.43 \\
-        2 &  & 0.00 & \mathcal{L}(y_{2:3}) & 101.73 \\
-        3 &  &  & 0.00 & \mathcal{L}(y_{3:4}) \\
-        4 &  &  &  & 0.00 \\
-        \end{array}
-        $$
-
-    b.  Using the costs from (a), obtain step-by-step the optimal cost $\mathcal{Q}_{t, \beta}$ of segmenting the data up to time $t$. Do not forget to compute the changepoints estimates at each iterations.
-
-    c.  Using the costs from (a), obtain the Binary Segmentation recursive solution.
-
-2.  Draw a linegraph of some piece-wise constant signal $\mu$ with more than one change-in-mean, where (with a reasonable penalty/signal-to-noise ratio) Binary Segmentation would consistently reconstruct the wrong signal by under-fitting the changes, but Optimal Partitioning wouldn't.
-
 ### Lab
 
 1.  **Code the Optimal Partitioning algorithm for the Gaussian change-in-mean case.**
@@ -721,27 +699,66 @@ Some of you might come up with two (very interesting) questions that hopefully w
 
     -   Be very careful with indexing... R starts indexing at 1, however, in the pseudocode, you have one element that starts at 0...
 
-2.  **Making it faster, and changing the cost.**
+2.  **Pre-computing the costs.**
 
-    a.  Write two further versions of your `OP`: one that computes the segment costs on the fly inside a `map_dbl()` call, and one that pre-computes the whole cost matrix and then replaces the inner loop by the vectorised
+    a.  Show that, with $\sigma^2 = 1$, the Gaussian change-in-mean cost can be written as
+        $$
+        \mathcal{L}(y_{l:u}) = \sum_{i=l}^{u} y_i^2 - \frac{1}{u - l + 1}\left(\sum_{i=l}^{u} y_i\right)^2 .
+        $$
+        Use it to fill the matrix `L`, with `L[l, u]` $= \mathcal{L}(y_{l:u})$ for $u \geq l$, from the cumulative sums of $y$ and $y^2$. Check a few entries against `costMean`.
+
+    ```{r}
+    #| eval: false
+    costMatrix <- function(y) {
+      n  <- length(y)
+      S  <- c(0, cumsum(y))     # S[k + 1] is the sum of y_1, ..., y_k
+      S2 <- c(0, cumsum(y^2))
+      L  <- matrix(0, nrow = n, ncol = n)
+
+      ### your code here
+
+      return(L)
+    }
+    ```
+
+    b.  Write a version of your `OP` that computes `L <- costMatrix(y)` once, before the recursion, and replaces the inner loop by
 
     ```{r}
     #| eval: false
     costs <- Q[1:t] + L[1:t, t] + penalty
     ```
 
-    Time the three versions with `system.time()` on a sequence of length $n = 1200$. Which of the two ingredients — pre-computing the costs, or vectorising the recursion — buys you the most?
+    Time it with `system.time()`, on a sequence of length $n = 1200$, against a naive version that calls `COST(y, tau, t)` inside the inner loop. Where does the speed-up come from?
 
-    b.  Nothing in your `OP` function is specific to the change in mean: only `COST` is. Starting from @eq-segment_cost, and using the Gaussian change-in-variance derivation of Week 2 (mean known and equal to zero), show that the cost of a segment is
-        $$
-        \mathcal{L}(y_{s:t}) = (t - s + 1) \log\left( \frac{1}{t - s + 1}\sum_{i=s}^{t} y_i^2 \right),
-        $$
-        code it as `costVar(y, s, t)`, and run your `OP` with it on
+3.  **When Binary Segmentation fails.** Design a piecewise-constant signal $\mu_{1:n}$, with more than one change in mean, on which Binary Segmentation consistently under-fits the changes (with a reasonable penalty and signal-to-noise ratio), but Optimal Partitioning does not. We check it with the `changepoint` package. A signal, and data around it, can be built with `rep()`:
 
     ```{r}
     #| eval: false
-    set.seed(123)
-    y <- c(rnorm(100), rnorm(100, sd = 2), rnorm(100, sd = 0.5))
+    library(changepoint)
+
+    set.seed(1)
+    mu <- rep(c(0, 2, 0), times = c(100, 50, 100))
+    y  <- mu + rnorm(length(mu))
+    n  <- length(y)
     ```
 
-    with $\beta = 2\log(n)$. Does it recover the two changes? What happens to the segmentation as you double, and then halve, the penalty?
+    The package has no `"OP"` method: `method = "PELT"` returns exactly the Optimal Partitioning segmentation, only faster, as we will see in Week 4. We run both with the BIC penalty $\beta = 2 \log(n)$:
+
+    ```{r}
+    #| eval: false
+    bs <- cpt.mean(y, method = "BinSeg", penalty = "Manual", pen.value = 2 * log(n), Q = 10)
+    op <- cpt.mean(y, method = "PELT",   penalty = "Manual", pen.value = 2 * log(n))
+    cpts(bs)
+    cpts(op)
+    plot(op)
+    ```
+
+    a.  Run the two algorithms on the example above. Do they agree?
+
+    b.  Sketch your own $\mu_{1:n}$ on paper, then build it in R and check, over a few seeds, that Binary Segmentation misses the changes, while Optimal Partitioning finds them.
+
+    **Tips:**
+
+    -   `Q` is the maximum number of changes Binary Segmentation looks for: keep it above the number of changes in your signal.
+
+    -   Binary Segmentation starts by fitting a single change to the whole sequence, and stops if this does not beat the penalty. Which signals have no good single-change fit?

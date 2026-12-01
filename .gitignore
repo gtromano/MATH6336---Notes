@@ -8,3 +8,5 @@ Rplots.pdf
 /_book/
 *_cache/
 *_files/
+
+**/*.quarto_ipynb

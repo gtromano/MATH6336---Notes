@@ -8,12 +8,16 @@ This module is a journey through two complementary strands of the analysis of da
 **Note (draft).** Text in red, like this note, marks content inherited from the previous modules that is a candidate for removal in the merged module, given the reduced lecture hours. It will either be removed or restored to black before the module runs.
 :::
 
+::: {.optional}
+**Note (draft).** Text in purple, like this note, marks optional material: the collapsed *Optional* boxes, and content that is a candidate for becoming optional, given the reduced lecture hours. The lecture slides use the same two colours.
+:::
+
 Across ten weeks we will cover the following topics:
 
 | Week | Topic |
 |------|----------------------------------------------------------|
-| 1 | An introduction to time series and changepoint detection, and the CUSUM statistics |
-| 2 | Searching for a change, and controlling the CUSUM |
+| 1 | An introduction to time series and changepoint detection, the CUSUM statistics, and searching for a change |
+| 2 | Controlling the CUSUM, and the likelihood ratio test |
 | 3 | Dealing with multiple changes |
 | 4 | PELT and penalty selection |
 | 5 | Changepoints in real world data |
@@ -27,7 +31,7 @@ Across ten weeks we will cover the following topics:
 
 We will be using R as the programming language for this module. If you're unfamiliar with it, make sure you cover the first three weeks of [MATH245](https://lumath245.github.io/_book/index.html).
 
-Every week, you are expected to follow two hours of lectures, and, on most weeks, one computer-aided lab. Over the lectures, we will cover the core concepts and the pen-and-paper derivations behind the methods. At the end of each chapter, you will find four exercises: two *written exercises*, dealing with computations and details about the methodologies, which are ideal preparation for the weekly quizzes and the assessments; and two *lab exercises*, where you'll give a go at programming the various algorithms and running real-world examples. The four are designed to fill a two-hour lab session. The labs will also function as workshops, where you can receive feedback on the formative quiz questions.
+Every week, you are expected to follow two hours of lectures and one computer lab; in Weeks 2, 4, 7 and 9 there is also a pen-and-paper workshop. Over the lectures, we will cover the core concepts and the pen-and-paper derivations behind the methods. At the end of each chapter, you will find the exercises for that week: *lab exercises*, where you'll give a go at programming the various algorithms and running real-world examples (in the weeks without a workshop, these include a short pen-and-paper part); and, in the workshop weeks, *written exercises*, dealing with computations and details about the methodologies, which are ideal preparation for the assessments. The labs will also function as workshops, where you can receive feedback on the formative quiz questions.
 
 **You will find the solutions to the exercises on the Moodle page, released weekly**. If you cannot access the Moodle page, and you still would like to have these solutions, please get in touch with me.
 
