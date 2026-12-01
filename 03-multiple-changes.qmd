@@ -47,12 +47,12 @@ Under this framework, the observed sequence $y_t$ can be modeled as a piecewise 
 **Multiple Changes-in-Mean.** A plausible model for the change-in-mean signal is given by
 
 $$
-y_t = \mu_k + \epsilon_t, \quad \text{for} \ \tau_k + 1 \leq t < \tau_{k+1}, \ k = 0, 1, \dots, K,
+y_t = \mu_k + \epsilon_t, \quad \text{for} \ \tau_k + 1 \leq t \leq \tau_{k+1}, \ k = 0, 1, \dots, K,
 $$
 
 where $\mu_k$ is the mean of the $k$-th segment, and $\epsilon_t \sim \mathcal{N}(0, \sigma^2)$ are independent Gaussian noise terms with mean 0 and (known) variance $\sigma^2$.
 
-As a starting example, we can generate a sequence with 4 segments, with $\tau_1 = 100, \tau_2 = 200, \tau_3 = 300$ and means $\mu_1 = 2, \mu_2 = -1, \mu_3 = 0$ and $\mu_4 = 2$. Running the CUSUM statistic in this scenario with multiple changes, leads to the following $C_\tau^2$ trace:
+As a starting example, we can generate a sequence with 4 segments, with $\tau_1 = 100, \tau_2 = 200, \tau_3 = 300$ and means $\mu_0 = 2, \mu_1 = -1, \mu_2 = 0$ and $\mu_3 = 2$. Running the CUSUM statistic in this scenario with multiple changes, leads to the following $C_\tau^2$ trace:
 
 ```{r echo=FALSE}
 LR <- function(x) {
@@ -729,36 +729,3 @@ Some of you might come up with two (very interesting) questions that hopefully w
     ```
 
     Time it with `system.time()`, on a sequence of length $n = 1200$, against a naive version that calls `COST(y, tau, t)` inside the inner loop. Where does the speed-up come from?
-
-3.  **When Binary Segmentation fails.** Design a piecewise-constant signal $\mu_{1:n}$, with more than one change in mean, on which Binary Segmentation consistently under-fits the changes (with a reasonable penalty and signal-to-noise ratio), but Optimal Partitioning does not. We check it with the `changepoint` package. A signal, and data around it, can be built with `rep()`:
-
-    ```{r}
-    #| eval: false
-    library(changepoint)
-
-    set.seed(1)
-    mu <- rep(c(0, 2, 0), times = c(100, 50, 100))
-    y  <- mu + rnorm(length(mu))
-    n  <- length(y)
-    ```
-
-    The package has no `"OP"` method: `method = "PELT"` returns exactly the Optimal Partitioning segmentation, only faster, as we will see in Week 4. We run both with the BIC penalty $\beta = 2 \log(n)$:
-
-    ```{r}
-    #| eval: false
-    bs <- cpt.mean(y, method = "BinSeg", penalty = "Manual", pen.value = 2 * log(n), Q = 10)
-    op <- cpt.mean(y, method = "PELT",   penalty = "Manual", pen.value = 2 * log(n))
-    cpts(bs)
-    cpts(op)
-    plot(op)
-    ```
-
-    a.  Run the two algorithms on the example above. Do they agree?
-
-    b.  Sketch your own $\mu_{1:n}$ on paper, then build it in R and check, over a few seeds, that Binary Segmentation misses the changes, while Optimal Partitioning finds them.
-
-    **Tips:**
-
-    -   `Q` is the maximum number of changes Binary Segmentation looks for: keep it above the number of changes in your signal.
-
-    -   Binary Segmentation starts by fitting a single change to the whole sequence, and stops if this does not beat the penalty. Which signals have no good single-change fit?

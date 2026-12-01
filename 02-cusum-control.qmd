@@ -364,7 +364,7 @@ So, going back to the Simpsons example... We mentioned how the beloved show rose
 
 To run the model, we can take advantage of the `changepoint` package, which by default is a multiple changepoint package (we will see these in the next week), but whose simplest case implements exactly our change-in-slope LR test.
 
-Before we proceed, we need to load, clean and standardize our data:
+Before we proceed, we need to load and clean our data:
 
 ```{r warnings=FALSE}
 # Load Simpsons ratings data

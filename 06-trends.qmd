@@ -22,7 +22,7 @@ Throughout the first half of this module, our starting point has been the decomp
 
 Not every signal looks like that. Recall series B from Week 1: it was not flat at all, but drifted smoothly upwards over time. A smooth signal is the natural territory of *regression*: we model $\mu_t$ as a deterministic function of the time index — a polynomial, a seasonal pattern, a combination of harmonics — and estimate its coefficients by least squares. That is the topic of this week, and it sets the agenda for the second half of the module: we deal first with smooth, deterministic structure, then build models for the stochastic dependence left in the residuals once that structure is removed, and finish by forecasting future values of a series.
 
-This change of perspective also hands our running example a new question. The changepoint half of the module told us *when* The Simpsons declined; the tools of this half will let us ask how a series is likely to behave *next*. By Week 10, we will use them to forecast the show's ratings beyond the end of the data.
+This change of perspective also brings a new question. The changepoint half of the module told us *when* a series changed, as when The Simpsons declined; the tools of this half will let us ask how a series is likely to behave *next*. By Week 10, we will use both halves together: on the monthly extent of Arctic sea ice, we will first find when its decline changed pace, and then forecast it beyond the end of the data.
 
 ## Trend Modelling
 
@@ -36,10 +36,9 @@ n = 100 # Number of data points
 sigma = 1 # standard deviation of the noise
 e = rnorm(n, 0, sigma) # White noise process
 # Sinusoidal trend with white noise:
-b = 5; c = 10; y = vector(,n); p=n
-for (t in 1:n){
-  y[t] = c + b*sin((t/p)*2*pi)
-}
+b = 5; c = 10; p = n
+t = 1:n
+y = c + b*sin((t/p)*2*pi)
 plot(1:n, y + e ,xlab='t',ylab='y',type='l')
 ```
 
@@ -95,7 +94,8 @@ This does not depend on $t$, so it is constant. $\checkmark$
 This is *not* zero, so $\{z_t\}$ is **not** a white noise. $\times$
 
 Notice what made the calculation work: the only term that survived was the one where the *same*
-$\epsilon$ appeared on both sides. At lag $2$ or more the two expressions share no $\epsilon$ at
+$\epsilon$ appeared on both sides, since the covariance of a variable with itself is its variance,
+$\text{Cov}(\epsilon_{t-1},\epsilon_{t-1})=\text{Var}(\epsilon_{t-1})=\sigma_\epsilon^2$. At lag $2$ or more the two expressions share no $\epsilon$ at
 all, so
 $$
 \text{Cov}(z_t,z_{t-k}) = 0 \quad\text{for}\quad k \ge 2 .
@@ -125,6 +125,12 @@ y_{t}=\mu_{t}v_{t}\;.
 $$
 
 _Note: In the multiplicative case, $\mu_t$ does not necessarily represent the mean of the time-series, but rather it's scale. For example, if $\mathbb{E}[v_t]=0$ then we would also have $\mathbb{E}[y_t]=0$, i.e. the trend is zero, however, the scale of the process may change over time. In this case, the time-series may exhibit heteroskedasticity (non-constant variance), if $\mu_t$ is deterministic this can be thought of applying the idea of a trend to the variance/scale of the process._
+
+__For the purposes of this module we assume additive trend models, and estimate them by _ordinary least squares (OLS)_ via the `lm` function.__ That is, for a trend $\mu(t;\theta)$ with parameters $\theta$, such as $\mu(t;\theta)=c+bt$ with $\theta=(c,b)$, we take
+$$
+\hat{\theta}=\arg\min_{\theta}\sum_{t=1}^n \big(y_t-\mu(t;\theta)\big)^2 ,
+$$
+which, as we will see below, is also the maximum-likelihood estimate under Gaussian white noise.
 
 
 **Definition (Polynomial Trend Model).** One popular model is the polynomial trend e.g:
@@ -181,13 +187,7 @@ and similarly $M_{t,2},\ldots,M_{t,12}$ for the other months.
 
 If the constant term $c$ is in the model, one of the dummy variables must be removed to avoid collinearity - sometimes called aliasing.
 
-__For the purposes of this module we assume additive trend models, and estimate them by _ordinary least squares (OLS)_ via the `lm` function.__ That is, for a trend $\mu(t;\theta)$ with parameters $\theta$, such as $\mu(t;\theta)=c+bt$ with $\theta=(c,b)$, we take
-$$
-\hat{\theta}=\arg\min_{\theta}\sum_{t=1}^n \big(y_t-\mu(t;\theta)\big)^2 ,
-$$
-which, as noted above, is also the maximum-likelihood estimate under Gaussian white noise.
-
-@fig-seasonal-co2 shows the fit of this to the Mauna Loa CO2 series introduced in Week 1, together with the residuals from the fit. Note that these are far from being IID - there are long runs of positive, or negative, values.
+@fig-seasonal-co2 shows the fit of this to the Mauna Loa CO2 series introduced in Week 1, month by month, together with the residuals from the fit. Note that the residuals are far from being IID - there are long runs of positive, or negative, values: from 2008 to 2015, for example, the fitted line sits above the data almost every month.
 
 ```{r}
 #| code-fold: true
@@ -205,10 +205,31 @@ summary(ymod1)
 
 ```{r}
 #| label: fig-seasonal-co2
-#| fig-cap: "Residuals of seasonal model for CO2 data. Do these look like a white noise process?"
-#| echo: false
-par(mfrow=c(1,2))
-plot(ymod1, which=c(1,2))
+#| fig-cap: "Seasonal model for the CO2 data. Top: the monthly CO2 levels (points) with the fitted linear trend plus monthly effects (in red). Bottom: the residuals over time. Do these look like a white noise process?"
+#| fig-height: 5.5
+#| code-fold: true
+library(ggplot2)
+library(ggpubr)
+
+co2 <- data.frame(date = seq(as.Date("2000-01-01"), by = "month", length.out = n),
+                  y = y, fitted = fitted(ymod1), residual = residuals(ymod1))
+
+p_fit <- ggplot(co2, aes(x = date)) +
+  geom_point(aes(y = y), size = 0.8) +
+  geom_line(aes(y = fitted), colour = "red") +
+  scale_x_date(date_breaks = "2 years", date_labels = "%b %Y") +
+  labs(x = NULL, y = "CO2 level") +
+  theme_minimal()
+
+p_res <- ggplot(co2, aes(x = date, y = residual)) +
+  geom_hline(yintercept = 0, colour = "grey50") +
+  geom_line() +
+  geom_point(size = 0.8) +
+  scale_x_date(date_breaks = "2 years", date_labels = "%b %Y") +
+  labs(x = "month", y = "residual") +
+  theme_minimal()
+
+ggarrange(p_fit, p_res, ncol = 1)
 ```
 
 ### Harmonic Regression {#sec-harmonic-regression}
@@ -221,9 +242,37 @@ where
 
 - The _Amplitude_ of the cycle is $r>0$
 - The _Frequency_ in cycles per unit time (that is over $t\in [0, 1]$) is $f$ where $0<f<0.5$.
-- The _Phase_, that is the fraction of a cycle by which it lags, is $g$, $0 \le g <1$.
+- The _Phase_, that is the fraction of a cycle by which it leads (a positive $g$ moves the cycle earlier), is $g$, $0 \le g <1$.
 
 We shall sometimes write $r\cos ( 2\pi(f\,t\,+\,g)) =r\cos(\omega t + \eta)$ using the *angular* frequency $\omega=2\pi f$ of radians per unit time and angular phase $\eta=2\pi g$ - the notation is more convenient at times.
+
+@fig-amp-freq-phase shows what each of the three parameters does. We start from a yearly cycle in monthly data, $\cos(2\pi t/12)$, that is $r=1$, $f=1/12$ and $g=0$ (or, in the angular notation, $\omega=2\pi/12=\pi/6$ and $\eta=0$), and change one parameter at a time:
+
+- **Amplitude.** Doubling $r$ doubles the size of the swings, and leaves their timing unchanged.
+- **Frequency.** Doubling $f$, from $1/12$ to $1/6$ cycles per month (that is, $\omega$ from $\pi/6$ to $\pi/3$ radians per month), fits two cycles in each year: the *period*, the time taken by one cycle, halves from $1/f=12$ to $1/f=6$ months.
+- **Phase.** Setting $g=1/4$ (that is, $\eta=2\pi/4=\pi/2$) shifts the whole cycle a quarter of a cycle earlier, here $3$ months: the peaks move from $t=12, 24$ to $t=9, 21$. The shape and the size of the cycle do not change.
+
+```{r}
+#| label: fig-amp-freq-phase
+#| fig-cap: 'The effect of amplitude, frequency and phase. In each panel, the dashed grey curve is the yearly cycle $\cos(2\pi t/12)$, with $r=1$, $f=1/12$ and $g=0$, and the blue curve changes a single parameter. Left: amplitude $r=2$. Centre: frequency $f=1/6$ ($\omega=\pi/3$). Right: phase $g=1/4$ ($\eta=\pi/2$).'
+#| fig-height: 2.6
+#| code-fold: true
+t <- seq(0, 24, by = 0.05)
+base <- cos(2 * pi * t / 12)
+cycles <- rbind(
+  data.frame(t, base, panel = "Amplitude:~r==2",                 y = 2 * cos(2 * pi * t / 12)),
+  data.frame(t, base, panel = "Frequency:~f==1/6~(omega==pi/3)", y = cos(2 * pi * t / 6)),
+  data.frame(t, base, panel = "Phase:~g==1/4~(eta==pi/2)",       y = cos(2 * pi * (t / 12 + 1 / 4))))
+cycles$panel <- factor(cycles$panel, levels = unique(cycles$panel))
+
+ggplot(cycles, aes(x = t)) +
+  geom_line(aes(y = base), colour = "grey60", linetype = "dashed") +
+  geom_line(aes(y = y), colour = "blue") +
+  facet_wrap(~ panel, labeller = label_parsed) +
+  scale_x_continuous(breaks = seq(0, 24, 6)) +
+  labs(x = "t (months)", y = NULL) +
+  theme_minimal()
+```
 
 Rather than estimate $r$ and $\eta$ directly we use
 $$
@@ -236,14 +285,27 @@ $$ {#eq-harmonic-ab}
 where $a=r\cos(\eta)$ and $b=-r\sin(\eta).$ So _if $\omega$ is known_ this is a linear regression model with coefficients $a$ and $b$.
 
 **Example (reading the fit back).** Regression gives us $\hat a$ and $\hat b$, but the quantities
-we actually want to talk about are the amplitude $r$ and phase $\eta$. Squaring and adding
-$a=r\cos\eta$ and $b=-r\sin\eta$ gives
+we actually want to talk about are the amplitude $r$ and phase $\eta$. To go back from $(a,b)$ to $(r,\eta)$, we use the two equations that define $a$ and $b$,
 $$
-a^2+b^2 = r^2(\cos^2\eta+\sin^2\eta) = r^2
-\qquad\Longrightarrow\qquad
-r = \sqrt{a^2+b^2},
+a=r\cos\eta, \qquad b=-r\sin\eta .
 $$
-and then $\cos\eta = a/r$, $\sin\eta = -b/r$ recovers the phase.
+*The amplitude.* We square both equations (the minus sign disappears, since $(-1)^2=1$),
+$$
+a^2=r^2\cos^2\eta, \qquad b^2=r^2\sin^2\eta ,
+$$
+and add them, left-hand side to left-hand side and right-hand side to right-hand side:
+$$
+a^2+b^2 = r^2\cos^2\eta + r^2\sin^2\eta = r^2\left(\cos^2\eta+\sin^2\eta\right) = r^2 ,
+$$
+where the last step uses the identity $\cos^2\eta+\sin^2\eta=1$, true for every angle $\eta$. The phase has dropped out and, since the amplitude is positive, $r>0$,
+$$
+r = \sqrt{a^2+b^2} .
+$$
+*The phase.* Now that we know $r$, we divide the two equations by it:
+$$
+\cos\eta = \frac{a}{r}, \qquad \sin\eta = -\frac{b}{r} .
+$$
+Together, the cosine and the sine identify a single angle $\eta$ in $[0, 2\pi)$. We need both: the cosine alone cannot tell $\eta$ from $2\pi-\eta$, which have the same cosine but sines of opposite sign.
 
 Suppose we fit a monthly series ($s=12$, so $\omega=2\pi/12$) and obtain $\hat a = 3$,
 $\hat b = -4$. Then
@@ -262,65 +324,39 @@ $$
 so the series peaks a little after month $10$ each year, and troughs six months later. Neither
 $\hat a=3$ nor $\hat b=-4$ says that on its own --- the interpretation lives in $(\hat r,\hat\eta)$.
 
-Sometimes the fit to a smooth cycle is improved by adding further cycles known as *harmonics* because their frequencies are multiples of the *fundamental* frequency $\omega$, e.g.
+### Harmonics, Smooth Models and Limitations on Sampling
+
+A single cosine is a very particular shape: it rises and falls at the same speed, and its peaks look exactly like its troughs turned upside down. Real seasonal patterns are rarely this symmetric. Sometimes the fit to a smooth cycle is improved by adding further cycles known as *harmonics*, because their frequencies are multiples of the *fundamental* frequency $\omega$, e.g.
 $$
 y_t = c + a_1 \cos (\omega t) + b_1 \sin(\omega t) +
 a_2 \cos (2\omega t) + b_2 \sin( 2\omega t) +
-a_3 \cos (3\omega t) + b_3 \sin (3\omega t) + \epsilon_t
+a_3 \cos (3\omega t) + b_3 \sin (3\omega t) + \epsilon_t .
 $$
+The $j$th harmonic, with angular frequency $j\omega$, completes $j$ cycles in the time the fundamental completes one, so the sum of all of them still repeats with the period of the fundamental. @fig-harmonics shows how much a single extra harmonic can change the shape of the cycle: adding a second harmonic to a yearly cosine gives a cycle that rises quickly to a sharp peak, falls to a deep trough, and then pauses on a flat stretch before rising again. Each harmonic adds a pair of coefficients, $a_j$ and $b_j$, and the model is still a linear regression, so it is fitted with `lm`, as before.
 
-#### Limitations on Sampling
+```{r}
+#| label: fig-harmonics
+#| fig-cap: 'Harmonics. Left: a yearly cycle in monthly data, $\cos(\omega t)$ with $\omega=2\pi/12$. Centre: a second harmonic, $0.5\sin(2\omega t)$, which completes two cycles each year. Right: their sum, which still repeats every 12 months, but is no longer symmetric.'
+#| fig-height: 2.6
+#| code-fold: true
+omega <- 2 * pi / 12
+t <- seq(0, 24, by = 0.05)
+harm <- rbind(
+  data.frame(t, curve = '"first harmonic:"~cos(omega*t)',      y = cos(omega * t)),
+  data.frame(t, curve = '"second harmonic:"~0.5*sin(2*omega*t)', y = 0.5 * sin(2 * omega * t)),
+  data.frame(t, curve = '"their sum"',                          y = cos(omega * t) + 0.5 * sin(2 * omega * t)))
+harm$curve <- factor(harm$curve, levels = unique(harm$curve))
 
-With a dataset of size $n$, the lowest frequency we consider is bounded by $f_1=1/n$ and hence $\omega_1 = 2\pi/n$, we often refer to this as the _fundamental frequency_ for our data.
+ggplot(harm, aes(x = t, y = y)) +
+  geom_hline(yintercept = 0, colour = "grey80") +
+  geom_line(colour = "blue") +
+  facet_wrap(~ curve, labeller = label_parsed) +
+  scale_x_continuous(breaks = seq(0, 24, 6)) +
+  labs(x = "t (months)", y = NULL) +
+  theme_minimal()
+```
 
-Another common situation is that we have a lower bound on the nature of the periodic component, for instance, we can guess that the periodicity of the CO2 data may be restricted to be at most one year. If our $n$ data points are each separated by one month, then the frequency corresponding to a yearly cycle is given by setting the smallest period according to $s=12$ months, and thus we have our base frequency
-$$
-f_{\mathrm{yr}} = 1/s\;\iff\omega_{\mathrm{yr}}=2\pi/s
-$$
-
-With our discussions above, we have set limits on the lowest frequency we want to model, but what about the highest? It turns out that this is also fundamentally limited by our data. Let us consider the proposition below,
-
-**Proposition.** Any cycle $r\cos 2\pi(f' t + g)$ of frequency $f'>1/2$ when sampled at integer time points $t$ is indistinguishable from a cycle with frequency lying in the range $0\le f \le 1/2$.
-
-::: {.callout-note .optional collapse="true"}
-## Optional: proof of the aliasing proposition
-
-**Proof.** Any frequency $f'$ can be expressed as $f'=K\pm f$ where $K$ is an integer and $f$ is unique in the interval $0\le f \le 1/2$. Then for integer $t$
-$$
-  r\cos (2\pi([K\pm f] t + g))=r\cos( 2\pi(\pm f t + g))=r\cos(2\pi(f t \pm g))
-$$
-:::
-
-The frequency $f$ is called an *alias* of $f'$.
-
-**Example.** Take monthly data, so one time unit is one month, and suppose the true cycle has
-frequency $f' = 7/12$ cycles per month --- faster than the Nyquist limit of $1/2$. Write
-$f' = K \pm f$ with $K=1$: then $7/12 = 1 - 5/12$, so $f = 5/12$. And indeed, for integer $t$,
-$$
-\cos\!\left(2\pi \tfrac{7}{12} t\right)
-= \cos\!\left(2\pi t - 2\pi \tfrac{5}{12} t\right)
-= \cos\!\left(2\pi \tfrac{5}{12} t\right),
-$$
-using $\cos(2\pi t - x)=\cos(x)$ for integer $t$. At $t=1$ both sides equal $-0.866$; at $t=2$
-both equal $0.5$; and so on for every $t$. The two cycles agree at every point we *observe*, and
-differ only in between, where we have no data. Monthly sampling simply cannot tell them apart,
-and by convention we report the slower one, $f=5/12$. If it is the faster cycle we actually care
-about, no amount of analysis will recover it: the only remedy is to sample more often, which is
-why the fastest cycle of interest has to be considered when the sampling interval is chosen.
-
-Assume that for a discrete regularly sampled time series the frequency of any cyclical component lies in the range $0\le f \le 1/2$ cycles per sampling interval. We usually abbreviate this just to $0\le f \le 1/2$.
-
-**Definition.** The frequency of $1/2$ cycle per sampling interval is called the Nyquist frequency.
-
-_With the Nyquist frequency setting an upper limit on our frequency range, for our yearly cycle example, the frequencies we can examine (from the data) are limited to the harmonics in the range:_
-$$
-f_{\mathrm{yr}} = \frac{1}{s}\;\le f_j= \frac{j}{s}\le f_{\mathrm{Nyq}}=\frac{1}{2}.
-$$
-
-In this example, we therefore see that only $j=1,\ldots,6$ are allowed: the harmonic $j=6$ sits exactly at the Nyquist frequency, $f_6=6/12=1/2$, that is one cycle every two months, and anything faster than that would be an alias of something in the range we can already describe. This is why no more than six harmonics are ever used to describe a seasonal (within-year) pattern in monthly data.
-
-We have previously used the *seasonal factor* model $M_{t,1}\alpha_1 + \cdots + M_{t,12}\alpha_{12}$ to represent a periodic component of a monthly series based on a non-smooth model. An analogous harmonic (smooth) model is one which treats this component in terms of cycles of period $12$ and uses instead as regression variables the set of $12$ sinusoids defined for $t=1\ldots n$ by
-
+**Smooth seasonal models.** We have previously used the *seasonal factor* model $M_{t,1}\alpha_1 + \cdots + M_{t,12}\alpha_{12}$ to represent a periodic component of a monthly series based on a non-smooth model: one free value for each month. An analogous harmonic (smooth) model is one which treats this component in terms of cycles of period $12$ and uses instead as regression variables the set of $12$ sinusoids defined for $t=1\ldots n$ by
 $$
 C_{0,t}=1
 $$
@@ -334,7 +370,101 @@ $$
 $$
 C_{6,t}=(-1)^t
 $$
-where $f_j=j/12$ is the frequency of the $j$th harmonic of the fundamental frequency $1/12$. For a more general period $s$ the pairs of cosine and sine regressors are present for $j=1,...,(s/2 - 1)$ when $s$ is even. When $s$ is odd there are only $j=1,...,(s - 1)/2$ such terms. The final, alternating, term $C_{s/2,t}$ is only present when $s$ is even. Note that $0 \le f_j \le 1/2$.
+where $f_j=j/12$ is the frequency of the $j$th harmonic of the fundamental frequency $1/12$. That is, a constant, five cosine and sine pairs, and one last alternating term: $12$ regressors in all, as many as the $12$ monthly effects of the seasonal factor model. In practice we use only the first few harmonics, as in the example above, and the smaller the number of harmonics, the smoother the seasonal pattern. Two questions are left open: why do we stop at $j=6$, and why is there no sine at $j=6$? Both have to do with how often we sample the series, which is the topic of the rest of this section.
+
+**Limitations on sampling.** With a dataset of size $n$, the lowest frequency we consider is bounded by $f_1=1/n$ and hence $\omega_1 = 2\pi/n$: one cycle over the whole series. We often refer to this as the _fundamental frequency_ for our data.
+
+Another common situation is that we have a lower bound on the nature of the periodic component, for instance, we can guess that the periodicity of the CO2 data may be restricted to be at most one year. If our $n$ data points are each separated by one month, then the frequency corresponding to a yearly cycle is given by setting the smallest period according to $s=12$ months, and thus we have our base frequency
+$$
+f_{\mathrm{yr}} = 1/s\;\iff\omega_{\mathrm{yr}}=2\pi/s
+$$
+
+With our discussions above, we have set limits on the lowest frequency we want to model, but what about the highest? It turns out that this is also fundamentally limited by our data. Let us consider the proposition below,
+
+**Proposition.** Any cycle $r\cos 2\pi(f' t + g)$ of frequency $f'>1/2$ when sampled at integer time points $t$ is indistinguishable from a cycle with frequency lying in the range $0\le f \le 1/2$.
+
+The idea is that, between two observations, a fast cycle can complete one or more whole turns that we never see. Only the part of the turn left over is visible in the data, and that part looks like a slow cycle.
+
+::: {.callout-note .optional collapse="true"}
+## Optional: proof of the aliasing proposition
+
+**Proof.** We proceed in three steps.
+
+1. *Writing $f'$ as a whole number plus or minus a small part.* Let $K$ be the integer closest to $f'$, and $f=|f'-K|$. Since no number is more than $1/2$ away from its closest integer, $0\le f\le 1/2$, and either $f'=K+f$ (when $f'$ is above $K$) or $f'=K-f$ (when it is below). We write both cases at once as $f'=K\pm f$. For example, $f'=0.9$ gives $K=1$ and $f'=1-0.1$, so $f=0.1$; and $f'=1.3$ gives $K=1$ and $f'=1+0.3$, so $f=0.3$.
+
+2. *Where $K$ goes.* We substitute $f'=K\pm f$ in the cycle, and split the argument of the cosine into two parts:
+$$
+r\cos\big(2\pi(f't+g)\big) = r\cos\big(2\pi Kt + 2\pi(\pm ft+g)\big) .
+$$
+Now we use that $t$ is an integer, since we observe the series only at integer times. Then $Kt$ is an integer too, and $2\pi Kt$ is a whole number of full turns. The cosine repeats itself after every full turn, $\cos(x+2\pi m)=\cos(x)$ for any integer $m$, so taking $m=Kt$ the first part drops out:
+$$
+r\cos\big(2\pi Kt + 2\pi(\pm ft+g)\big) = r\cos\big(2\pi(\pm ft+g)\big) .
+$$
+This is the only place where we need $t$ to be an integer. At a non-integer $t$, $Kt$ is not a whole number in general, the two cycles differ, and they are told apart.
+
+3. *Removing the minus sign.* If $f'=K+f$, we are done: the cycle has frequency $f$ and phase $g$. If $f'=K-f$, we use that the cosine is symmetric, $\cos(-x)=\cos(x)$:
+$$
+r\cos\big(2\pi(-ft+g)\big) = r\cos\big(-2\pi(ft-g)\big) = r\cos\big(2\pi(ft-g)\big) ,
+$$
+a cycle with frequency $f$ and phase $-g$.
+
+In both cases, at every integer $t$, the cycle of frequency $f'$ takes exactly the same values as a cycle of frequency $f$, with $0\le f\le 1/2$. $\square$
+:::
+
+The frequency $f$ is called an *alias* of $f'$.
+
+**Example.** Take monthly data, so one time unit is one month, and suppose the true cycle has
+frequency $f' = 7/12$ cycles per month --- faster than one cycle every two months. Write
+$f' = K \pm f$ with $K=1$: then $7/12 = 1 - 5/12$, so $f = 5/12$. And indeed, for integer $t$,
+$$
+\cos\!\left(2\pi \tfrac{7}{12} t\right)
+= \cos\!\left(2\pi t - 2\pi \tfrac{5}{12} t\right)
+= \cos\!\left(2\pi \tfrac{5}{12} t\right),
+$$
+using $\cos(2\pi t - x)=\cos(x)$ for integer $t$. At $t=1$ both sides equal $-0.866$; at $t=2$
+both equal $0.5$; and so on for every $t$. @fig-alias draws the two cycles: they agree at every point we *observe*, and
+differ only in between, where we have no data. Monthly sampling simply cannot tell them apart,
+and by convention we report the slower one, $f=5/12$. If it is the faster cycle we actually care
+about, no amount of analysis will recover it: the only remedy is to sample more often, which is
+why the fastest cycle of interest has to be considered when the sampling interval is chosen.
+
+```{r}
+#| label: fig-alias
+#| fig-cap: "Aliasing. The cycle with frequency $f'=7/12$ (dashed red) and its alias with frequency $f=5/12$ (solid blue). Observed once a month (black points), the two cycles take exactly the same values."
+#| fig-height: 3
+#| code-fold: true
+t <- seq(0, 12, by = 0.01)
+alias <- rbind(data.frame(t, cycle = "f' = 7/12", y = cos(2 * pi * 7 / 12 * t)),
+               data.frame(t, cycle = "f = 5/12",  y = cos(2 * pi * 5 / 12 * t)))
+observed <- data.frame(t = 0:12, y = cos(2 * pi * 5 / 12 * (0:12)))
+
+ggplot(alias, aes(x = t, y = y)) +
+  geom_line(aes(colour = cycle, linetype = cycle)) +
+  geom_point(data = observed, size = 2) +
+  scale_colour_manual(values = c("f' = 7/12" = "red", "f = 5/12" = "blue")) +
+  scale_linetype_manual(values = c("f' = 7/12" = "dashed", "f = 5/12" = "solid")) +
+  scale_x_continuous(breaks = 0:12) +
+  labs(x = "t (months)", y = NULL, colour = NULL, linetype = NULL) +
+  theme_minimal() +
+  theme(legend.position = "bottom")
+```
+
+Assume that for a discrete regularly sampled time series the frequency of any cyclical component lies in the range $0\le f \le 1/2$ cycles per sampling interval. We usually abbreviate this just to $0\le f \le 1/2$.
+
+**Definition.** The frequency of $1/2$ cycle per sampling interval is called the Nyquist frequency.
+
+_With the Nyquist frequency setting an upper limit on our frequency range, for our yearly cycle example, the frequencies we can examine (from the data) are limited to the harmonics in the range:_
+$$
+f_{\mathrm{yr}} = \frac{1}{s}\;\le f_j= \frac{j}{s}\le f_{\mathrm{Nyq}}=\frac{1}{2}.
+$$
+
+In this example, we therefore see that only $j=1,\ldots,6$ are allowed: the harmonic $j=6$ sits exactly at the Nyquist frequency, $f_6=6/12=1/2$, that is one cycle every two months, and anything faster than that would be an alias of something in the range we can already describe. This is why no more than six harmonics are ever used to describe a seasonal (within-year) pattern in monthly data.
+
+This also answers the two questions left open by the smooth seasonal model. We stop at $j=6$ because every faster harmonic is an alias of a slower one. And at $j=6$, for integer $t$,
+$$
+\cos(2\pi f_6 t)=\cos(\pi t)=(-1)^t, \qquad \sin(2\pi f_6 t)=\sin(\pi t)=0 ,
+$$
+so the cosine becomes the alternating term $C_{6,t}$, and the sine is zero at every observation and has nothing to add. For a more general period $s$ the pairs of cosine and sine regressors are present for $j=1,...,(s/2 - 1)$ when $s$ is even. When $s$ is odd there are only $j=1,...,(s - 1)/2$ such terms. The final, alternating, term $C_{s/2,t}$ is only present when $s$ is even. Note that, in all cases, $0 \le f_j \le 1/2$.
 
 _In the following weeks we will turn our attention to the irregular (or random component), i.e. the $v_t$ of $y_t = \mu_t + v_t$. In particular, we will develop a class of models to allow for dependence across time in this $\{v_t\}$ process._
 

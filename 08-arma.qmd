@@ -447,6 +447,7 @@ fmonth = as.factor(month)
 #| code-fold: true
 ymod = lm(y~time+fmonth)
 r = ymod$residuals
+set.seed(1)
 e = rnorm(240, mean=0, sd=1)
 r.pacf = pacf(r, demean=FALSE, plot=FALSE)
 e.pacf = pacf(e, demean=FALSE, plot=FALSE)

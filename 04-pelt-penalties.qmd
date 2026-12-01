@@ -126,7 +126,7 @@ and can be removed from the set of splits to check for each future step!
 
 ------------------------------------------------------------------------
 
-Using the condition in @eq-PELT_condition, the PELT algorithm -- acronym for Pruned Exact Linear Time -- (@Killick) solves exactly the penalised minimization of @eq-optimal-partitioning with an expected computational cost that can be linear in $n$ -- while still retaining $\mathcal{O}(n^2)$ computational complexity in the worst case. This is achieved by reducing the number of segment costs to evaluate at each iteration via an additional pruning step based on Condition @eq-PELT_condition. That is, by setting $\kappa = 0$, if
+Using the condition in @eq-PELT_condition, the PELT algorithm -- acronym for Pruned Exact Linear Time -- (@Killick) solves exactly the penalised minimization of @eq-optimal-partitioning with an expected computational cost that can be linear or log-linear in $n$ -- while still retaining $\mathcal{O}(n^2)$ computational complexity in the worst case. This is achieved by reducing the number of segment costs to evaluate at each iteration via an additional pruning step based on Condition @eq-PELT_condition. That is, by setting $\kappa = 0$, if
 
 $$\mathcal{Q}_{\tau, \beta} + \mathcal{L}(y_{\tau + 1:t}) \geq \mathcal{Q}_{t, \beta} $$
 
@@ -139,7 +139,7 @@ $$
 $$
 
 we see how the $\beta$ plays again a central role, as this is absent in the left side. The intuition, is that once we introduce a new candidate changepoint, we would then prune. This is why colloquially we say "PELT prunes at the changes".\
-And if the changes increase linearly with the length of the data, this means that our algorithm will achieve a $\mathcal{O}(n \log n)$ computational complexity, without any drawbacks!
+And if the changes increase linearly with the length of the data, this means that our algorithm will achieve a linear or log-linear expected computational cost, $\mathcal{O}(n)$ or $\mathcal{O}(n \log n)$, without any drawbacks!
 
 ![](source_imgs/OPPELT.png)
 
@@ -177,7 +177,7 @@ However, PELT still has some disadvantages:
 
 ## Penalty Selection
 
-In previous sections, we applied the changepoint detection algorithms using a penalty term of $2 \log(n)$. As we'll see, this is the **BIC penalty** (Bayes Information Criterion), a widely used penalty in changepoint detection. However, it is important to note that BIC is just one of several penalty types that can be applied...
+In previous sections, we applied the changepoint detection algorithms using a penalty term of $2 \log(n)$. As we'll see, this is the **BIC penalty** (Bayesian Information Criterion), a widely used penalty in changepoint detection. However, it is important to note that BIC is just one of several penalty types that can be applied...
 
 As in the single change, some penalty may be more conservative than others! Choosing the correct penalty is key to obtaining a sensible segmentation of the data. The penalty term plays a significant role in balancing the goodness-of-fit of the model with its complexity:
 
@@ -270,7 +270,7 @@ We won't introduce the method formally, but in an intuitive way, CROPS works in 
 
 We can use CROPS to generate an **elbow plot** for selecting the appropriate penalty value in changepoint detection. In Data Science and Machine Learning, elbow plots are graphs that helps us choosing the appropriate value of a parameter, balancing between model complexity (in our case number of changepoints) and goodness of fit (how tightly our model fits the data).
 
-In case of CROPS, we can plot the number of changepoints against the penalty value from our range. The curve typically shows a steep drop at first, as many changepoints are detected with low penalties, then flattens as the penalty increases and fewer changepoints are added. The **elbow** (hence its name) is the point where the rate of change in the number of changepoints significantly slows down:
+In case of CROPS, we can plot the penalty value against the number of changepoints it returns, for each penalty in our range. Reading from left to right, the curve typically shows a steep drop at first: the few changepoints found with high penalties survive a wide range of penalties. It then flattens: the many changepoints added at low penalties are each bought by a tiny decrease of the penalty. The **elbow** (hence its name) is the point where the curve stops dropping steeply and flattens out:
 
 ```{r, echo=FALSE, results=FALSE}
 set.seed(123)
@@ -307,7 +307,7 @@ However, some might rightfully argue as well that the elbow could for 1 change..
 
 ### Written exercises
 
-1.  For the vector $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, variance known $\sigma^2 = 1$, and a penalty $\beta = 5$, we will calculate, pen on paper (and calculator), all the Optimal Partitioning, Binary Segmentation and PELT steps for the Gaussian change-in-mean case.
+1.  For the vector $y_{1:4} = (0.5, -0.1, 12.1, 12.4)$, variance known $\sigma^2 = 1$, and a penalty $\beta = 5$, we will calculate, pen on paper (and calculator), all the Optimal Partitioning, PELT and Binary Segmentation steps for the Gaussian change-in-mean case.
 
     a.  To speed up computations, pre-compute all segment costs $\mathcal{L}(y_{l:u})$. I have pre-computed some of these costs in the table below:\
         $$
@@ -323,9 +323,9 @@ However, some might rightfully argue as well that the elbow could for 1 change..
 
     b.  Using the costs from (a), obtain step-by-step the optimal cost $\mathcal{Q}_{t, \beta}$ of segmenting the data up to time $t$. Do not forget to compute the changepoint estimates at each iteration.
 
-    c.  Using the costs from (a), obtain the Binary Segmentation recursive solution.
+    c.  If we had to implement the PELT pruning condition of @eq-PELT_condition, with $\kappa = 0$, which candidate changepoints would we have pruned, and at which time step? How many segment costs does PELT evaluate, compared with Optimal Partitioning?
 
-    d.  If we had to implement the PELT pruning condition of @eq-PELT_condition, with $\kappa = 0$, which candidate changepoints would we have pruned, and at which time step? How many segment costs does PELT evaluate, compared with Optimal Partitioning?
+    d.  Using the costs from (a), obtain the Binary Segmentation recursive solution.
 
 2.  The model (not the cost!) for a single segment of a *continuous* change-in-slope is given by:
 
@@ -487,3 +487,36 @@ summary(full_seqs[[1]])
     ```
 
     Read off the number of changes `k` at the elbow of the diagnostic plot, and extract that segmentation with `cpts(out, k)`. Compare it with the AIC and BIC fits of the same sequence in (a) and (b), and with the truth in `cps`. Then repeat on a `none` sequence: what does the elbow plot look like when there is nothing to find?
+
+3.  **When Binary Segmentation fails.** Back to the two algorithms of Week 3. Design a piecewise-constant signal $\mu_{1:n}$, with more than one change in mean, on which Binary Segmentation consistently under-fits the changes (with a reasonable penalty and signal-to-noise ratio), but Optimal Partitioning does not. We check it with the `changepoint` package. A signal, and data around it, can be built with `rep()`:
+
+    ```{r}
+    #| eval: false
+    library(changepoint)
+
+    set.seed(1)
+    mu <- rep(c(0, 2, 0), times = c(100, 50, 100))
+    y  <- mu + rnorm(length(mu))
+    n  <- length(y)
+    ```
+
+    The package has no `"OP"` method: as we saw this week, `method = "PELT"` returns exactly the Optimal Partitioning segmentation, only faster. We run both with the BIC penalty $\beta = 2 \log(n)$:
+
+    ```{r}
+    #| eval: false
+    bs <- cpt.mean(y, method = "BinSeg", penalty = "Manual", pen.value = 2 * log(n), Q = 10)
+    op <- cpt.mean(y, method = "PELT",   penalty = "Manual", pen.value = 2 * log(n))
+    cpts(bs)
+    cpts(op)
+    plot(op)
+    ```
+
+    a.  Run the two algorithms on the example above. Do they agree?
+
+    b.  Sketch your own $\mu_{1:n}$ on paper, then build it in R and check, over a few seeds, that Binary Segmentation misses the changes, while Optimal Partitioning finds them.
+
+    **Tips:**
+
+    -   `Q` is the maximum number of changes Binary Segmentation looks for: keep it above the number of changes in your signal.
+
+    -   Binary Segmentation starts by fitting a single change to the whole sequence, and stops if this does not beat the penalty. Which signals have no good single-change fit?

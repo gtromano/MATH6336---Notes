@@ -11,7 +11,7 @@ set.seed(1)
 
 So far we have *described* time series; this final week uses the models to *predict* them. We ask two questions, and they turn out to be the same question asked of two different moments: given everything observed up to time $n$, where is the series going, and how uncertain are we about it? The first half of the chapter answers the first question for ARMA and ARIMA models. The second half looks at series --- financial returns above all --- whose uncertainty is itself moving over time, and models that movement with the ARCH process.
 
-This is also where the module's running example gets its ending. The changepoint half told us *when* The Simpsons declined; this closing week asks the question promised back in Week 6 --- *how will The Simpsons do in the future?* --- and answers it at the end of the chapter, where the two halves of the module finally meet.
+This is also where the two halves of the module finally meet. At the end of the chapter, as promised back in Week 6, we take the monthly extent of Arctic sea ice, find *when* its decline changed pace with the tools of the changepoint half, and then forecast it beyond the end of the data with the tools of this half.
 
 **Learning outcomes**
 
@@ -326,156 +326,180 @@ DeCAFS estimates the number and the locations of the changepoints by minimising 
 
 The practical payoff is exactly the situation this chapter has been studying: series --- financial ones very much included --- that show *both* serial dependence *and* sudden shifts. A change-in-mean method from Week 3 applied to such a series chases the autocorrelation and over-segments; an ARMA model from Week 8 applied to it smears the abrupt shifts into spuriously high dependence. A model that contains both components can attribute the slow wandering to the noise and the jumps to the signal, and estimate each honestly. The details are beyond this module, but the message is not: the two halves you have studied are not two subjects --- they are the two components of one model of real data.
 
-## The Simpsons, one last time
+## Arctic sea ice: the two halves together
 
-We close the module by keeping the promise of Week 6 and asking: how will The Simpsons do in the future? The plan is the module in miniature. First, the tools of Weeks 1--5: segment the ratings series, so that we know which stretch of the data still describes the show as it is *now*. Then, the tools of Weeks 6--10: fit a time-series model to that final segment, and forecast beyond the end of the data, with honest intervals. Finally, since some of the future has already aired, we check the forecast against it.
-
-For this last analysis we update the data, using the IMDb ratings of every rated episode, downloaded on 30 November 2026 from IMDb's public datasets [@imdb_datasets]. These are averages of IMDb users' votes: both the source and the scale differ from the TMDB ratings of Weeks 1--5, so the numbers below are not comparable with those of the changepoint half. To judge the forecast against reality, we hold out the last $h=12$ episodes, and fit everything to the episodes before them, as if the last twelve had not aired yet. We then refit the piecewise linear regression of the Week 4 and Week 5 exercises --- `cpt.reg` with PELT, each segment getting its own intercept and slope:
+We close the module by putting its two halves to work on one series: the monthly extent of Arctic sea ice, the area of ocean covered by at least $15\%$ of ice, in millions of km$^2$, measured from satellites since November 1978 [@nsidc_sea_ice_index]. The plan is the module in miniature. First, the tools of Weeks 1--5: segment the series, to find when its decline changed pace, and so which stretch of the data still describes the ice as it is *now*. Then, the tools of Weeks 6--10: fit a time-series model to that final segment, and forecast beyond the end of the data, with honest intervals. To judge the forecast against reality, we hold out the last $h=24$ months, and fit everything to the months before them, as if the last two years had not happened yet.
 
 ```{r}
 #| message: false
 #| warning: false
 library(changepoint)
 
-simpsons <- read.csv("extra/simpsons_episodes_imdb.csv")
-y_all <- simpsons$imdb_rating
-h <- 12                             # the last 12 episodes are held out
-n <- length(y_all) - h
-y <- y_all[1:n]
-
-seg <- cpt.reg(cbind(y, 1, 1:n), method = "PELT")
-cpts(seg)
+ice <- read.csv("extra/arctic_sea_ice_monthly.csv")
+dates <- as.Date(ice$date)
+y_all <- ice$extent
+sum(is.na(y_all))
 ```
 
-The file holds `r length(y_all)` rated episodes, from season 1 to episode `r simpsons$number_in_season[length(y_all)]` of season `r simpsons$season[length(y_all)]`, so the fit uses the first $n=`r n`$.
+Two months, December 1987 and January 1988, are missing: a gap between two satellites. We fill them by linear interpolation between their neighbours, then set the last two years aside:
 
 ```{r}
-#| label: fig-simpsons-seg
-#| fig-cap: "IMDb ratings of the first n episodes of The Simpsons, with the fitted piecewise linear segmentation and its changepoints (in red). The final changepoint defines the segment we forecast from."
+y_all[is.na(y_all)] <- approx(1:length(y_all), y_all, xout = which(is.na(y_all)))$y
+h <- 24                             # the last 24 months are held out
+n <- length(y_all) - h
+y <- y_all[1:n]
+```
+
+**Segmenting the anomalies.** The series is dominated by its seasonal cycle, ice growing every winter and melting every summer, and a changepoint method would only find that. So, as in the seasonal models of Week 6, we first remove the mean of each calendar month, and segment the *anomalies*, how much more or less ice there is than usual for that month. On the anomalies we fit the piecewise linear regression of Weeks 4 and 5:
+
+```{r}
+anom <- y - ave(y, ice$month[1:n])  # y minus the mean of its calendar month
+seg <- cpt.reg(cbind(anom, 1, 1:n), method = "PELT")
+dates[cpts(seg) + 1]
+```
+
+```{r}
+#| label: fig-ice-seg
+#| fig-cap: "Anomalies of the monthly Arctic sea-ice extent, with the fitted piecewise linear segmentation and its changepoints (in red). The final changepoint defines the segment we forecast from."
 #| fig-height: 3.5
-plot(seg, ylab = "rating", xlab = "episode", pch = 16)
+plot(seg, ylab = "extent anomaly", xlab = "t")
 abline(v = cpts(seg), col = "red")
 ```
 
-The story is the one the changepoint half told us: a rise to a peak in season `r simpsons$season[cpts(seg)[1]]`, a decline over the following seasons, then a slower one --- and a final change at episode `r max(cpts(seg))`, after which the ratings sit on their own, most recent and almost flat regime. That regime starts in season `r simpsons$season[max(cpts(seg)) + 1]`, in `r simpsons$air_year[max(cpts(seg)) + 1]`. Only that last segment describes the show today, so it is the only honest basis for a forecast: averaging over the earlier regimes would pull every prediction towards the classic era (Lab exercise 1(d) computes by how much). We extract it, together with its time index:
+The slopes of the three segments, in millions of km$^2$ per year, are:
+
+```{r}
+round(12 * param.est(seg)$beta[, 2], 3)
+```
+
+The story is clear. The ice was declining from the start of the record; from `r format(dates[cpts(seg)[1] + 1], "%B %Y")` the decline became about three times faster; and it slowed down again after `r format(dates[cpts(seg)[2]], "%B %Y")`, the month before the record low of September 2007, with the ice settling on a lower, slowly declining level. Only that last segment describes the ice as it is now, so it is the only honest basis for a forecast: a model fitted to the whole series would carry the steep decline of 1997--2007 into the future (Lab exercise 1(d) looks at what ignoring the changepoints costs). We extract it, together with its time index:
 
 ```{r}
 tau <- max(cpts(seg))
-y_last <- y[(tau + 1):n]
 t_last <- (tau + 1):n
-length(y_last)
+length(t_last)
 ```
 
-**A forecasting model compatible with the segmentation.** The segmentation is a piecewise *linear* regression: on the final segment, it fits a line $\beta_0+\beta_1t$. A stationary ARMA model fitted to the segment would ignore that slope, and revert to a constant mean. Instead, we keep the segment's line as the deterministic part, and let the noise around it be an AR(1):
+**A forecasting model compatible with the segmentation.** On the final segment, we model the *extent* itself, not the anomaly, so that the forecast comes out on the scale of the data. The deterministic part is the segment's line plus the seasonal cycle, written with the harmonics of Week 6, $f_j=j/12$; the noise around it is an AR(1):
 $$
-y_t=\beta_0+\beta_1t+u_t,\qquad u_t=\phi\,u_{t-1}+\epsilon_t,\qquad t=\tau+1,\ldots,n.
+y_t=\beta_0+\beta_1t+\sum_{j=1}^{3}\left\{a_j\cos(2\pi f_jt)+b_j\sin(2\pi f_jt)\right\}+u_t,\qquad u_t=\phi\,u_{t-1}+\epsilon_t,
 $$
-This is the regression with correlated errors from the start of this chapter, so the forecast extrapolates both the line and the error structure,
+for $t=\tau+1,\ldots,n$. This is the regression with correlated errors from the start of this chapter, so the forecast extrapolates both the deterministic part and the error structure,
 $$
-\hat{y}_{n,k}=\beta_0+\beta_1(n+k)+\phi^k u_n,
+\hat{y}_{n,k}=\beta_0+\beta_1(n+k)+\sum_{j=1}^{3}\left\{a_j\cos(2\pi f_j(n+k))+b_j\sin(2\pi f_j(n+k))\right\}+\phi^k u_n,
 $$
-and its forecast error variance is the $V_k$ of the AR(1), since the line carries no uncertainty once the parameters are known. In R, the line enters `arima()` through the argument `xreg`, which takes the time index (named `t`, so that its coefficient is labelled):
+and its forecast error variance is the $V_k$ of the AR(1), since the deterministic part carries no uncertainty once the parameters are known. Three harmonics keep the example short; Lab exercise 1(b) asks whether more are needed. In R, all the regressors enter `arima()` through `xreg`, built by a small function of the time index, so that the same function can build them for the forecast:
 
 ```{r}
-mod <- arima(y_last, order = c(1, 0, 0), xreg = cbind(t = t_last))
+X <- function(t) cbind(t = t,
+                       c1 = cos(2 * pi * t / 12), s1 = sin(2 * pi * t / 12),
+                       c2 = cos(4 * pi * t / 12), s2 = sin(4 * pi * t / 12),
+                       c3 = cos(6 * pi * t / 12), s3 = sin(6 * pi * t / 12))
+mod <- arima(y[t_last], order = c(1, 0, 0), xreg = X(t_last))
 mod
 ```
 
-The fitted line is almost exactly the final segment's line from `cpt.reg` (the last row of `param.est(seg)$beta`), and it is nearly flat: it loses `r round(-100 * coef(mod)[["t"]], 2)` rating points every hundred episodes. The autoregressive coefficient is small too, $\hat\phi=`r round(coef(mod)[["ar1"]], 2)`$, well within two standard errors of zero. Before forecasting, we check the residuals, as for every model in this half of the module:
+The trend is still downwards, by `r round(-12 * coef(mod)[["t"]], 3)` million km$^2$ a year, close to the final segment's slope above. This time there *is* dependence left to model: $\hat\phi=`r round(coef(mod)[["ar1"]], 2)`$, many standard errors away from zero, so a month with less ice than usual tends to be followed by another. Before forecasting, we check the residuals, as for every model in this half of the module:
 
 ```{r}
-#| label: fig-simpsons-resid
-#| fig-cap: "Sample ACF and PACF of the residuals of the linear trend plus AR(1) fit to the final segment."
+#| label: fig-ice-resid
+#| fig-cap: "Sample ACF and PACF of the residuals of the trend, harmonics and AR(1) fit to the final segment."
 #| fig-height: 3.5
 par(mfrow = c(1, 2))
-acf(residuals(mod), main = "residuals")
-pacf(residuals(mod), main = "residuals")
+acf(residuals(mod), lag.max = 36, main = "residuals")
+pacf(residuals(mod), lag.max = 36, main = "residuals")
 ```
 
 ```{r}
-Box.test(residuals(mod), lag = 10, type = "Ljung-Box", fitdf = 1)
+Box.test(residuals(mod), lag = 24, type = "Ljung-Box", fitdf = 1)
 ```
 
-Nothing is left: with `r length(y_last)` observations the white-noise bands sit at $\pm 2/\sqrt{`r length(y_last)`} \approx \pm `r round(2/sqrt(length(y_last)), 2)`$, every bar is inside them, and the Ljung-Box test does not reject. Once the line is removed there is in fact little dependence to model at all, and the AR(1) term is hardly needed (Lab exercise 1(b) checks this against the AIC). We now forecast the twelve held-out episodes, passing their time index to `predict()` through `newxreg`, and count how many of the real ratings fall inside the $95\%$ intervals:
+The AR(1) has removed most of the dependence, but not all of it: a few bars, around lags $12$ and $13$, sit just outside the bands, and the Ljung-Box test rejects. The model is not perfect, and we should keep that in mind when reading its intervals. We now forecast the twenty-four held-out months, passing their regressors to `predict()` through `newxreg`, and count how many of the real values fall inside the $95\%$ intervals:
 
 ```{r}
 M <- (n + 1):(n + h)
-fc <- predict(mod, n.ahead = h, newxreg = M)
+fc <- predict(mod, n.ahead = h, newxreg = X(M))
 lower <- fc$pred - 1.96 * fc$se
 upper <- fc$pred + 1.96 * fc$se
 sum(y_all[M] >= lower & y_all[M] <= upper)
 ```
 
+On the scale of the data, the forecast is dominated by the seasonal cycle, and the AR(1) part is hard to see. So, in @fig-ice-forecast, we subtract the fitted deterministic part, $\hat\beta_0+\hat\beta_1t+\ldots$, from everything: what is left is the AR(1) part of the data, and of the forecast.
+
 ```{r}
-#| label: fig-simpsons-forecast
-#| fig-cap: "Forecasting the twelve held-out episodes from the final segment. Black: the last 60 ratings used in the fit, with the fitted line in grey; green: the forecast function with 95% prediction intervals; red: the real ratings of the held-out episodes."
+#| label: fig-ice-forecast
+#| fig-cap: "Forecasting the twenty-four held-out months from the final segment, after subtracting the fitted trend and seasonal cycle. Black: the last 60 months used in the fit; green: the forecast function with 95% prediction intervals; red: the real values of the held-out months."
 #| fig-height: 4
+line <- function(t) cbind(1, X(t)) %*% coef(mod)[-1]   # the fitted trend + seasonal part
 past <- (n - 59):n
-plot(past, y[past], xlim = c(n - 59, n + h),
-     ylim = range(y[past], y_all[M], lower, upper), pch = 16,
-     xlab = "episode", ylab = "rating")
-abline(a = coef(mod)[["intercept"]], b = coef(mod)[["t"]], col = "grey60")
-lines(M, fc$pred, type = "b", col = "darkgreen", pch = 17)
-lines(M, lower, col = "darkgreen", lty = 2)
-lines(M, upper, col = "darkgreen", lty = 2)
-points(M, y_all[M], col = "red", pch = 16)
-abline(v = n + 0.5, col = "grey60", lty = 3)
+plot(dates[past], y[past] - line(past), xlim = range(dates[c(n - 59, n + h)]),
+     ylim = range(y[past] - line(past), y_all[M] - line(M), lower - line(M), upper - line(M)),
+     type = "b", pch = 16, xlab = "month", ylab = "extent minus fitted line")
+abline(h = 0, col = "grey60")
+lines(dates[M], fc$pred - line(M), type = "b", col = "darkgreen", pch = 17)
+lines(dates[M], lower - line(M), col = "darkgreen", lty = 2)
+lines(dates[M], upper - line(M), col = "darkgreen", lty = 2)
+points(dates[M], y_all[M] - line(M), col = "red", pch = 16)
+abline(v = dates[n] + 15, col = "grey60", lty = 3)
 ```
 
-```{r}
-#| include: false
-out <- which(y_all[M] < lower | y_all[M] > upper)
-```
+Read the picture with this chapter's eyes. The last month of the fit, `r format(dates[n], "%B %Y")`, had less ice than the model expects, so the forecast starts below the line, at $\hat\phi\,\hat u_n$, and returns to it as $\hat\phi^k$ dies away, within about a year. The intervals widen as the memory of the last month is spent, from $\pm 1.96 \times `r round(fc$se[1], 2)`$ one month ahead to their limit, $\pm 1.96\,\hat\sigma_y \approx \pm `r round(1.96 * fc$se[h], 2)`$. Against the real values, the intervals do their job: `r sum(y_all[M] >= lower & y_all[M] <= upper)` of the `r h` held-out months fall inside them, and the point forecast shows no systematic miss: `r sum(y_all[M] < fc$pred)` of the real values sit below it and `r sum(y_all[M] > fc$pred)` above, and on average they are only `r round(-mean(y_all[M] - fc$pred), 2)` million km$^2$ below it.
 
-Read the picture with this chapter's eyes. With $\hat\phi$ this close to zero, the memory of the last episode is spent within a step: the forecast function is the segment's line, at about `r round(mean(fc$pred), 1)`, and the intervals reach their limit, $\pm 1.96\,\hat\sigma_y \approx \pm `r round(1.96 * fc$se[h], 2)`$, almost at once. Against the real ratings, the intervals do their job: `r sum(y_all[M] >= lower & y_all[M] <= upper)` of the `r h` held-out episodes fall inside them, close to the $95\%$ promised, and the one outside is *`r simpsons$title[n + out]`*, rated `r y_all[n + out]`.
+All `r h` inside may even be too good. Recall the warning of the residual checks: the model assumes the same noise variance in every month, but the months from July to November, around the summer minimum and the autumn refreeze, vary much more from year to year than the winter ones (Lab exercise 1(c) measures by how much). A single variance makes the intervals too wide in winter, and too narrow in autumn. The forecast is honest on average, and it would be more honest still with a model whose variance changes with the season --- a problem of the same family as the volatility models of this chapter.
 
-The point forecast fares less well. Of the `r h` held-out ratings, `r sum(y_all[M] > fc$pred)` sit above it, and their average, `r round(mean(y_all[M]), 2)`, is `r round(mean(y_all[M] - fc$pred), 2)` rating points above the forecast: the most recent episodes are rated more kindly than the rest of the final segment. This may be a genuine revival, the start of a new segment still too short for any penalty to accept. Or it may simply be that recently aired episodes are rated by fewer, and keener, viewers: the held-out episodes have a median of `r round(median(simpsons$imdb_votes[M]))` votes each, against `r round(median(simpsons$imdb_votes[t_last]))` over the final segment. The forecast cannot tell the two apart, because it assumes that the final segment has not ended; holding out the last episodes is how we check that assumption. Here, the intervals were honest, but the level they are centred on may already be out of date.
-
-And that is the module. The first half found the changes: it told us when the level shifted, when the decline began, and which stretch of data still speaks for the present. The second half modelled what happens *between* the changes --- trend, dependence, ARMA --- and then, this week, pushed beyond the data altogether, with forecasts that carry their own uncertainty. Neither half is enough on its own: without the segmentation the forecast would average over regimes that no longer exist, and without the time-series models the segmentation would end at the last changepoint with nothing to say about tomorrow. Put together, they answer the two questions any real series poses: *what happened?* --- and *what happens next?*
+And that is the module. The first half found the changes: it told us when a level shifted, when a decline began or changed pace, and which stretch of data still speaks for the present. The second half modelled what happens *between* the changes --- trend, dependence, ARMA --- and then, this week, pushed beyond the data altogether, with forecasts that carry their own uncertainty. Neither half is enough on its own: without the segmentation the forecast would average over regimes that no longer exist, and without the time-series models the segmentation would end at the last changepoint with nothing to say about tomorrow. Put together, they answer the two questions any real series poses: *what happened?* --- and *what happens next?*
 
 ## Exercises
 
 ### Lab
 
-1.  **The Simpsons, hands-on.** We reproduce, and question, the closing analysis of this chapter. The data are in `extra/simpsons_episodes_imdb.csv`.
+1.  **Arctic sea ice, hands-on.** We reproduce, and question, the closing analysis of this chapter. The data are in `extra/arctic_sea_ice_monthly.csv`.
 
-    a.  Load the ratings, hold out the last $h = 12$ episodes, and segment the remaining $n$ with `cpt.reg` on `cbind(y, 1, 1:n)` and `method = "PELT"`. Report the changepoints, and the season and year in which the final segment begins.
+    a.  Load the extents, fill the two missing months, hold out the last $h = 24$ months, and segment the anomalies of the remaining $n$ with `cpt.reg` on `cbind(anom, 1, 1:n)` and `method = "PELT"`. Report the dates of the changepoints and the slope of each segment in millions of km$^2$ per year. Does the segmentation change if you first rescale the anomalies by the robust estimate of the noise standard deviation of Week 5?
 
-    b.  The skeleton fits a linear trend plus AR(1) errors to the final segment. Compare its intercept and slope with the last row of `param.est(seg)$beta`. Check the residuals with their ACF, PACF and a Ljung-Box test, and compare the AIC of the fit with that of the same model with AR order $0$ and $2$.
+    b.  The skeleton fits a linear trend, three harmonics and AR(1) errors to the final segment. Compare its AIC with that of the same model with AR order $0$ and $2$, and with $2$, $4$ and $5$ harmonics. Refit the model the AIC prefers, and check its residuals with their ACF, PACF and a Ljung-Box test. Has it improved on the model of the chapter?
 
-    c.  Plot the forecasts of the $h$ held-out episodes, their $95\%$ intervals and the real ratings. How many real ratings fall inside the intervals, and how many above the forecast?
+    c.  Plot the forecasts of the $h$ held-out months, their $95\%$ intervals and the real extents. How many real values fall inside the intervals, and how many above the forecast? Then compute the standard deviation of the residuals separately for each calendar month. In which months are the intervals too wide, and in which too narrow?
 
-    d.  Ignoring the changepoints, one could forecast every episode by the average of all $n$ ratings. For a single change in mean, $y_t=\mu_1+\epsilon_t$ for $t\le\tau$ and $y_t=\mu_2+\epsilon_t$ for $t>\tau$, with $\Delta=\mu_2-\mu_1$, show that
+    d.  Ignoring the changepoints, one could forecast every anomaly by the average of all $n$ anomalies. For a single change in mean, $y_t=\mu_1+\epsilon_t$ for $t\le\tau$ and $y_t=\mu_2+\epsilon_t$ for $t>\tau$, with $\Delta=\mu_2-\mu_1$, show that
         $$
         \mathbb{E}\left(\bar{y}_{1:n}\right)=\mu_2-\frac{\tau}{n}\,\Delta .
         $$
-        Evaluate this bias with $\tau$ the last changepoint and $\mu_1,\mu_2$ the mean ratings before and after it. Then compare $\bar{y}_{1:n}$ and your forecasts from (c) with the held-out ratings: which is closer, and does that settle which one to use?
+        Evaluate this bias for the anomalies, with $\tau$ the last changepoint and $\mu_1,\mu_2$ the mean anomalies before and after it. Then compare the average of all $n$ anomalies, the average over the final segment, and your forecasts from (c) with the held-out anomalies (computed with the monthly means of the first $n$ months). Which is closest, and why?
 
     ```{r}
     #| eval: false
     library(changepoint)
-    simpsons <- read.csv("extra/simpsons_episodes_imdb.csv")
-    y_all <- simpsons$imdb_rating
-    h <- 12
+    ice <- read.csv("extra/arctic_sea_ice_monthly.csv")
+    dates <- as.Date(ice$date)
+    y_all <- ice$extent
+    y_all[is.na(y_all)] <- approx(1:length(y_all), y_all, xout = which(is.na(y_all)))$y
+    h <- 24
     n <- length(y_all) - h
     y <- y_all[1:n]
 
-    seg <- cpt.reg(cbind(y, 1, 1:n), method = "PELT")
+    anom <- y - ave(y, ice$month[1:n])
+    seg <- cpt.reg(cbind(anom, 1, 1:n), method = "PELT")
     tau <- max(cpts(seg))
-    y_last <- y[(tau + 1):n]
     t_last <- (tau + 1):n
 
-    mod <- arima(y_last, order = c(1, 0, 0), xreg = cbind(t = t_last))
-    ### your code here: residual checks and AIC
+    X <- function(t) cbind(t = t,
+                           c1 = cos(2 * pi * t / 12), s1 = sin(2 * pi * t / 12),
+                           c2 = cos(4 * pi * t / 12), s2 = sin(4 * pi * t / 12),
+                           c3 = cos(6 * pi * t / 12), s3 = sin(6 * pi * t / 12))
+    mod <- arima(y[t_last], order = c(1, 0, 0), xreg = X(t_last))
+    ### your code here: AIC comparisons and residual checks
 
     M <- (n + 1):(n + h)
-    fc <- predict(mod, n.ahead = h, newxreg = M)
+    fc <- predict(mod, n.ahead = h, newxreg = X(M))
     ### your code here: plot, and compare with y_all[M]
     ```
 
     **Tips:**
 
-    -   `simpsons$season[tau + 1]` and `simpsons$air_year[tau + 1]` locate the start of the final segment.
+    -   `dates[cpts(seg) + 1]` gives the first month of each new segment, and `param.est(seg)$beta[, 2]` the slopes per month.
+    -   `ave(y, ice$month[1:n])` returns, for each month, the mean of its calendar month; `tapply(residuals(mod), ice$month[t_last], sd)` gives one standard deviation per calendar month.
+    -   With $5$ harmonics, `X` needs the pairs `cos(2 * pi * j * t / 12)`, `sin(2 * pi * j * t / 12)` for `j` from $1$ to $5$. Do not add a sixth: at $j = 6$ the sine is $\sin(\pi t) = 0$ for every integer $t$ (see the Nyquist frequency of Week 6), and `arima()` fails.
     -   The residuals of an `arima()` fit are the estimated innovations $\hat\epsilon_t$, so `Box.test(..., fitdf = 1)` applies to them.
 
 2.  **Forecast functions, by hand and in R.** Write $\hat{y}_{n,k}$ for the forecast of $y_{n+k}$ made at time $n$, and $V_k=\text{Var}(y_{n+k}-\hat{y}_{n,k})$.

@@ -7,6 +7,7 @@
 - Be able to assess a changepoint model fit through residual diagnostics (histogram, Q-Q plot, residuals over time)
 - Recognise over- and under-fitting of a segmentation from patterns in the residuals
 - Understand the impact of a mis-specified variance on changepoint detection, and be able to estimate it robustly via the MAD on lag-1 differences
+- Be able to segment a real series with a change-in-slope model, and interpret the segmentation
 - Be aware that real data can also violate the independence assumption — a problem the module returns to in Week 10
 
 ```{r}
@@ -105,7 +106,7 @@ qqline(residuals(out), col = "red")
 
 #### 3. **Residuals over Time Plot**
 
-Finally, this plot shows the residuals on the y-axis against time, with the additional change locations. It is particularly useful for checking if there are patterns in the residuals that suggest issues with the model fit. In the change-in-mean case, we would like to see a random scatter of points around zero over time (as we subtracted the mean from each segment!), with no discernible pattern, and roughly equal spread across all segments (suggesting homoschedasticity).
+Finally, this plot shows the residuals on the y-axis against time, with the additional change locations. It is particularly useful for checking if there are patterns in the residuals that suggest issues with the model fit. In the change-in-mean case, we would like to see a random scatter of points around zero over time (as we subtracted the mean from each segment!), with no discernible pattern, and roughly equal spread across all segments (suggesting homoscedasticity).
 
 ```{r}
 plot(residuals(out), xlab = "t", ylab="residuals",  main = "Residuals over time", pch=16)
@@ -114,9 +115,9 @@ abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
 
 -   **What to Watch for:**
     -   We need to look out for extreme values, as well as a sequence of points centered around 0! These could be segments which only have one or few observations in it, which could be a sign of overfitting. **Note that these will not show up in the two plots above!**
-    -   Heteroscedasticity (Non-constant variance): If the residuals' spread increases or decreases across segment, it may indicate heteroscedasticity, which violates one of the key assumptions of the change-in-mean model (constant variance of residuals). If you observe heteroschedasticity only in one of the segments, it might mean that we are underestimating the number of the changes!
+    -   Heteroscedasticity (Non-constant variance): If the residuals' spread increases or decreases across segment, it may indicate heteroscedasticity, which violates one of the key assumptions of the change-in-mean model (constant variance of residuals). If you observe heteroscedasticity only in one of the segments, it might mean that we are underestimating the number of the changes!
 
-### Example: violating homoschedasticity
+### Example: violating homoscedasticity
 
 Let's take the data from before, and increase the variance in one of the segments:
 
@@ -182,7 +183,7 @@ abline(v=cpts(out), col = adjustcolor("red", alpha = 0.3))
 ```
 
 We can clearly see from the vertical lines that we have an oversegmentation in the third segment. The histogram and Q-Q plot both show some signs of deviations from a strict normal distribution, especially in the tails, which are lighter. This means that there might be some evidence of overfitting.\
-The residuals over time gives us a better figure and provides the strongest evidence of overfitting: we can see that we have a lot of "extreme" residuals followed by a streak of 0s... The extreme ones come from segments over large variance, the 0-centered ones, come from single point segments. This is a clear sign of heteroschedasticity, where we overfitted across the sequence with larger variance.
+The residuals over time gives us a better figure and provides the strongest evidence of overfitting: we can see that we have a lot of "extreme" residuals followed by a streak of 0s... The extreme ones come from segments over large variance, the 0-centered ones, come from single point segments. This is a clear sign of heteroscedasticity, where we overfitted across the sequence with larger variance.
 
 ## Estimating Other Known Parameters
 
@@ -326,6 +327,37 @@ cpts(out_scaled)
 The changes we could see by eye, and which the raw fit missed entirely, are now recovered. Go back and check the scale of the data in the segmentations in Week 3!
 
 While this trick provides a solution for handling variance estimation in the change-in-mean problem, more sophisticated models may require the estimation of additional parameters. And more advanced techniques are needed to ensure that all relevant parameters are accurately estimated (this is very much an open are of research)!
+
+## The Simpsons, one last time
+
+We close the changepoint half of the module where it started, with the question of Week 1: when did The Simpsons start to decline? Since Week 1 we have gone from a single change in mean to many changes, and from a change in mean to a change in slope. We now put the two together, on an updated dataset: the IMDb ratings of every rated episode, downloaded on 30 November 2026 from IMDb's public datasets [@imdb_datasets]. These are averages of IMDb users' votes: both the source and the scale differ from the TMDB ratings used so far, so the numbers below are not comparable with those of earlier weeks. We fit the piecewise linear regression of the Week 4 exercises --- `cpt.reg` with PELT, each segment getting its own intercept and slope:
+
+```{r}
+#| message: false
+#| warning: false
+simpsons <- read.csv("extra/simpsons_episodes_imdb.csv")
+y <- simpsons$imdb_rating
+n <- length(y)
+
+seg <- cpt.reg(cbind(y, 1, 1:n), method = "PELT")
+cpts(seg)
+```
+
+```{r}
+#| label: fig-simpsons-imdb
+#| fig-cap: "IMDb ratings of every rated episode of The Simpsons, with the fitted piecewise linear segmentation and its changepoints (in red)."
+#| fig-height: 3.5
+plot(seg, ylab = "rating", xlab = "episode", pch = 16)
+abline(v = cpts(seg), col = "red")
+```
+
+The file holds `r n` rated episodes, from season 1 to episode `r simpsons$number_in_season[n]` of season `r simpsons$season[n]`. The segmentation tells a story in four parts: a rise to a peak in season `r simpsons$season[cpts(seg)[1]]`; a steep decline from *`r simpsons$title[cpts(seg)[1] + 1]`* (`r simpsons$air_year[cpts(seg)[1] + 1]`) onwards; a slower decline from season `r simpsons$season[cpts(seg)[2] + 1]`; and, from season `r simpsons$season[cpts(seg)[3] + 1]` (`r simpsons$air_year[cpts(seg)[3] + 1]`), a final regime that is almost flat. The slopes, in rating points per hundred episodes, are:
+
+```{r}
+round(100 * param.est(seg)$beta[, 2], 2)
+```
+
+So, according to the change-in-slope model, the decline began in season `r simpsons$season[cpts(seg)[1] + 1]`, and it has been over for some time: the show has been holding steady, at a lower level, for the last `r n - max(cpts(seg))` episodes.
 
 One final warning before we leave the changepoint half of the module: real data can also violate the *independence* assumption — the noise itself may be dependent, with each observation correlated with its neighbours rather than scattering independently around the segment parameter — and the module returns to exactly this problem in Week 10, once the second half has built the tools to describe dependence.
 
