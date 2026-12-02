@@ -278,6 +278,14 @@ $$
 \hat\phi_1 = r_1 .
 $$
 
+**Remark (moment matching, and the MA(1)).** Replacing the theoretical autocorrelations by their sample values, and solving for the parameters, is called *moment matching*. In principle it works for MA models too: for the MA(1) we would solve
+$$
+r_1 = -\frac{\theta}{1+\theta^2}
+\qquad\Longleftrightarrow\qquad
+r_1\theta^2 + \theta + r_1 = 0 ,
+$$
+a quadratic whose two roots are the pair $\theta$ and $1/\theta$ of the MA(1) example above, and we keep the one with $|\theta|<1$. With $r_1=-0.4$ the roots are $0.5$ and $2$, and $\hat\theta=0.5$. But every MA(1) has $|\rho_1|\le1/2$, while $r_1$ is a random variable, which can fall outside $[-1/2,1/2]$ through sampling variability alone: with $r_1=-0.6$, the discriminant $1-4r_1^2=-0.44$ is negative, and there is no real solution. This is why, in Week 9, we estimate MA models by maximum likelihood instead.
+
 **Example (AR(2)).** With $p=2$ there are two equations. For $i=1$,
 $$
 \rho_1 = \phi_1 \rho_0 + \phi_2 \rho_{-1} = \phi_1 + \phi_2 \rho_1 ,

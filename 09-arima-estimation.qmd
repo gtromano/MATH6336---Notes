@@ -20,7 +20,6 @@ Here we will consider under what conditions the simple AR and MA models are stat
 - Have an awareness of how differencing can induce stationarity
 - Be able to study non-stationary time-series using Integrated ARMA Models
 - Understand how estimation of model-parameters in ARMA($p,q$) models can be achieved.
-- Be able to use the Yule-Walker equations to estimate parameters
 - Construct a conditional likelihood for ARMA parameters based on a normal error distribution
 - Understand the classical Box-Jenkins iterative approach to model building. Understand how to use Information Criteria to choose a final model.
 
@@ -382,6 +381,16 @@ Worse, $\theta(B) = 1-B$ has its root at $B=1$, which is *on* the unit circle, s
 
 So the practical warning is: after differencing, look at the ACF of the result. If $r_1$ is close to $-0.5$ and the fitted MA coefficient comes back close to $1$, you have almost certainly differenced one time too many. Difference to remove a trend, not out of habit.
 
+**Remark (differencing and changepoints).** Differencing also hides changes. Suppose $y_t=\mu_t+\epsilon_t$ has a single change in mean, of size $\delta$, after time $\tau$: $\mu_t=\mu$ for $t\le\tau$ and $\mu_t=\mu+\delta$ for $t>\tau$. Then
+$$
+z_t = y_t-y_{t-1} =
+\begin{cases}
+\delta+\epsilon_t-\epsilon_{t-1}, & t=\tau+1,\\
+\epsilon_t-\epsilon_{t-1}, & \text{otherwise:}
+\end{cases}
+$$
+the whole change is squeezed into a single point, at $t=\tau+1$, inside MA(1) noise of variance $2\sigma^2_\epsilon$. A step that the changepoint methods of Weeks 1--5 would find easily, by pooling all the observations on either side of it, now looks like one outlier, easy to miss and easy to dismiss. Look for changes before differencing, not after.
+
 ### Testing for Stationarity (ARIMA)
 
 If we consider $z_t = (1-B)^d y_t$ then the ARIMA($p,d,q$) model simply applies an ARMA($p,q$) model to this series. We already know that MA($q$) models are stationary, thus to decide on whether $d=1$ or $d=0$ we need to assess whether the AR($p$) component has a unit root (i.e. is non-stationary). In practice, it is commonplace to assess the evidence against a model which possesses a unit root, i.e. we test
@@ -413,64 +422,36 @@ these are the *augmented* Dickey-Fuller tests. The terms multiplied by $\eta_1,\
 **Remark.** When setting $k$ you may want to choose this to be larger than the AR order $p$ you suspect, however, having $k$ too large increases the model complexity and generally lowers the power of the test for a fixed length of data. Basically, the test needs to estimate some parameters which use up more degrees of freedom for a larger $k$.
 :::
 
-## Estimating ARMA Models
+## Estimating ARMA Models {#sec-likelihood-construction}
 
-Since Week 8 we have fitted models with `arima()`, which returns estimates of the coefficients $\phi_j$ and $\theta_j$, and of $\sigma^2_\epsilon$. Where do they come from? There are two routes: *moment matching*, the idea behind the Yule-Walker equations of Week 8, and *maximum likelihood*. On the AR(1) the two land in the same place; on the MA(1) only the second always works, and that is why `arima()` uses it. We then place estimation inside the iterative Box-Jenkins approach to model building, and choose between candidate models with information criteria.
+`arima()` estimates the parameters of an ARMA model by maximum likelihood. The principle is the usual one; what changes is that the observations are dependent, so the likelihood is no longer a product of marginal densities.
 
-### Moment Matching via Auto-covariance
-
-Write the theoretical autocorrelations as functions of the parameters, replace them by the sample values $r_k$, and solve for the parameters. For an AR($p$) this is exactly the Yule-Walker estimation of Week 8; for the AR(1), $\rho_1=\phi$ gives
+By the chain rule of probability, applied in time order, the joint density is the density of the first value, times that of the second given the first, times that of the third given the first two, and so on (first line below). We then group the first $p$ factors which, by the same chain rule, make up the joint density of $y_1,\ldots,y_p$ (second line). Finally, for an AR($p$), $y_t$ depends on the past only through its last $p$ values, so that $f(y_t\mid y_1,\ldots,y_{t-1}) = f(y_t\mid y_{t-1},\ldots,y_{t-p})$ for $t>p$ (third line):
 $$
-\hat\phi = r_1 .
+\begin{aligned}
+f(y_1,\ldots,y_n) &= f(y_1)\times f(y_2\mid y_1)\times f(y_3\mid y_1,y_2)\times\cdots\times f(y_n\mid y_1,\ldots,y_{n-1})\\
+&= \underbrace{f(y_1)\times\cdots\times f(y_p\mid y_1,\ldots,y_{p-1})}_{=\,f(y_1,\ldots,y_p)}\ \times\ \prod_{t=p+1}^{n} f(y_t\mid y_1,\ldots,y_{t-1})\\
+&= f(y_1,\ldots,y_p)\ \prod_{t=p+1}^{n} f(y_t\mid y_{t-1},\ldots,y_{t-p}) .
+\end{aligned}
+$$ {#eq-cond-lik}
+We drop the first factor, and maximise the *conditional log-likelihood*, given $y_1,\ldots,y_p$,
 $$
+l(\phi) = \sum_{t=p+1}^{n} \log f(y_t\mid y_{t-1},\ldots,y_{t-p};\ \phi_1,\ldots,\phi_p) ,
+$$ {#eq-cond-loglik}
+in closed form when we can, and numerically (for instance with `optim()`) when we cannot.
 
-**Example (MA(1)).** Here $\rho_1=-\theta/(1+\theta^2)$ (Week 8), so we solve
-$$
-r_1 = -\frac{\theta}{1+\theta^2}
-\qquad\Longleftrightarrow\qquad
-r_1\theta^2 + \theta + r_1 = 0 .
-$$
-With $r_1=-0.4$, the quadratic $-0.4\,\theta^2+\theta-0.4=0$ has the two roots $\theta=0.5$ and $\theta=2$, the non-unique pair of Week 8, and we keep the invertible one, $\hat\theta=0.5$. With $r_1=-0.6$, instead, the discriminant $1-4r_1^2=-0.44$ is negative, and there is *no* real solution. Every MA(1) has $|\rho_1|\le1/2$, but $r_1$ is a random variable, and it can stray outside $[-1/2,1/2]$ through sampling variability alone, easily so when $|\rho_1|$ is close to $1/2$ or $n$ is small. The same problem arises for larger MA and ARMA models, whose equations are non-linear in the $\theta_j$.
+::: {.callout-note}
+## Why drop the first factor?
 
-### Likelihood Construction {#sec-likelihood-construction}
-
-The likelihood $L(\theta)$ records how probable the observed data are under a parametric model, and we estimate parameters by maximising it --- or, equivalently and more conveniently, by maximising the log-likelihood $l(\theta)=\log L(\theta)$, which is unaffected by additive constants as far as the maximiser is concerned. What changes in time series is not that principle but the way the likelihood factorises.
-
-#### Accounting for Dependency
-
-In time-series we know that our observations are not typically i.i.d, unless we assume a white noise process. As such, we need to think about how our likelihood function is constructed. Rather than simply have a product of marginal densities at each datapoint $i=1,\ldots,n$, we now need to consider the conditional dependency structure between $t$ and $t'$. This will depend on the type of model we want to fit, for instance, an AR(5) model, needs to be conditioned on the 5 previous time-steps, whereas a AR(1) model only needs to be conditioned on the previous step. Before discussing how this plays into the likelihood construction let us first introduce:
-
-**Definition.** The *conditional* mean and *conditional* variance of $\{y_t\}$ are given by:
-\begin{align*}
-  \mu_t &= \mathbb{E}(y_t|F_{t-1}), \\
-  \quad \sigma^2_t &= \text{Var}(y_t|F_{t-1}) = \mathbb{E}[(y_t-\mu_t)^2|F_{t-1}],
-\end{align*}
-where $F_{t-1}$ denotes the information set available at time $t-1$, i.e. all past observations $y_k$ for $k\le t-1$; it is sometimes called the sigma-field (or $\sigma$-field) generated by the past.
-
-This idea of conditioning gives rise to a _conditional likelihood_. The below gives a decomposition where the likelihood (based on conditional density) at time $t$ depends on the $p$ lagged variates.
-
-$$\begin{aligned}
-f(y_1,\ldots,y_n| \phi_1,\ldots,\phi_p) &= f(y_n|F_{n-1}) f(y_{n-1}|F_{n-2}) \ldots f(y_{p+1}|F_{p})\\
-&\quad\times f(y_1,\dots,y_p|\phi_1,\ldots,\phi_p).
-\end{aligned}$$ {#eq-cond-lik}
-
-#### Initiating the Likelihood ($t=1$)
-
-The last factor of @eq-cond-lik, the joint density of the first $p$ values, is awkward: it depends on the history of the process before $y_1$, which we never observe, much as a simulation needs a burn-in before it looks stationary. We simply drop it, and maximise the *conditional* likelihood given $y_1,\ldots,y_p$. When $n\gg p$ the dropped term is one factor among many, so asymptotically nothing is lost.
-
-The steps to finding the conditional MLE estimators, here we demonstrate for AR($p$), are thus:
-
-  - Construct the approximate conditional likelihood $L(\phi)=\prod_{t=p+1}^n f(y_t|y_{t-1},\ldots,y_{t-p};\phi_1,\ldots,\phi_p)$ for the model, i.e. ignore the initialising term $f(y_1,\ldots,y_p|\phi_1,\ldots,\phi_p)$.
-  - Assume a specific density for $\epsilon_t$, then write down the parametric likelihood, i.e. substitute the relevant pdf in above.
-  - The parameters can be estimated by maximising the resultant conditional likelihood, equivalently and more easily estimated by maximising the conditional log-likelihood $l(\phi)=\log(L(\phi))$. _Remember constants in the log-likelihood do not impact the MLE._ Take partial derivatives wrt $\phi_1,\ldots,\phi_p$ and set equal to zero to find the actual estimators.
-  - In practice, this last step is usually done via numerical optimisation (c.f. gradient descent), for instance through a tool like `optim()`. Lab exercise 1 at the end of this chapter asks you to do exactly this for the MA(1) model.
+$f(y_1,\ldots,y_p)$ depends on the history of the process before $y_1$, which we never observe, much as a simulation needs a burn-in before it looks stationary. When $n\gg p$ it is one factor among many, and dropping it loses nothing asymptotically.
+:::
 
 **Example (AR(1), all the way through).** Take the AR(1) model with $\mu=0$,
 $$
 y_t = \phi y_{t-1} + \epsilon_t, \qquad \epsilon_t \overset{iid}{\sim}
 \mathcal{N}(0,\sigma_\epsilon^2),
 $$
-and follow the recipe.
+and maximise @eq-cond-loglik.
 
 *Step 1: the conditional density.* Given $y_{t-1}$, the only random thing left in $y_t$ is $\epsilon_t$, so
 $$
@@ -480,7 +461,7 @@ f(y_t\mid y_{t-1}) = \frac{1}{\sqrt{2\pi\sigma_\epsilon^2}}
 \exp\!\left\{-\frac{(y_t-\phi y_{t-1})^2}{2\sigma_\epsilon^2}\right\}.
 $$
 
-*Step 2: the conditional log-likelihood.* Multiplying these for $t=2,\dots,n$ and dropping the initial term $f(y_1)$,
+*Step 2: the conditional log-likelihood.* Summing their logarithms over $t=2,\dots,n$, as in @eq-cond-loglik,
 $$
 l(\phi,\sigma_\epsilon^2) = -\frac{n-1}{2}\log(2\pi\sigma_\epsilon^2)
 - \frac{1}{2\sigma_\epsilon^2}\sum_{t=2}^n (y_t - \phi y_{t-1})^2 .
@@ -498,14 +479,14 @@ and then $\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1
 *What we have just found.* Three things are worth saying about $\hat\phi$.
 
 1.  It is exactly the ordinary least-squares slope from regressing $y_t$ on $y_{t-1}$. Under Gaussian white noise, conditional ML and least squares coincide, just as they did for the trend models in Week 6.
-2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the moment-matching (Yule-Walker) estimate above. Least squares, moment matching and conditional likelihood land in the same place.
+2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the Yule-Walker estimate of Week 8. Least squares, Yule-Walker and conditional likelihood land in the same place.
 3.  The term we threw away is not mysterious here. For a stationary AR(1), $y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)$, so the *exact* likelihood is the above times $f(y_1)$. Keeping it costs one extra term out of $n$; dropping it is the "conditional" in conditional likelihood.
 
-The MA(1) is different, on both routes. Moment matching can fail outright, as we saw above. In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 1.
+The MA(1) is different. Its Yule-Walker-style estimate may not exist (Week 8). In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 1.
 
-### An Iterative Approach to Model Building
+## An Iterative Approach to Model Building
 
-Now we have discussed the two key ways time-series models such as ARMA models are estimated, it is useful to recap on the overall model building process. Iteratively building a model in this way --- specify, estimate, check the residuals, respecify --- is known as the _Box-Jenkins_ approach, and it can be run as a checklist.
+Now that we can estimate an ARMA model, we recap the overall model building process. Iteratively building a model in this way --- specify, estimate, check the residuals, respecify --- is known as the _Box-Jenkins_ approach, and it can be run as a checklist.
 
 **The Box-Jenkins checklist.**
 
@@ -532,7 +513,7 @@ mod = arima(x, order=c(1,0,0))   # fit an AR(1)
 tsdiag(mod)
 ```
 
-#### Information Criteria
+### Information Criteria
 
 In addition to the characteristic behaviour, i.e. analysing the ACF and PACF, we can also use model selection methods derived from the likelihood based understanding of the estimators. In the case of ARIMA modelling, the most commonly used method is to look at information criteria, such as the Akaike Information Criteria (AIC), which aim to penalise the likelihood by accounting for the degrees of freedom in the estimation procedure. Broadly speaking, degrees of freedom are measured by the number of free parameters you need to estimate.
 

@@ -34,7 +34,7 @@ This is also where the two halves of the module finally meet. At the end of the 
 
 Treating the observations up to time $t=n$ as known, we wish to say something about $y_{n+1},y_{n+2},\ldots,y_{n+h}$. The distance ahead we forecast, $h$, is the *forecast horizon*; the time $n$ we forecast from is the *forecast origin*; and $k$, with $1\le k\le h$, is the *lead time*. We write $\hat{y}_{n,k}$ for the forecast of $y_{n+k}$ made at origin $n$. A forecast is not just a number: we also want an interval expressing how wrong that number could plausibly be.
 
-Writing $F_n=\{y_n,y_{n-1},\ldots\}$ for the information available at the origin (the conditioning set of Week 9), our forecast is always the conditional expectation
+Writing $F_n=\{y_n,y_{n-1},\ldots\}$ for the information available at the origin, all the observations up to time $n$ (formally, the $\sigma$-field they generate), our forecast is always the conditional expectation
 $$
 \hat{y}_{n,k}=\mathbb{E}(y_{n+k}\mid F_n),
 $$ {#eq-forecast-cond-exp}
@@ -215,7 +215,16 @@ acf(r^2, main="r^2"); pacf(r^2, main="r^2")
 
 ### Conditional Means and Conditional Variances
 
-A little bookkeeping before the model. If the returns do carry some serial correlation, we strip it out with an ARMA *conditional mean* model,
+A little bookkeeping before the model. As for the forecast, write $F_{t-1}$ for the information available at time $t-1$.
+
+**Definition.** The *conditional* mean and *conditional* variance of $\{r_t\}$ are
+$$
+\mu_t = \mathbb{E}(r_t\mid F_{t-1}),
+\qquad
+\sigma^2_t = \text{Var}(r_t\mid F_{t-1}) = \mathbb{E}[(r_t-\mu_t)^2\mid F_{t-1}] .
+$$
+
+If the returns do carry some serial correlation, we strip it out with an ARMA *conditional mean* model,
 $$
 r_t = \mu_t + a_t, \qquad \mu_t = \sum_{i=1}^p \phi_i r_{t-i} - \sum_{i=1}^{q} \theta_i a_{t-i},
 $$ {#eq-arma-returns}
