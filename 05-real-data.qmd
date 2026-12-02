@@ -2,14 +2,6 @@
 
 *This chapter covers Week 5 of the module.*
 
-**Learning outcomes**
-
-- Be able to assess a changepoint model fit through residual diagnostics (histogram, Q-Q plot, residuals over time)
-- Recognise over- and under-fitting of a segmentation from patterns in the residuals
-- Understand the impact of a mis-specified variance on changepoint detection, and be able to estimate it robustly via the MAD on lag-1 differences
-- Be able to segment a real series with a change-in-slope model, and interpret the segmentation
-- Be aware that real data can also violate the independence assumption — a problem the module returns to in Week 10
-
 ```{r}
 #| echo: false
 #| warning: false

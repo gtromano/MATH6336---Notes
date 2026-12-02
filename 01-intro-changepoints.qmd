@@ -2,22 +2,6 @@
 
 *This chapter covers Week 1 of the module.*
 
-**Learning outcomes**
-
--   Understand the notation $y_{1:n}$ and the goals of time series analysis
--   Recognise stationary, non-stationary and piecewise stationary behaviour in a time series
--   Recognise the changepoint detection problem and its main objectives
--   Distinguish between the online and offline changepoint detection settings
--   Know the most common types of change in a time series: change in mean, change in variance, and change in regression (slope)
--   Be able to derive and apply the CUSUM statistic for a single change in mean at a fixed candidate location
--   Understand why the maximum of the CUSUM statistics over all candidate locations $\tau$ is the natural test statistic when the change location is unknown
--   Estimate the changepoint location via the argmax, and the size of the change via the difference in segment means
--   Understand the algorithmic formulation of the CUSUM statistic, and how partial sums give an $O(n)$ implementation
-
-**Recommended Reading**
-
--   Fearnhead, P., & Fryzlewicz, P. (2022). Detecting a single change-point. *arXiv preprint arXiv:2210.07066* (Sections 1--2).
-
 ```{r echo=FALSE, warning=FALSE, message=FALSE}
 library(tidyverse)
 library(ggpubr)

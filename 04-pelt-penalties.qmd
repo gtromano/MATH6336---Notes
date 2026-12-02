@@ -2,13 +2,6 @@
 
 *This chapter covers Week 4 of the module.*
 
-**Learning outcomes**
-
-- Be able to compare Binary Segmentation and Optimal Partitioning in terms of segmentation accuracy and computational cost
-- Understand the PELT pruning condition, and why pruning preserves the exactness of the Optimal Partitioning solution
-- Know the AIC, BIC and MBIC penalties and their behaviour as the sample size grows
-- Be able to select a penalty in practice, including via CROPS and elbow plots
-
 ```{r echo=FALSE, message=FALSE}
 library(tidyverse)
 library(changepoint)

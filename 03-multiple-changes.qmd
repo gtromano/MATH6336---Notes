@@ -2,14 +2,6 @@
 
 *This chapter covers Week 3 of the module.*
 
-**Learning outcomes**
-
-- Understand why the single-change CUSUM statistic loses power when more than one change is present in a sequence
-- Define the cost of a segment and the cost of a full segmentation
-- Understand the overfitting problem in minimising a segmentation cost, and the role of a penalty
-- Describe the Binary Segmentation algorithm and apply it to segment a sequence
-- Describe the Optimal Partitioning algorithm and its dynamic-programming recursion, and apply it to segment a sequence
-
 ```{r echo=FALSE, warning=FALSE, message=FALSE}
 library(tidyverse)
 library(ggpubr)

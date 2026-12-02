@@ -7,14 +7,6 @@ library(tidyverse)
 library(ggpubr)
 ```
 
-**Learning outcomes**
-
-- Understand the asymptotic distribution of the maximum CUSUM statistic, and how it can be used to set detection thresholds.
-- Tune thresholds empirically via Monte Carlo simulation.
-- Derive the likelihood ratio test for a single changepoint at an unknown location.
-- Specialise the likelihood ratio test to the Gaussian change-in-mean and change-in-variance models.
-- Be aware of the change-in-slope model and its use on real data.
-
 In this chapter, we complete the CUSUM procedure for detecting a change in mean. Last week we extended the fixed-$\tau$ statistic to a search over all candidate change locations; we now explore the properties of the resulting test, which will allow us to determine appropriate detection thresholds.
 
 For this, we will employ some concepts from asymptotic theory: in time series analysis, an asymptotic distribution refers to the distribution that our test statistic approaches as the length of the time series $n$ becomes very large.
