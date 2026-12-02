@@ -97,8 +97,6 @@ $$
 r_{k}=\frac{c_{k}}{c_{0}}.
 $$
 
-**Where the $n$ comes from.** At lag $k$ only $n-k$ pairs $(y_t,y_{t+k})$ are available, so the sum in $c_k$ has $n-k$ terms. Dividing by $n-k$ would give their plain average; dividing by $n$, as above, shrinks $c_k$ slightly towards zero, more so at large lags, where the average rests on few pairs and is least reliable. The divisor $n$ also gives $c_0=s_y^2$, and guarantees that the $r_k$ behave like a proper autocorrelation function (for instance, $|r_k|\le1$). Some authors use the divisor $n-k$; for $k$ small compared with $n$ the two are almost the same.
-
 ::: {.callout-note .optional collapse="true"}
 ## Optional: the sample autocovariance as a matrix product
 
@@ -115,7 +113,7 @@ whose rows are the successive windows $(y_t,y_{t+1},\ldots,y_{t+k})$, for $t=1,\
 $$
 \left[Y^\top Y\right]_{1,k+1}=\sum_{t=1}^{n-k}y_ty_{t+k} ,
 $$
-a sum of $n-k$ products: this is where the $n-k$ terms of $c_k$ come from. Dividing by $n$ gives our $c_k$, and dividing by $n-k$ gives the alternative mentioned above. More generally, $[Y^\top Y]_{i,j}$ estimates $\gamma_{|i-j|}$ up to end effects, so $Y^\top Y$ is *approximately* the Toeplitz matrix of @sec-acf-dist, and we read the estimates off its first row, which is legitimate precisely because we have assumed $\{y_t\}$ stationary.
+a sum of $n-k$ products: this is where the $n-k$ terms of $c_k$ come from. Dividing by $n$ gives our $c_k$ (some authors divide by $n-k$ instead; for $k$ small compared with $n$ the two are almost the same). More generally, $[Y^\top Y]_{i,j}$ estimates $\gamma_{|i-j|}$ up to end effects, so $Y^\top Y$ is *approximately* the Toeplitz matrix of @sec-acf-dist, and we read the estimates off its first row, which is legitimate precisely because we have assumed $\{y_t\}$ stationary.
 :::
 
 ::: {.callout-warning}
@@ -203,12 +201,20 @@ $$
 \text{Var}(y_1+y_2+\cdots+y_n)=\sigma_y^2
 \left\{n+2(n-1)\rho_1+2(n-2)\rho_2+\ldots+2\rho_{n-1}\right\} .
 $$ {#eq-var-sum}
-Dividing by $n^2$ gives the variance of the sample mean,
+**From the sum to the mean.** The sample mean is the sum divided by $n$,
+$$
+\bar y = \frac{1}{n}\left(y_1+y_2+\cdots+y_n\right),
+$$
+and multiplying a random variable by a constant $a$ multiplies its variance by $a^2$, $\text{Var}(aX)=a^2\,\text{Var}(X)$. With $a=1/n$, the variance of the mean is @eq-var-sum divided by $n^2$:
+$$
+\text{Var}(\bar{y}) = \frac{1}{n^2}\,\sigma_y^2\left\{n+2(n-1)\rho_1+2(n-2)\rho_2+\ldots+2\rho_{n-1}\right\} .
+$$
+To tidy this up, split $n^2 = n\times n$. One factor $n$ stays outside; the other divides each term in the braces, so that $n/n=1$ and $(n-j)/n = 1-j/n$:
 $$
 \text{Var}(\bar{y}) = \frac{1}{n}\sigma_y^2\left\{1+2\left[\left(1-\frac{1}{n}\right)\rho_1 +\left(1-\frac{2}{n}\right)
-\rho_2 + \cdots + \frac{1}{n}\rho_{n-1}\right]\right\} ,
+\rho_2 + \cdots + \frac{1}{n}\rho_{n-1}\right]\right\} .
 $$
-which, for large $n$, may be approximated by
+For large $n$, each factor $1-j/n$ is close to $1$ at the lags $j$ where $\rho_j$ is not negligible, so we may approximate
 $$
 \text{Var}(\bar{y})\approx
 \frac{1}{n}\sigma_y^2\left(1+2\sum_{j=1}^\infty \rho_j\right) .
