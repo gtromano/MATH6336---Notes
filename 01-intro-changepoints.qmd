@@ -369,16 +369,18 @@ To address this problem, one of the most widely used methods is *the CUSUM (Cumu
 
 ### The CUSUM statistics
 
-We compare, for a fixed $\tau \in \{1, \dots, n-1\}$ , the empirical mean (average) of the data to the left (before $\tau$) with the empirical mean of the data to the right (after $\tau$):
+We compare, for a fixed $\tau \in \{1, \dots, n-1\}$ , the empirical mean (average) of the data to the left (before $\tau$) with the empirical mean of the data to the right (after $\tau$).
+
+**Definition (Sample Mean).** The sample (or empirical) mean of a stretch of data $y_{l:u}$ is
+$$
+\bar{y}_{l:u} = \frac{1}{u - l + 1} \sum_{t = l}^{u} y_t .
+$$
+For the whole series we simply write $\bar{y} = \bar{y}_{1:n}$.
+
+The CUSUM statistic compares the sample means of the two segments, $\bar{y}_{1:\tau}$ and $\bar{y}_{(\tau+1):n}$:
 
 $$
 C_{\tau} = \sqrt{\frac{\tau(n-\tau)}{n}} \left| \bar{y}_{1:\tau} - \bar{y}_{(\tau+1):n} \right|,
-$$
-
-Our $\bar{y}_{1:\tau}$ and $\bar{y}_{(\tau+1):n}$ are just the empirical means of each segment, simply computed with:
-
-$$
-\bar{y}_{l:u} = \frac{1}{u - l + 1} \sum_{t = l}^{u} y_t.
 $$
 
 The term on the left of the difference, is there to re-scale it so that our statistics is the absolute value of normal random variable that has variance $\sigma^2$. If there is no change at $\tau$, this difference is going to be distributed as a standard normal.

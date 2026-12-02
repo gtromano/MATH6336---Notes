@@ -250,7 +250,16 @@ $$
 n \theta - \sum_{t = 1}^n y_t^2 = 0
 $$
 
-Which gives us: $\hat\theta = \frac{\sum_{t = 1}^n y_t^2}{n} = \bar S_{1:n}$, the sample variance.
+**Definition (Sample Variance).** The sample variance of a stretch of data $y_{l:u}$ is the average squared distance from the sample mean,
+$$
+s^2_{l:u} = \frac{1}{u - l + 1} \sum_{t = l}^{u} \left(y_t - \bar{y}_{l:u}\right)^2 .
+$$
+When the mean is known, as here, where we have centred the data on zero, we do not need to estimate it, and we measure the spread around zero instead:
+$$
+\bar S_{l:u} = \frac{1}{u - l + 1} \sum_{t = l}^{u} y_t^2 .
+$$
+
+Which gives us: $\hat\theta = \frac{\sum_{t = 1}^n y_t^2}{n} = \bar S_{1:n}$, the sample variance (with known mean).
 
 Solving the optimization for $\theta_1$ and $\theta_2$ similarly, gives us the values $\hat \theta_1 = \bar S_{1:\tau}, \ \hat \theta_2 = \bar S_{(\tau+1):n}$.
 
@@ -356,7 +365,7 @@ $$
 LR_\tau = \left( v_\tau^\top y_{1:n} \right)^2,
 $$
 
-where $v_\tau$ is a contrast vector that is piecewise linear with a change in slope at $\tau$. This vector is constructed such that, under the null hypothesis, the vector $v_\tau^\top y_{1:n}$ has variance 1, and $v_\tau^\top y_{1:n}$ is invariant to adding a linear function to the data. These properties uniquely define the contrast vector $v_\tau$, up to an arbitrary sign. Computations on how to obtain this likelihood ratio test, and how to construct this vector are beyond the scope of this module, but should you be curious those are detailed in @baranowski2019narrowest.
+where $^\top$ denotes the transpose, so that $v_\tau^\top y_{1:n}=\sum_{t=1}^n v_{\tau,t}\,y_t$ is a weighted sum of the data, and $v_\tau$ is a contrast vector that is piecewise linear with a change in slope at $\tau$. This vector is constructed such that, under the null hypothesis, the vector $v_\tau^\top y_{1:n}$ has variance 1, and $v_\tau^\top y_{1:n}$ is invariant to adding a linear function to the data. These properties uniquely define the contrast vector $v_\tau$, up to an arbitrary sign. Computations on how to obtain this likelihood ratio test, and how to construct this vector are beyond the scope of this module, but should you be curious those are detailed in @baranowski2019narrowest.
 
 ### Revisiting our Simpsons data (again!)
 

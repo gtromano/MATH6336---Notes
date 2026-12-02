@@ -84,17 +84,7 @@ Note, all terms with differing indexes $t,t+1$, $t-1,t+1$ etc all cancel out, th
 
 ## Estimating Second Order Structure
 
-Given a time series data set $y_{1:n} = (y_1, \dots, y_n)$ the following estimates of key quantities are used. Note however that they may have different properties from usual as they are not based on independent observations.
-
-**Definition (Sample Mean).** The sample mean, an estimate of $\mu_y$ is given by:
-$$
-\bar{y}=\frac{1}{n}\sum_{t=1}^n y_t.
-$$
-
-**Definition (Sample Variance).** The sample variance, an estimate of $\sigma_y^2$:
-$$
-s_y^2=\frac{1}{n}\sum_{t=1}^n (y_t-\bar{y})^2.
-$$
+Given a time series data set $y_{1:n} = (y_1, \dots, y_n)$, we estimate the mean $\mu_y$ by the sample mean $\bar{y}=\bar{y}_{1:n}$ of Week 1, and the variance $\sigma_y^2$ by the sample variance $s_y^2=s^2_{1:n}$ of Week 2. To these we add estimates of the second-order structure. Note however that they may have different properties from usual, as they are not based on independent observations.
 
 **Definition (Sample Autocovariance Function).** The sample autocovariance, an estimate of $\gamma_{k}$:
 $$
@@ -107,7 +97,26 @@ $$
 r_{k}=\frac{c_{k}}{c_{0}}.
 $$
 
-**Remark.** The divisor of $n$ is used for defining $s_y^2$ and $c_{k}$. Some authors use the divisor $(n-k)$ when defining $c_{k}$.
+**Where the $n$ comes from.** At lag $k$ only $n-k$ pairs $(y_t,y_{t+k})$ are available, so the sum in $c_k$ has $n-k$ terms. Dividing by $n-k$ would give their plain average; dividing by $n$, as above, shrinks $c_k$ slightly towards zero, more so at large lags, where the average rests on few pairs and is least reliable. The divisor $n$ also gives $c_0=s_y^2$, and guarantees that the $r_k$ behave like a proper autocorrelation function (for instance, $|r_k|\le1$). Some authors use the divisor $n-k$; for $k$ small compared with $n$ the two are almost the same.
+
+::: {.callout-note .optional collapse="true"}
+## Optional: the sample autocovariance as a matrix product
+
+The sample autocovariances can also be assembled from a matrix of the data, which is how they are computed in practice. Assume, for simplicity, that the data have been centred, $\bar{y}=0$. For a fixed maximum lag $k$, construct the matrix
+$$
+Y=\left(\begin{array}{cccc}
+y_{1} & y_{2} & \ldots & y_{k+1}\\
+y_{2} & y_{3} & \ldots & y_{k+2}\\
+\vdots & \vdots & & \vdots\\
+y_{n-k} & y_{n-k+1} & \ldots & y_{n}
+\end{array}\right)\in\mathbb{R}^{(n-k)\times (k+1)}
+$$
+whose rows are the successive windows $(y_t,y_{t+1},\ldots,y_{t+k})$, for $t=1,\ldots,n-k$. The $(1,k+1)$ entry of $Y^\top Y\in\mathbb{R}^{(k+1)\times(k+1)}$ multiplies the first and last columns of $Y$, that is
+$$
+\left[Y^\top Y\right]_{1,k+1}=\sum_{t=1}^{n-k}y_ty_{t+k} ,
+$$
+a sum of $n-k$ products: this is where the $n-k$ terms of $c_k$ come from. Dividing by $n$ gives our $c_k$, and dividing by $n-k$ gives the alternative mentioned above. More generally, $[Y^\top Y]_{i,j}$ estimates $\gamma_{|i-j|}$ up to end effects, so $Y^\top Y$ is *approximately* the Toeplitz matrix of @sec-acf-dist, and we read the estimates off its first row, which is legitimate precisely because we have assumed $\{y_t\}$ stationary.
+:::
 
 ::: {.callout-warning}
 These sample quantities can be automatically generated for any data set so the assumption of stationarity requires some check - usually a visual inspection of the series - before they are used.
@@ -121,6 +130,8 @@ acf(x, lag.max = NULL,
     type = c("correlation", "covariance", "partial"),
     plot = TRUE, demean = TRUE)
 ```
+
+The function `pacf()`, equivalent to `type = "partial"`, computes the *partial* autocorrelation function (PACF): the correlation between $y_t$ and $y_{t+k}$ once the linear effect of the values in between, $y_{t+1},\ldots,y_{t+k-1}$, has been removed. We define it properly, and see what it is for, in Week 8 (@sec-pacf); this week we only use the ACF.
 
 In particular if the data contain trends, seasonality or cycles which appear deterministic and have not been removed by regression, then they will affect, and tend to dominate, the pattern of the sample acf, obscuring other statistical features. However, series may appear trend-like in a short sample yet stationary in the long term. The appearance depends on sample length. @fig-acf-residual shows the sample autocorrelations of the residuals from the seasonal model fitted to the CO2 series alongside that of a simulated white noise series.
 
@@ -153,36 +164,25 @@ plot(e.acf,main="")
 
 ### Is that structure real?
 
-Look again at the right-hand panel of @fig-acf-residual. That series is a *simulated white noise* — we generated it ourselves with `rnorm`, so we know for a fact that $\rho_k = 0$ for every $k \neq 0$. There is genuinely nothing there. And yet several of the bars are visibly away from zero, and one or two poke past the dashed lines.
-
-This is the central practical difficulty of the whole chapter. The quantity we plot is not $\rho_k$; it is $r_k$, which is computed from a finite stretch of data and is therefore a *random variable*. A different draw of the same white noise gives different bars. So every time we look at a sample ACF we face the same question:
-
-> The bar at lag $k$ is not zero. Is that because the process really has dependence at lag $k$, or is it just the sampling noise in $r_k$?
-
-Eyeballing cannot answer this, because we have no sense of how big $r_k$ "should" be when nothing is going on. What we need is the *sampling distribution of $r_k$ when the process is a white noise*. That turns the question into a hypothesis test:
+The right-hand panel of @fig-acf-residual is a simulated white noise, so $\rho_k = 0$ for every $k \neq 0$; yet several bars are away from zero, and one or two cross the dashed lines. We plot $r_k$, not $\rho_k$, and $r_k$ is a random variable. To tell real dependence from sampling noise, we test
 
 - $H_0$: $\{y_t\}$ is a white noise, so $\rho_k=0$ for all $k\neq 0$;
 - $H_1$: it is not.
 
-If we know how $r_k$ behaves under $H_0$, we can draw a band around zero that $r_k$ stays inside (say) $95\%$ of the time when $H_0$ is true. A bar outside that band is then evidence against $H_0$, and a bar inside it is not evidence of anything. Those dashed lines are precisely that band, and this is what "confidence interval" means on an ACF plot.
+The dashed lines are a band that $r_k$ stays inside $95\%$ of the time when $H_0$ is true: a bar outside it is evidence against $H_0$. This leaves two objectives for the rest of the chapter.
 
-Two things then have to be sorted out, and they take up the rest of this chapter.
+1.  **The distribution of $r_k$ under $H_0$**, which gives the band (@sec-acf-dist).
+2.  **A single test across many lags.** With $20$ lags each tested at the $5\%$ level, we expect about one bar outside the band even when $H_0$ is true. As for the CUSUM maximised over every $\tau$ in Week 2, we need one test that pools the first $m$ lags: the Ljung-Box test (@sec-ljung-box).
 
-1.  **What is the sampling distribution of $r_k$?** This is harder than the usual i.i.d. story, because the $y_t$ that go into $r_k$ are themselves dependent. In §"The Impact of Autocovariance on Averages" we work out what dependence does to the variance of an average, which is the same kind of calculation that produces the standard error of $r_k$, and hence the band.
+## The Distribution of the Sample ACF {#sec-acf-dist}
 
-2.  **One lag at a time is not enough.** A typical ACF plot shows $20$ lags. If we test each one at the $5\%$ level, then even under a perfectly true $H_0$ we should *expect* about one bar to fall outside the band. Declaring dependence on the strength of that one bar would be wrong. We therefore also want a single test that pools the evidence across the first $m$ lags, and gives one $p$-value for "is this white noise at all?". That test is the Ljung-Box statistic, at the end of the chapter.
+As for the CUSUM statistic in Week 2, we want the distribution of our statistic under the null hypothesis: here, the distribution of $r_k$ when $\{y_t\}$ is a white noise. The sample ACF is built from averages, of the data and of products of the data, so we start from what dependence does to the variance of an average.
 
-**Remark.** The shape of problem 2 — a statistic that is easy to control at one fixed index, but which we then maximise or sum over many indices — is not special to the ACF. It is exactly the difficulty we met in Weeks 1 and 2, where the CUSUM statistic was easy to handle at a fixed changepoint $\tau$, and the real work began once we searched over every $\tau$.
-
-## The Impact of Autocovariance on Averages
-
-The previous section left us with a question: how large should $r_k$ be when nothing at all is going on? To answer it we need to know what dependence does to a statistic computed from a time series, and the simplest such statistic is an average. Recall too that the blue dashed lines in @fig-acf-residual are approximate confidence intervals computed under a white-noise assumption; in reality, the width of such an interval depends on the level of dependence within the generating process. To examine both points at once, we will consider analysing a simple average of dependent random variables.
-
-Specifically, let us consider $n$ successive time series values as a vector of random variables
+**Dependence and averages.** Take $n$ successive values of a stationary series as a vector of random variables,
 $$
-y=(y_{t+1},y_{t+2}, \ldots, y_{t+n})^{\top}
+y=(y_{t+1},y_{t+2}, \ldots, y_{t+n})^{\top} .
 $$
-where $^\top$ indicates transpose. _For stationary series, the autocorrelation function determines their $n\times n$ correlation matrix_ as
+_For stationary series, the autocorrelation function determines their $n\times n$ correlation matrix_ as
 $$
 R_{n}=\text{Cor}(y)=\left(\begin{array}{ccccc}
 1&\rho_1&\rho_2&\cdots&\rho_{n-1}\\
@@ -190,13 +190,52 @@ R_{n}=\text{Cor}(y)=\left(\begin{array}{ccccc}
 \rho_2&\rho_1&1&\cdots&\vdots\\
 \vdots&\vdots&\vdots&\ddots&\rho_1\\
 \rho_{n-1}&\rho_{n-2}&\cdots&\rho_1&1
-\end{array}\right)
+\end{array}\right),
 $$
-and the covariance matrix is defined by $\Gamma_n=\sigma_y^2 R_{n}$. These matrices have a special structure: the elements are the same down any diagonal. Such matrices are called _Toeplitz matrices_.
+and the covariance matrix is $\Gamma_n=\sigma_y^2 R_{n}$. The $(i,j)$ entry of $R_n$ is $\rho_{|i-j|}$, so the elements are the same down any diagonal: such matrices are called _Toeplitz matrices_. Note also that $R_n$ does not depend on $t$: that is stationarity, and it is what makes the single function $\rho_k$ enough to describe the whole process.
 
-**Example (a $3\times3$ case).** Let $\{y_t\}$ be stationary with $\mathbb{E}(y_t)=0$, $\gamma_0 = 1$, $\gamma_1 = 0.5$, and $\gamma_k = 0$ for $k\ge 2$. Then $\rho_0 = 1$, $\rho_1 = 0.5$, $\rho_k = 0$ for $k \ge 2$, and we take the three consecutive values $y_{1:3}=(y_1,y_2,y_3)^\top$.
+Covariance matrices give the variance of any linear combination $z=\alpha_1 y_{t+1} + \cdots + \alpha_n y_{t+n}= \alpha^{\top} y$, with $\alpha=(\alpha_1,\alpha_2,\ldots,\alpha_n)^{\top}$:
+$$
+\text{Var}(z)= \sigma_y^2\, \alpha^{\top} R_{n} \alpha = \sigma_y^2\sum_{i=1}^n\sum_{j=1}^n\alpha_i\alpha_j\rho_{|i-j|} .
+$$ {#eq-var-lincomb}
+Taking $\alpha^{\top}=(1,\ldots,1)$, the variance of the sum is $\sigma_y^2$ times the sum of all the elements of $R_n$: $n$ ones on the diagonal, $2(n-1)$ entries equal to $\rho_1$ next to it, $2(n-2)$ equal to $\rho_2$, and so on,
+$$
+\text{Var}(y_1+y_2+\cdots+y_n)=\sigma_y^2
+\left\{n+2(n-1)\rho_1+2(n-2)\rho_2+\ldots+2\rho_{n-1}\right\} .
+$$ {#eq-var-sum}
+Dividing by $n^2$ gives the variance of the sample mean,
+$$
+\text{Var}(\bar{y}) = \frac{1}{n}\sigma_y^2\left\{1+2\left[\left(1-\frac{1}{n}\right)\rho_1 +\left(1-\frac{2}{n}\right)
+\rho_2 + \cdots + \frac{1}{n}\rho_{n-1}\right]\right\} ,
+$$
+which, for large $n$, may be approximated by
+$$
+\text{Var}(\bar{y})\approx
+\frac{1}{n}\sigma_y^2\left(1+2\sum_{j=1}^\infty \rho_j\right) .
+$$ {#eq-var-mean}
+Under independence all the $\rho_j$ are zero, and we recover the familiar $\sigma_y^2/n$. Under positive dependence $\text{Var}(\bar y)$ is larger: $n$ correlated observations carry less information than $n$ independent ones, and any interval built as though they were independent is too narrow. Under negative dependence, the reverse.
 
-To build $R_3$ we only need one rule: the $(i,j)$ entry is $\rho_{|i-j|}$. The diagonal has $|i-j|=0$, so it is all ones; the two entries next to the diagonal have $|i-j|=1$, so they are all $\rho_1$; and the corners have $|i-j|=2$, so they are $\rho_2 = 0$:
+**The sample ACF.** For any fixed lag $k$, $r_k$ is an approximately unbiased and consistent estimate of $\rho_k$ as $n\to\infty$. Its variance follows from the same kind of calculation, applied to the averages of products in $c_k$; the derivation is longer, and we only state the result.
+
+**Proposition (Standard Error).** For a Gaussian time series of length $n$ with ACF satisfying $\rho_k=0$ for $k>q$,
+$$
+SE\left(r_k\right)\approx
+\left\{\frac{1}{n}\left[1+2\sum_{j=1}^q \rho_j^2\right]
+\right\}^{{\scriptscriptstyle \frac{1}{2}}} \quad\text{for}\quad k>q.
+$$ {#eq-se-rk}
+
+Under $H_0$, a white noise, we have $q=0$, and for large $n$
+$$
+r_k \ \dot\sim\ \mathcal{N}\!\left(0,\ \frac{1}{n}\right)
+\qquad\text{for each fixed } k \ge 1 .
+$$
+This is the distribution we were after. Two standard deviations either side of zero give the approximate $95\%$ limits $\pm 2/\sqrt{n}$, the dashed lines of @fig-acf-residual. If the sample ACF values generally lie within these limits, with the only values outside them at *unremarkable* lags, then white noise is a sensible conclusion. But these limits *only apply for assessing the hypothesis of white noise*: under dependence, $q>0$, the standard error in @eq-se-rk is larger, and the limits are *wider*, exactly as for $\text{Var}(\bar y)$.
+
+### Example: dependence and the bands
+
+Let $\{y_t\}$ be stationary with $\mathbb{E}(y_t)=0$, $\gamma_0 = 1$, $\gamma_1 = 0.5$, and $\gamma_k = 0$ for $k\ge 2$, so that $\sigma_y^2=1$, $\rho_1 = 0.5$ and $\rho_k = 0$ for $k \ge 2$.
+
+*The correlation matrix.* For three consecutive values $y_{1:3}=(y_1,y_2,y_3)^\top$, the $(i,j)$ entry of $R_3$ is $\rho_{|i-j|}$: ones on the diagonal, $\rho_1$ next to it, and $\rho_2 = 0$ in the corners,
 $$
 R_3 = \text{Cor}(y_{1:3}) =
 \left(\begin{array}{ccc}
@@ -211,92 +250,12 @@ R_3 = \text{Cor}(y_{1:3}) =
 0 & 0.5 & 1
 \end{array}\right).
 $$
-Reading down any diagonal you see the same number repeated — that is the Toeplitz property, and it is a direct consequence of stationarity: $\text{corr}(y_1,y_2)$ and $\text{corr}(y_2,y_3)$ are the same because both are lag-1 correlations.
 
-The covariance matrix is then $\Gamma_3 = \sigma_y^2 R_3$, and here $\sigma_y^2 = \gamma_0 = 1$, so in this particular example $\Gamma_3 = R_3$.
-
-Note that nothing above referred to the *positions* $1,2,3$: had we taken $y_{h:h+2}$ for any $h$, we would have written down the same matrix. That is stationarity doing its job, and it is what makes a single function $\rho_k$ enough to describe the whole process.
-
-::: {.callout-note .optional collapse="true"}
-## Optional: the sample autocovariance as a matrix product
-
-The same Toeplitz picture can be assembled from data rather than from expectations, which is how the sample autocovariances are computed in practice. From a sample $y_{1:n}=(y_1,\ldots,y_n)$, and for a fixed maximum lag $k$, construct the matrix
+*The variance of the sum.* With $\alpha^\top=(1,1,1)$ in @eq-var-lincomb, $\alpha^\top R_3 \alpha$ is the sum of all nine entries of $R_3$: three ones, four entries equal to $0.5$, and two zeros, so
 $$
-Y=\left(\begin{array}{cccc}
-y_{1} & y_{2} & \ldots & y_{k+1}\\
-y_{2} & y_{3} & \ldots & y_{k+2}\\
-\vdots & \vdots & & \vdots\\
-y_{n-k} & y_{n-k+1} & \ldots & y_{n}
-\end{array}\right)\in\mathbb{R}^{(n-k)\times (k+1)}
+\text{Var}(y_1+y_2+y_3) = \sigma_y^2 \times \big(3 + 4(0.5) + 2(0)\big) = 5 ,
 $$
-whose rows are the successive windows $(y_t,y_{t+1},\ldots,y_{t+k})$ for $t=1,\ldots,n-k$. Then the $(1,k+1)$ entry of $Y^\top Y\in\mathbb{R}^{(k+1)\times(k+1)}$ is exactly $\sum_{t=1}^{n-k}y_ty_{t+k}$, so
-$$
-c_{k} = \frac{1}{n-k}\left[Y^\top Y\right]_{1,k+1}\;.
-$$
-The formula holds assuming the empirical mean $\bar{y}=n^{-1}\sum_{t=1}^ny_t=0$, and matches our earlier definition except that we divide by $n-k$ rather than $n$. More generally $[Y^\top Y]_{i,j}$ estimates $\gamma_{|i-j|}$ up to end effects, so $Y^\top Y$ is *approximately* Toeplitz; we read the estimates off its first row, which is legitimate precisely because we have assumed $\{y_t\}$ stationary. Again the sample correlation is $r_{k}=c_{k}/c_{0}$.
-:::
-
-Covariance matrices are useful for calculating the variance of a linear combination of variables such as
-$$
-z=\alpha_1 y_{t+1} + \cdots + \alpha_n y_{t+n} \\
-= \alpha^{\top} y
-$$
-where $\alpha=(\alpha_1,\alpha_2,\ldots,\alpha_n)^{\top}$, as
-$$
-\text{Var}(z)= \sigma_y^2\, \alpha^{\top} R_{n} \alpha \;.
-$$ {#eq-var-lincomb}
-
-::: {.callout-note .optional collapse="true"}
-## Optional: the same formula written out in full
-
-Substituting the correlation matrix, the product on the right of @eq-var-lincomb is
-$$
-\begin{aligned}
-\text{Var}(z)&=\sigma_y^2
-\left(
-\begin{array}{ccccc}\alpha_1&\alpha_2&\ldots&\alpha_n\end{array}\right)
-\left(\begin{array}{ccccc}
-1&\rho_1&\rho_2&\cdots&\rho_{n-1}\\
-\rho_1&1&\rho_1&\cdots&\rho_{n-2}\\
-\rho_2&\rho_1&1&\cdots&\vdots\\
-\vdots&\vdots&\vdots&\ddots&\rho_1\\
-\rho_{n-1}&\rho_{n-2}&\cdots&\rho_1&1
-\end{array}\right)
-\left(\begin{array}{c}\alpha_1\\ \alpha_2\\
-\ldots\\ \alpha_n\end{array}\right)
-\;.
-\end{aligned}
-$$
-Multiplying out, every term is of the form $\alpha_i\alpha_j\rho_{|i-j|}$, so equivalently
-$\text{Var}(z)=\sigma_y^2\sum_{i=1}^n\sum_{j=1}^n\alpha_i\alpha_j\rho_{|i-j|}$ --- the
-Toeplitz pattern again, now doing the arithmetic for us.
-:::
-
-A simple example is to evaluate $\text{Var}(y_1+y_2+\cdots+y_n)$ by taking $\alpha^{\top}=(1,\ldots,1)$. The result is just $\sigma_y^2$ multiplied by the sum of the elements of $R_n$:
-$$
-\text{Var}(y_1+y_2+\cdots+y_n)=\sigma_y^2
-\left\{n+2(n-1)\rho_1+2(n-2)\rho_2+\ldots+2\rho_{n-1}\right\}\;.
-$$ {#eq-var-sum}
-
-We can deduce
-\begin{align*}
-\text{Var}(\bar{y}) &= \frac{1}{n^2}\text{Var}(y_1+y_2+\cdots+y_n)\\
-&= \frac{1}{n}\sigma_y^2\left\{1+2\left[\left(1-\frac{1}{n}\right)\rho_1 +\left(1-\frac{2}{n}\right)
-\rho_2 + \cdots + \frac{1}{n}\rho_{n-1}\right]\right\}\;.
-\end{align*}
-
-**Example (continued).** Keep the process of the previous example, with $\sigma_y^2=1$, $\rho_1 = 0.5$ and $\rho_k=0$ for $k\ge2$, and take $n=3$.
-
-*The variance of the sum.* Setting $\alpha^\top=(1,1,1)$ in @eq-var-lincomb, $\alpha^\top R_3 \alpha$ is just the sum of all nine entries of $R_3$: three ones on the diagonal, four entries equal to $0.5$, and two zeros in the corners, giving
-$$
-\text{Var}(y_1+y_2+y_3) = \sigma_y^2 \times \big(3 + 4(0.5) + 2(0)\big) = 5 .
-$$
-The closed form @eq-var-sum gives the same thing, and it is worth checking that it does:
-$$
-\sigma_y^2\left\{n + 2(n-1)\rho_1 + 2(n-2)\rho_2\right\}
-= 1\times\left\{3 + 2(2)(0.5) + 2(1)(0)\right\} = 5 .
-$$
-Had the three observations been independent we would have got $3$. So the positive lag-1 correlation has inflated the variance of the sum by a factor of $5/3$.
+as @eq-var-sum also gives: $1\times\left\{3 + 2(2)(0.5) + 2(1)(0)\right\} = 5$. Had the three observations been independent, we would have got $3$.
 
 *The variance of the mean.* Dividing by $n^2=9$,
 $$
@@ -304,70 +263,21 @@ $$
 \qquad\text{against}\qquad
 \frac{\sigma_y^2}{n} = \frac{1}{3} = 0.333 \ \text{ if the } y_t \text{ were independent.}
 $$
-Another way to say this: to get a variance of $5/9$ from independent observations we would need $n^\ast = \sigma_y^2 / (5/9) = 1.8$ of them. Our three correlated observations carry as much information about the mean as $1.8$ independent ones. **This is the point of the whole section**: under positive dependence, $n$ observations are worth less than $n$, and any interval built as though they were independent will be too narrow.
+To get a variance of $5/9$ from independent observations, we would need $n^\ast = \sigma_y^2 / (5/9) = 1.8$ of them: our three correlated observations carry as much information about the mean as $1.8$ independent ones.
 
-Reverse the sign, $\rho_1 = -0.5$, and everything reverses: the sum has variance $3 + 4(-0.5) = 1$, and $\text{Var}(\bar y) = 1/9$, *smaller* than the independent case. Negative dependence makes the mean easier to estimate, not harder.
-
-*A general linear combination.* Nothing forces $\alpha$ to be all ones. Take $\alpha^\top = (\tfrac12, 1, \tfrac12)$, i.e. the smoother $z = \tfrac12 y_1 + y_2 + \tfrac12 y_3$. Then, working from the inside out,
+*The bands.* This process has $q=1$, so by @eq-se-rk, for $k>1$,
 $$
-R_3\alpha =
-\left(\begin{array}{ccc}
-1 & 0.5 & 0\\ 0.5 & 1 & 0.5\\ 0 & 0.5 & 1
-\end{array}\right)
-\left(\begin{array}{c} 0.5\\ 1\\ 0.5 \end{array}\right)
-=
-\left(\begin{array}{c} 1.0\\ 1.5\\ 1.0 \end{array}\right),
+SE(r_k)\approx\sqrt{\frac{1+2(0.5)^2}{n}}=\frac{\sqrt{1.5}}{\sqrt{n}}=\frac{1.22}{\sqrt{n}} :
 $$
-and so
-$$
-\text{Var}(z)= \sigma_y^2\,\alpha^{\top} (R_3\alpha)
-= 0.5(1.0) + 1(1.5) + 0.5(1.0) = 2.5 ,
-$$
-against $\alpha^\top\alpha = 1.5$ under independence — the same inflation factor $5/3$.
+the honest limits are about $22\%$ wider than the white-noise limits $\pm2/\sqrt{n}$.
 
-For large $n$ the expression for $\text{Var}(\bar y)$ may be approximated by
-$$
-\text{Var}(\bar{y})\approx
-\frac{1}{n}\sigma_y^2\left(1+2\sum_{j=1}^\infty \rho_j\right)\;.
-$$ {#eq-var-mean}
-
-### The Standard Error of the Sample ACF
-
-In general the sample value $r_{k}$ is an approximately unbiased and
-consistent estimate of $\rho_{k}$ for any fixed lag $k$ as the sample
-size $n$ tends to infinity.
-
-**Proposition (Standard Error).** For a Gaussian time series of length $n$ with ACF satisfying $\rho_k=0$ for $k>q$
-
-$$
-SE\left(r_k\right)\approx
-\left\{\frac{1}{n}\left[1+2\sum_{j=1}^q \rho_j^2\right]
-\right\}^{{\scriptscriptstyle \frac{1}{2}}} \quad\text{for}\quad k>q.
-$$ {#eq-se-rk}
-
-The simplest case, $q=0$, gives the property under the hypothesis of white noise, that
-$$
-SE\left(r_k\right)\approx\frac{1}{\sqrt{n}}
-$$
-
-so it is usual to plot the sample correlations on a graph with approximate $95\%$ error limits drawn at $\pm 2/\sqrt{n}$ about the horizontal axis. If the sample acf values generally lie within these limits with the only values outside them being at *unremarkable* lags then white noise is a sensible conclusion. But these *only apply for assessing the hypothesis of white noise*. Under any other hypothesis, the limits are *wider*.
-
-More precisely, under the white-noise hypothesis and for large $n$,
-$$
-r_k \ \dot\sim\ \mathcal{N}\!\left(0,\ \frac{1}{n}\right)
-\qquad\text{for each fixed } k \ge 1,
-$$
-which is where the $\pm 2/\sqrt{n}$ limits come from: two standard deviations either side of zero.
-
-**Example.** The CO2 residuals in @fig-acf-residual have $n=240$, so the band sits at
+*The CO2 residuals.* For the CO2 residuals in @fig-acf-residual, $n=240$, so the white-noise band sits at
 $$
 \pm\frac{2}{\sqrt{240}} = \pm 0.129 .
 $$
-A sample autocorrelation of $r_5 = 0.10$ would be unremarkable; one of $r_5 = 0.45$ would not be. Looking at the left-hand panel, many bars are far outside $\pm 0.129$, and they are at systematic lags rather than isolated ones, so the residuals are clearly not a white noise. The right-hand panel is the contrast: the bars wander about, one or two graze the band, and nothing is at a *remarkable* lag.
+A sample autocorrelation of $r_5 = 0.10$ would be unremarkable; one of $r_5 = 0.45$ would not be. In the left-hand panel many bars are far outside $\pm 0.129$, at systematic lags rather than isolated ones, so the residuals are clearly not a white noise. The right-hand panel is the contrast: the bars wander about, one or two graze the band, and nothing is at a *remarkable* lag. Indeed, with $20$ lags each tested at the $5\%$ level, the expected number of bars outside the band under a true white-noise null is $20 \times 0.05 = 1$: a single stray bar at lag $13$ is what white noise looks like, not evidence against it. Hence the second objective: the pooled test of the next section.
 
-And that last point is worth being precise about. If we look at $20$ lags and test each at the $5\%$ level, the expected number of bars outside the band under a true white-noise null is $20 \times 0.05 = 1$. So a single stray bar at lag $13$ is what white noise looks like, not evidence against it. This is exactly why we want the pooled test of the next section.
-
-## Ljung-Box Statistics
+## Ljung-Box Statistics {#sec-ljung-box}
 
 The Ljung-Box statistic is used to assess probability of observing a sample autocovariance greater than the estimated value under the null hypothesis of a white-noise process.
 
