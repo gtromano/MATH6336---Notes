@@ -2,20 +2,6 @@
 
 *This chapter covers Week 6 of the module.*
 
-**Learning outcomes**
-
-- Be able to recognise trend structure in time-series
-- Know the statistical properties of a white-noise process
-- Understand how trends may be modelled via regression
-- Understand the difference between seasonal and harmonic regression
-- Be aware of sampling restrictions for cyclical functions
-
-**Recommended Reading**
-
-- Chatfield (p11-13)
-- Chatfield Section 2.6 (p20-21)
-- Chatfield Section 3.1 (p33-34)
-
 ## From changepoints to trends
 
 Throughout the first half of this module, our starting point has been the decomposition of an observed series into signal plus noise, $y_t = \mu_t + \epsilon_t$, introduced in Week 1. The signal there was *piecewise constant*: the mean held at one level, jumped abruptly to another, and held again — and the game was to work out *where* those jumps occurred.
@@ -57,7 +43,6 @@ $$
 \epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon)\;,
 $$
 as a Gaussian white noise.
-
 
 **Example (a process that is *not* white noise).** Suppose our errors are not $\epsilon_t$
 itself but the combination
@@ -131,7 +116,6 @@ $$
 \hat{\theta}=\arg\min_{\theta}\sum_{t=1}^n \big(y_t-\mu(t;\theta)\big)^2 ,
 $$
 which, as we will see below, is also the maximum-likelihood estimate under Gaussian white noise.
-
 
 **Definition (Polynomial Trend Model).** One popular model is the polynomial trend e.g:
 
@@ -467,7 +451,6 @@ $$
 so the cosine becomes the alternating term $C_{6,t}$, and the sine is zero at every observation and has nothing to add. For a more general period $s$ the pairs of cosine and sine regressors are present for $j=1,...,(s/2 - 1)$ when $s$ is even. When $s$ is odd there are only $j=1,...,(s - 1)/2$ such terms. The final, alternating, term $C_{s/2,t}$ is only present when $s$ is even. Note that, in all cases, $0 \le f_j \le 1/2$.
 
 _In the following weeks we will turn our attention to the irregular (or random component), i.e. the $v_t$ of $y_t = \mu_t + v_t$. In particular, we will develop a class of models to allow for dependence across time in this $\{v_t\}$ process._
-
 
 ## Exercises
 

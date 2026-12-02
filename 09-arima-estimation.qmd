@@ -12,23 +12,6 @@ set.seed(1)
 
 Here we will consider under what conditions the simple AR and MA models are stationary, through their characteristic polynomial structure. We will also consider the more general ARMA($p$,$q$) linear time-series model. We will then explore what happens when these models are non-stationary, and how differencing can be used to model non-stationary series.
 
-**Learning outcomes**
-
-- Understand when an AR/MA process is second-order stationary
-- Understand the Backshift operator
-- Be able to write combined (ARMA) models as polynomials using backshift operators
-- Have an awareness of how differencing can induce stationarity
-- Be able to study non-stationary time-series using Integrated ARMA Models
-- Understand how estimation of model-parameters in ARMA($p,q$) models can be achieved.
-- Construct a conditional likelihood for ARMA parameters based on a normal error distribution
-- Understand the classical Box-Jenkins iterative approach to model building. Understand how to use Information Criteria to choose a final model.
-
-**Recommended Reading**
-
-- Chatfield Section 3.4.5, Section 3.5 - ARMA/ARIMA
-- Chatfield (p262-264) - Discussion of Unit Root tests
-- Chatfield Sections 4.4-4.8
-
 ## Polynomial Representation of Linear Time-Series
 
 In Week 8 we wrote the AR and MA models as equations linking $y_t$ to its own past and to past shocks. In this section we rewrite them in a compact form, with every $y$ term on the left-hand side and every $\epsilon$ term on the right. The tool that makes the form compact is the *backshift operator*. For ease of presentation we take $\mu=0$ throughout; for a non-zero mean, replace $y_t$ by $y_t-\mu$ everywhere.

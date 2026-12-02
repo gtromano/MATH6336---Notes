@@ -13,23 +13,6 @@ So far we have *described* time series; this final week uses the models to *pred
 
 This is also where the two halves of the module finally meet. At the end of the chapter, as promised back in Week 6, we take the monthly extent of Arctic sea ice, find *when* its decline changed pace with the tools of the changepoint half, and then forecast it beyond the end of the data with the tools of this half.
 
-**Learning outcomes**
-
-- Be able to perform forecasting with linear time-series models
-- Understand how to generate prediction intervals for forecasts
-- Be aware of terminology commonly used for modelling financial time-series
-- Understand the difference between dependent and independent white noise
-- Understand the construction of an ARCH process
-- Be able to choose the order of an ARCH model and fit it in R
-- Be aware of models, such as DeCAFS, that detect changepoints in the presence of autocorrelated noise
-- Be able to combine the module's two halves: segment a series, then forecast from its final segment
-
-**Recommended Reading**
-
-- Chatfield Chapter 5 (p73-86)
-- Tsay, *Analysis of Financial Time Series*, Chapter 3
-- [R. Hyndman, G. Athanasopoulos, _Forecasting: Principles and Practice_](https://otexts.com/fpp2/) (a good book focused on forecasting; not required reading)
-
 ## Prediction in Time Series
 
 Treating the observations up to time $t=n$ as known, we wish to say something about $y_{n+1},y_{n+2},\ldots,y_{n+h}$. The distance ahead we forecast, $h$, is the *forecast horizon*; the time $n$ we forecast from is the *forecast origin*; and $k$, with $1\le k\le h$, is the *lead time*. We write $\hat{y}_{n,k}$ for the forecast of $y_{n+k}$ made at origin $n$. A forecast is not just a number: we also want an interval expressing how wrong that number could plausibly be.

@@ -4,20 +4,6 @@
 
 In Week 7 we described the second-order structure of a stationary series --- the ACF and ACVF --- without saying where such a structure might come from. Here we meet the two model families that generate almost all of the correlation patterns we see in practice: *moving average* (MA) models, built by smoothing a white noise, and *autoregressive* (AR) models, built by feeding a series back into itself. We derive the ACF of each, meet the Yule-Walker equations that link an AR model's coefficients to its ACF, and introduce the *partial* autocorrelation function, which is the tool we use to read the order $p$ of an autoregression off a plot.
 
-**Learning outcomes**
-
-- Be able to formulate simple autoregressive (AR) and moving average (MA) models
-- Understand the key characteristic properties of MA($q$) and AR($p$)
-- Know the definition of the partial autocorrelation function (PACF)
-- Be able to derive the ACF of an MA model, and PACF of a simple AR model
-- Be able to solve the Yule-Walker equations in the AR(1) and AR(2) cases
-- Be able to simulate and empirically investigate AR and MA models
-
-
-**Recommended Reading**
-
-- Chatfield Section 3.4.1, 3.4.3, 3.4.4
-
 ## Moving Average Processes
 
 **Definition (Moving Average Model of order $q$).** A time series $y_t$ follows a _moving average model of order_ $q$ - MA($q$) if it may be represented as
@@ -31,7 +17,6 @@ $$
   y_t =\mu + \psi_0 \epsilon_t + \psi_1 \epsilon_{t-1} + \cdots + \psi_q \epsilon_{t-q}\;,
 $$ {#eq-ma-psi}
 where $\psi_0=1$ and $\psi_j=-\theta_j$ for $j=1 \ldots q$.
-
 
 We now consider the theoretical behaviour of the autocorrelation function for MA models. These _characteristic properties_ of the MA model are recognised by inspection of the sample acf of the data series. @sec-charprop gives examples of how these structures might look in terms of the empirical behaviour. You are also encouraged to explore these behaviours in this chapter's exercises (@sec-arma-exercises).
 
@@ -163,7 +148,6 @@ $$
 \rho_k = 0 \ \text{ for } k\ge 3 .
 $$
 The cut-off after lag $q=2$ is the characteristic property of @eq-ma-cutoff, and it is what we look for in a sample ACF when deciding whether an MA model is appropriate and of what order.
-
 
 ## Auto-Regressive Models
 
@@ -392,7 +376,6 @@ because $\epsilon_t$ is uncorrelated with all past $y_{t-i}$. Extending this;
 Divide by $\sigma_y^2$ for the result.
 :::
 
-
 ## Partial Auto-Correlation {#sec-pacf}
 
 The ACF reads the order of a moving average off a plot: an MA($q$) has $\rho_k=0$ for $k>q$ (@eq-ma-cutoff). For an autoregression it does not: the AR(1) has $\rho_k=\phi^k$, which decays but never reaches zero. So how do we read the order $p$ of an AR($p$) off a plot?
@@ -561,7 +544,6 @@ lines(pacf.theory,col="red")
 We can easily see the characteristic behaviour of the AR process in @fig-ar5. While the structure, specifically for smaller $\phi_k$ coefficients is not immediately obvious for a small sample size, the larger our sample $n$, the more the noise is reduced in the sample ACF and PACF. Visually, in the bottom plots, lag $k=5$ stands out in the PACF, at about $\rho|_5=\phi_5=0.5$, and the PACF is inside the band beyond it, as @eq-ar-pacf-cutoff predicts. While the support of the PACF is sparse (i.e. only a few lags appear distinctly non-zero) in this case, the ACF exhibits exponential decay.
 
 Putting the two subsections together gives the rule of thumb we use for the rest of the module: **an MA($q$) has an ACF that cuts off after lag $q$ and a PACF that decays; an AR($p$) has an ACF that decays and a PACF that cuts off after lag $p$.**
-
 
 ## Examples (Real Data)
 

@@ -4,18 +4,6 @@
 
 Here we will focus on second-order dependency structure in univariate time-series. We will consider initially the concepts of stationarity and the definition of autocovariance. We will consider the empirical properties of some real-world time-series and how to estimate these quantities. We will also introduce a test to enable us to characterise residuals of a modelling procedure in terms of dependence.
 
-**Learning outcomes**
-
-- The definitions of weak (covariance) and strict stationarity
-- What is auto-covariance and auto-correlation
-- How to estimate such second-order structure
-- Testing against a white-noise process
-- Understand how to simulate basic time-series and assess their second order properties
-
-**Recommended Reading**
-
-- Chatfield Section 2.7 (p22-28), Section 3.2, Section 3.3
-
 ## Stationary Processes
 
 In Week 1 we met stationarity informally — stationarity in the mean and in the variance — and we now make this notion precise.

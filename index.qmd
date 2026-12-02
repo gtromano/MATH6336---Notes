@@ -33,6 +33,67 @@ Every week, you are expected to follow two hours of lectures and one computer la
 
 The module is assessed through an in-person test in the middle of the module (10%), a take-home programming coursework towards the end (10%), and an end-of-module examination (80%).
 
+## Learning outcomes and reading: the time series part {.unnumbered}
+
+For each week of the time series part: what you should be able to do by the end of it, and where to read further. Chatfield (2004) and Tsay (2002), listed below, are the companion texts.
+
+### Week 6: Trend modelling {.unnumbered}
+
+- Be able to recognise trend structure in time-series
+- Know the statistical properties of a white-noise process
+- Understand how trends may be modelled via regression
+- Understand the difference between seasonal and harmonic regression
+- Be aware of sampling restrictions for cyclical functions
+
+*Reading:* Chatfield, pp. 11--13, Section 2.6 (pp. 20--21) and Section 3.1 (pp. 33--34).
+
+### Week 7: Second-order structure {.unnumbered}
+
+- The definitions of weak (covariance) and strict stationarity
+- What is auto-covariance and auto-correlation
+- How to estimate such second-order structure
+- Testing against a white-noise process
+- Understand how to simulate basic time-series and assess their second order properties
+
+*Reading:* Chatfield, Section 2.7 (pp. 22--28), and Sections 3.2 and 3.3.
+
+### Week 8: MA and AR processes {.unnumbered}
+
+- Be able to formulate simple autoregressive (AR) and moving average (MA) models
+- Understand the key characteristic properties of MA($q$) and AR($p$)
+- Know the definition of the partial autocorrelation function (PACF)
+- Be able to derive the ACF of an MA model, and PACF of a simple AR model
+- Be able to solve the Yule-Walker equations in the AR(1) and AR(2) cases
+- Be able to simulate and empirically investigate AR and MA models
+
+*Reading:* Chatfield, Sections 3.4.1, 3.4.3 and 3.4.4.
+
+### Week 9: ARMA, ARIMA and model building {.unnumbered}
+
+- Understand when an AR/MA process is second-order stationary
+- Understand the Backshift operator
+- Be able to write combined (ARMA) models as polynomials using backshift operators
+- Have an awareness of how differencing can induce stationarity
+- Be able to study non-stationary time-series using Integrated ARMA Models
+- Understand how estimation of model-parameters in ARMA($p,q$) models can be achieved.
+- Construct a conditional likelihood for ARMA parameters based on a normal error distribution
+- Understand the classical Box-Jenkins iterative approach to model building. Understand how to use Information Criteria to choose a final model.
+
+*Reading:* Chatfield, Sections 3.4.5 and 3.5 (ARMA and ARIMA), pp. 262--264 (unit root tests), and Sections 4.4--4.8.
+
+### Week 10: Forecasting and volatility {.unnumbered}
+
+- Be able to perform forecasting with linear time-series models
+- Understand how to generate prediction intervals for forecasts
+- Be aware of terminology commonly used for modelling financial time-series
+- Understand the difference between dependent and independent white noise
+- Understand the construction of an ARCH process
+- Be able to choose the order of an ARCH model and fit it in R
+- Be aware of models, such as DeCAFS, that detect changepoints in the presence of autocorrelated noise
+- Be able to combine the module's two halves: segment a series, then forecast from its final segment
+
+*Reading:* Chatfield, Chapter 5 (pp. 73--86), and Tsay, Chapter 3. Not required, but a good book focused on forecasting: R. Hyndman and G. Athanasopoulos, [*Forecasting: Principles and Practice*](https://otexts.com/fpp2/).
+
 ## Source files, and attributions {.unnumbered}
 
 These notes merge, and build upon, the materials of two previous Lancaster modules:
@@ -42,7 +103,7 @@ These notes merge, and build upon, the materials of two previous Lancaster modul
 
 The materials in this course are, in addition, based on and share elements with the following resources:
 
--   Chatfield, C. (2004) *The Analysis of Time Series* (6th edition), Chapman and Hall — the recommended companion text for the first part of the module.
+-   Chatfield, C. (2004) *The Analysis of Time Series* (6th edition), Chapman and Hall — the recommended companion text for the time series part of the module.
 -   Tsay, R. S. (2002) *Analysis of Financial Time Series*, Wiley.
 -   Fearnhead, P., & Fryzlewicz, P. (2022). Detecting a single change-point. *arXiv preprint arXiv:2210.07066*.
 -   [Rebecca Killick's Introduction to Changepoint Detection](https://github.com/rkillick/intro-changepoint-course) — a half-day introductory course on changepoint detection.
