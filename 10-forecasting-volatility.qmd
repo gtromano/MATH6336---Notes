@@ -143,18 +143,6 @@ V_k=\sigma^2_\epsilon\left\{1+(k-1)(1-\theta)^2\right\},
 $$
 which grows without bound: the limits keep widening instead of settling down.
 
-::: {.cut}
-**Removal candidate** (*a second worked example of the same point: the IMA($1,1$) forecast function and its unbounded $V_k$ have just been derived, and the random walk is simply its $\theta=0$ case; ~4 minutes*).
-
-**Example (a random walk, for contrast).** Take the simplest non-stationary model, $y_t=y_{t-1}+\epsilon_t$ (the IMA($1,1$) with $\theta=0$), again with $\sigma^2_\epsilon=1$ and $y_n=3$. Here every $\psi_j=1$, so $\hat{y}_{n,k}=y_n=3$ for every $k$ and $V_k=\sigma^2_\epsilon k$. The forecast function is flat --- the best guess about tomorrow is today --- and the interval is $3\pm1.96\sqrt{k}$:
-$$
-k=1:\ (1.04,\,4.96), \qquad
-k=4:\ (-0.92,\,6.92), \qquad
-k=100:\ (-16.6,\,22.6).
-$$
-Compare the AR(1) above, where the interval stopped at $\pm3.27$ however far ahead we looked. Here it grows like $\sqrt{k}$ and never stops. That is the practical meaning of non-stationarity for a forecaster: there is no long-run level to fall back on, so the honest uncertainty is unbounded.
-:::
-
 ### Forecasts in R
 
 We fit an IMA($1,1$) to the log of the CABLE weekly business transactions series, holding back the last $h=10$ observations. In R this is `predict()` applied to an `arima` fit: the component `pred` holds $\hat{y}_{n,k}$ and `se` holds $\sqrt{V_k}$. Since we modelled $x_t=\log y_t$, the forecast distribution on the original scale is log-Gaussian, with quantiles $q(p)=\exp\{\mu+\sigma\Phi^{-1}(p)\}$; exponentiating the limits is therefore correct, but the exponentiated point forecast is a median rather than a mean.
@@ -275,9 +263,7 @@ We will not develop the theory of this process --- for this module, the ARCH is 
 
 ## Building an ARCH Model
 
-Some brief perspective on what the model can and cannot do. Its strengths are that it reproduces the volatility "clusters" of financial series while leaving the mean and correlation structure alone --- so it can be bolted onto an ARMA conditional mean as in @eq-arma-returns --- and that it is stationary over an easily checked parameter range. Its main weaknesses are that it treats positive and negative shocks identically, since only $a^2_{t-i}$ enters the volatility equation, whereas real markets react asymmetrically to bad news; and that it mechanically propagates a large isolated shock, over-predicting the volatility that follows it.
-
-If an ARCH($m$) does look appropriate, the order $m$ is chosen from the **PACF of $\{a^2_t\}$**, exactly as $p$ is chosen from the PACF of $\{y_t\}$ for an AR($p$), but applied to the squares (this is because the squares of an ARCH($m$) turn out to satisfy an AR($m$) recursion). The recipe is:
+The order $m$ of an ARCH($m$) is chosen from the **PACF of $\{a^2_t\}$**, exactly as $p$ is chosen from the PACF of $\{y_t\}$ for an AR($p$), but applied to the squares (this is because the squares of an ARCH($m$) turn out to satisfy an AR($m$) recursion). The recipe is:
 
 1. remove the conditional mean $\mu_t$ from $r_t=\mu_t+a_t$, using an ARMA model if one is needed;
 2. check that the ACF and PACF of $\{a_t\}$ are both approximately zero (within the $\pm2/\sqrt{n}$ bands), so that $\{a_t\}$ is a white noise;
@@ -295,7 +281,9 @@ coef(mod)
 
 An ARMA component can be included in the same formula, as in `garchFit(r ~ arma(1,1) + garch(5,0), data=r)`, and fitting everything jointly like this is preferable to fitting the ARMA first and an ARCH to its residuals afterwards, since the two-stage route estimates the mean model under the false assumption of homoscedastic errors.
 
-### When the noise itself is dependent: DeCAFS
+Finally, some perspective on what the model can and cannot do. Its strengths are that it reproduces the volatility "clusters" of financial series while leaving the mean and correlation structure alone --- so it can be bolted onto an ARMA conditional mean as in @eq-arma-returns --- and that it is stationary over an easily checked parameter range. Its main weaknesses are that it treats positive and negative shocks identically, since only $a^2_{t-i}$ enters the volatility equation, whereas real markets react asymmetrically to bad news; and that it mechanically propagates a large isolated shock, over-predicting the volatility that follows it.
+
+## When the Noise Itself Is Dependent: DeCAFS
 
 There is one loose end left in this module, and it was left deliberately, in Week 5: real data can violate the *independence* assumption of the changepoint models of Weeks 1--5, because the noise around the signal may not be independent. All the changepoint models we saw assume that, within a segment, the observations are i.i.d. around the segment parameter. But as we know from Weeks 7--9, real series often exhibit autocorrelation: an AR(1) noise process, for instance, produces long, slowly-decaying excursions away from the mean.
 

@@ -4,12 +4,8 @@ These are the notes for **MATH6336 Changepoint and Time Series Analysis**. They 
 
 This module is a journey through two complementary strands of the analysis of data ordered in time: deterministic *trend modelling* — including changepoint detection — and stochastic *dependence modelling*, that is, classical time series analysis. We will start with changepoint detection: methods to split a series into statistically similar segments, where the underlying signal changes abruptly. We will then move to classical time series analysis: describing a series through smooth deterministic components (trends, seasonality) and a range of models for the dependency across time, culminating in the ability to construct forecasts for future observations.
 
-::: {.cut}
-**Note (draft).** Text in red, like this note, marks content inherited from the previous modules that is a candidate for removal in the merged module, given the reduced lecture hours. It will either be removed or restored to black before the module runs.
-:::
-
 ::: {.optional}
-**Note (draft).** Text in purple, like this note, marks optional material: the collapsed *Optional* boxes, and content that is a candidate for becoming optional, given the reduced lecture hours. The lecture slides use the same two colours.
+**Note (draft).** Text in purple, like this note, marks optional material: the collapsed *Optional* boxes, and content that is a candidate for becoming optional, given the reduced lecture hours. The lecture slides use the same colour.
 :::
 
 Across ten weeks we will cover the following topics:

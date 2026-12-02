@@ -415,23 +415,22 @@ these are the *augmented* Dickey-Fuller tests. The terms multiplied by $\eta_1,\
 
 ## Estimating ARMA Models
 
-We now look at how to estimate coefficient values in ARMA models, and at how to gauge whether one model or another is more appropriate. Two principal directions are considered: a) least-squares estimates, or matching via the auto-covariance structure (Yule-Walker), and b) to consider a likelihood construction for the data and use ML estimates. Model-selection issues are also considered through information criteria for ML based estimates, alongside the iterative Box-Jenkins approach to model building.
+Since Week 8 we have fitted models with `arima()`, which returns estimates of the coefficients $\phi_j$ and $\theta_j$, and of $\sigma^2_\epsilon$. Where do they come from? There are two routes: *moment matching*, the idea behind the Yule-Walker equations of Week 8, and *maximum likelihood*. On the AR(1) the two land in the same place; on the MA(1) only the second always works, and that is why `arima()` uses it. We then place estimation inside the iterative Box-Jenkins approach to model building, and choose between candidate models with information criteria.
 
-### Moment matching via Auto-covariance
+### Moment Matching via Auto-covariance
 
-The idea is the one behind the Yule-Walker equations of Chapter 8: write the theoretical autocovariances in terms of the parameters, then replace them by their sample counterparts and solve.
-
-#### MA example
-
-Estimation of the parameters in a MA($q$) model may sometimes be achieved by solving the MA($q$) autocovariance equations of the previous chapter for the unknown parameters $\sigma^2_\epsilon$ and $\psi_j=-\theta_j,\ j=1...q$ using sample autocovariance values $c_{k}$ in place of $\gamma_k$. Unfortunately these equations may not have a real solution, though when they do it is easily found. For example in the MA($1$) case the solution for $\theta$ is found by solving
+Write the theoretical autocorrelations as functions of the parameters, replace them by the sample values $r_k$, and solve for the parameters. For an AR($p$) this is exactly the Yule-Walker estimation of Week 8; for the AR(1), $\rho_1=\phi$ gives
 $$
-r_{1}= -\frac{\theta}{1+\theta^2}
+\hat\phi = r_1 .
 $$
-which has no real solution if $r_{1}$ is outside the range $[-1/2,1/2]$, and this may well happen through statistical variability in $r_{1}$.
 
-#### ARMA example
-
-Inverting the theoretical autocovariance equations is what enables estimation from sample values: replace $\gamma_k$ by $c_k$ (or $\rho_k$ by $r_k$) in the theoretical expressions and solve for the parameters. For the ARMA(1,1) of @sec-arma-variance we would set $r_2/r_1 = \phi$, then solve @eq-arma11-acf at $k=1$ for $\theta$, and finally use $\gamma_0$ to recover $\sigma^2_\epsilon$.
+**Example (MA(1)).** Here $\rho_1=-\theta/(1+\theta^2)$ (Week 8), so we solve
+$$
+r_1 = -\frac{\theta}{1+\theta^2}
+\qquad\Longleftrightarrow\qquad
+r_1\theta^2 + \theta + r_1 = 0 .
+$$
+With $r_1=-0.4$, the quadratic $-0.4\,\theta^2+\theta-0.4=0$ has the two roots $\theta=0.5$ and $\theta=2$, the non-unique pair of Week 8, and we keep the invertible one, $\hat\theta=0.5$. With $r_1=-0.6$, instead, the discriminant $1-4r_1^2=-0.44$ is negative, and there is *no* real solution. Every MA(1) has $|\rho_1|\le1/2$, but $r_1$ is a random variable, and it can stray outside $[-1/2,1/2]$ through sampling variability alone, easily so when $|\rho_1|$ is close to $1/2$ or $n$ is small. The same problem arises for larger MA and ARMA models, whose equations are non-linear in the $\theta_j$.
 
 ### Likelihood Construction {#sec-likelihood-construction}
 
@@ -457,17 +456,7 @@ f(y_1,\ldots,y_n| \phi_1,\ldots,\phi_p) &= f(y_n|F_{n-1}) f(y_{n-1}|F_{n-2}) \ld
 
 #### Initiating the Likelihood ($t=1$)
 
-In general, the initialising term $f(y_1,\ldots,y_p|\phi_1,\ldots,\phi_p)$ --- the last factor of @eq-cond-lik --- may be hard to compute, it would depend for instance on how we instantiate the initial density $f(y_1|\{\phi\})$, this is not trivial as ideally we would like to condition on the infinite history of the process. To some extent, this term may be considered analogously to the burn-in period when we simulate from time-series models: we needed to give the simulation some time to reach a distribution which appeared stationary. What is typically done instead of maximising the full conditional likelihood (@eq-cond-lik), is to simply omit the initialising term and consider the likelihood up to a factor of this quantity. The justification is that when $n\gg p$ the nuisance term becomes a smaller and smaller component of the overall product, and thus it is asymptotically reasonable to ignore it.
-
-::: {.callout-note .optional collapse="true"}
-## Optional: an analogy you have seen before
-
-**Remark.** You will probably have seen a similar argument to the above been made previously when going from a discrete probability mass function (pmf) based likelihood to a probability density function (pdf) based definition of likelihood. Clearly, the probability of observing any data-point to be exactly $y_i\in\mathbb{R}$ is zero. The solution in this continuous case is to consider probability within a small interval and let this interval tend to zero. Recall:
-\begin{align*}
- P(Y_i\in (y-\delta,y+\delta)|\theta) &= \int_{y-\delta}^{y+\delta}f(z|\theta)dz \\
- \delta\rightarrow 0 \implies &\approx 2\delta f(y|\theta)
-\end{align*}
-:::
+The last factor of @eq-cond-lik, the joint density of the first $p$ values, is awkward: it depends on the history of the process before $y_1$, which we never observe, much as a simulation needs a burn-in before it looks stationary. We simply drop it, and maximise the *conditional* likelihood given $y_1,\ldots,y_p$. When $n\gg p$ the dropped term is one factor among many, so asymptotically nothing is lost.
 
 The steps to finding the conditional MLE estimators, here we demonstrate for AR($p$), are thus:
 
@@ -509,10 +498,10 @@ and then $\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1
 *What we have just found.* Three things are worth saying about $\hat\phi$.
 
 1.  It is exactly the ordinary least-squares slope from regressing $y_t$ on $y_{t-1}$. Under Gaussian white noise, conditional ML and least squares coincide, just as they did for the trend models in Week 6.
-2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the Yule-Walker estimate of Chapter 3. The three routes into AR estimation land in the same place.
+2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the moment-matching (Yule-Walker) estimate above. Least squares, moment matching and conditional likelihood land in the same place.
 3.  The term we threw away is not mysterious here. For a stationary AR(1), $y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)$, so the *exact* likelihood is the above times $f(y_1)$. Keeping it costs one extra term out of $n$; dropping it is the "conditional" in conditional likelihood.
 
-The MA(1) case is genuinely different: there $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form --- which is why `arima()` optimises numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 1.
+The MA(1) is different, on both routes. Moment matching can fail outright, as we saw above. In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 1.
 
 ### An Iterative Approach to Model Building
 

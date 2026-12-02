@@ -32,12 +32,6 @@ $$
 $$ {#eq-ma-psi}
 where $\psi_0=1$ and $\psi_j=-\theta_j$ for $j=1 \ldots q$.
 
-::: {.cut}
-**Removal candidate** (*digression on where the **name** "moving average" comes from; it answers no learning outcome, and the model itself has already been written down twice, in @eq-ma-q and @eq-ma-psi. Buys back about 1 minute.*).
-
-The name moving average is more usually applied when one *observed* time series takes the place of $\epsilon_t$ in this equation, and a _new series_, taking the place of $y_t$, is constructed according to this equation. Our model contrasts with this in that $y_t$ is observed, and we are proposing a model which gives rise to its autocorrelation pattern.
-:::
-
 
 We now consider the theoretical behaviour of the autocorrelation function for MA models. These _characteristic properties_ of the MA model are recognised by inspection of the sample acf of the data series. @sec-charprop gives examples of how these structures might look in terms of the empirical behaviour. You are also encouraged to explore these behaviours in this chapter's exercises (@sec-arma-exercises).
 
@@ -211,18 +205,7 @@ We can derive from this, for example, $\mathbb{E}[y_t]=\mu$ and
 &= \frac{\sigma_\epsilon^2}{1-\phi^2}\;.
 \end{align*}
 
-::: {.cut}
-**Removal candidate** (*the identity $\sigma_y^2=\sigma_\epsilon^2/(1-\phi^2)$ was derived four lines above from the MA($\infty$) representation; this is a second derivation of the same result by a different route. Teach whichever you prefer, but not both. Buys back about 2 minutes.*).
-
-Furthermore, because $y_{t-1}$ and $\epsilon_t$ are uncorrelated we get
-\begin{align*}
-\sigma_y^2 = \text{Var}(y_t) &= \text{Var}(\phi y_{t-1} + \epsilon_t) \\
-&= \phi^2 \sigma_y^2 + \sigma_\epsilon^2 \\
-\Rightarrow \ (1-\phi^2)\sigma_y^2 &=\sigma_\epsilon^2.
-\end{align*}
-:::
-
-Similarly $\epsilon_t$ is uncorrelated with $y_{t-k}$ for any $k>0$ so
+Since $\epsilon_t$ is uncorrelated with $y_{t-k}$ for any $k>0$,
 \begin{align*}
 	\gamma_{k} &= \text{Cov}(y_t,y_{t-k})\\
 	&= \text{Cov}(\phi y_{t-1}+\epsilon_t,y_{t-k})\\
@@ -404,176 +387,82 @@ Divide by $\sigma_y^2$ for the result.
 
 ## Partial Auto-Correlation {#sec-pacf}
 
-The autocorrelation measures the direct relationship between two values of a time series at different lags without considering the values of the series at other locations. An alternative measure is the strength of association *conditional* upon the values in-between.
+The ACF reads the order of a moving average off a plot: an MA($q$) has $\rho_k=0$ for $k>q$ (@eq-ma-cutoff). For an autoregression it does not: the AR(1) has $\rho_k=\phi^k$, which decays but never reaches zero. So how do we read the order $p$ of an AR($p$) off a plot?
 
-**Definition (Partial Autocorrelation Function).** The _partial autocorrelation (PACF)_ at lag $k$ for a stationary time series is defined as
+```{r}
+#| label: fig-acf-ar
+#| fig-cap: "Sample ACF of two simulated autoregressions, each of length n = 500: one is an AR(1), the other an AR(2). Both decay without cutting off, and neither shows the order of its model."
+#| fig-height: 3.5
+#| code-fold: true
+set.seed(41)
+xA = arima.sim(n=500, list(ar = 0.8))
+xB = arima.sim(n=500, list(ar = c(0.5, 0.25)))
+par(mfrow=c(1,2))
+acf(xA, main="Series A")
+acf(xB, main="Series B")
+```
+
+@fig-acf-ar shows the problem. Of the two simulated series, one is an AR(1) and the other an AR(2), but their sample ACFs look alike: both decay slowly, and neither cuts off at the order of its model. Which is which?
+
+The AR(1) shows where the problem lies. Its lag-2 autocorrelation $\rho_2=\phi^2$ is not zero, yet $y_{t-2}$ does not appear in the model: it is correlated with $y_t$ only *through* $y_{t-1}$, which sits in between. We want a measure of what lag $k$ adds once the values in between have been accounted for.
+
+**Definition (Partial Autocorrelation Function).** The _partial autocorrelation (PACF)_ at lag $k$ of a stationary time series is
 \begin{align*}
-  \rho|_1 &=\rho_1  \\
-\rho|_k &=\text{corr}(y_t,y_{t+k}|y_{t+1},y_{t+2},\ldots,y_{t+k-1})\; k \ge 2.
+\rho|_1 &=\rho_1 ,\\
+\rho|_k &=\text{corr}(y_t,y_{t+k}\mid y_{t+1},y_{t+2},\ldots,y_{t+k-1}), \qquad k \ge 2,
 \end{align*}
+the correlation between $y_t$ and $y_{t+k}$ once the linear dependence on the values in between has been removed.
 
-More typically, the conditioning operation is stated to remove all linear dependence on the variables in the middle, i.e. $y_{t+1},y_{t+2},\ldots,y_{t+k-1}$. This can be seen as performing a (least-squares) regression onto the $k$ lagged variables, the partial autocorrelation is given by the coefficient for regression corresponding to lag $k$. This may be calculated from the covariance matrix of $y_t,y_{t+1},\ldots,y_{t+k}$ and so it depends only on $\rho_1,\ldots,\rho_k$.
+To compute it, regress $y_t$ on its previous $k$ values by least squares,
+$$
+y_t = \alpha_1 y_{t-1} + \alpha_2 y_{t-2} + \cdots + \alpha_k y_{t-k} + \epsilon'_t .
+$$ {#eq-pacf-regression}
+The coefficients $\alpha_1,\ldots,\alpha_{k-1}$ take care of the values in between, and the last one is the partial autocorrelation, $\rho|_k=\alpha_k$: what is left for lag $k$ to explain. The $\alpha_j$ solve the Yule-Walker equations of order $k$, so $\rho|_k$ depends only on $\rho_1,\ldots,\rho_k$. For $k=2$ the solution is @eq-yw-ar2-solution, and
+$$
+\rho|_2 = \frac{\rho_2-\rho_1^2}{1-\rho_1^2} :
+$$
+the lag-2 correlation left over once lag 1 has explained what it can, as in the last example of the previous section.
 
-::: {.cut}
-**Removal candidate** (*restates the promise already made in the section opening and in the paragraph immediately above; no new content. Buys back about 1 minute.*).
+**Definition (Sample partial autocorrelations).** Sample values $r|_k$ of the PACF are obtained by using the sample values $r_k$ in place of $\rho_k$ in these calculations. In R, `pacf(x)` plots them with the same $\pm2/\sqrt{n}$ band as the ACF, and `ARMAacf(ar = ..., pacf = TRUE)` gives the theoretical PACF of a model.
 
-The partial autocorrelation, and similarly partial autocovariance of the time-series are very useful when it comes to fitting linear time-series models (we will see shortly).
-:::
+**Example (AR(1) and white noise).** For the AR(1), $\rho_1=\phi$ and $\rho_2=\phi^2$, so
+$$
+\rho|_1=\phi, \qquad \rho|_2=\frac{\phi^2-\phi^2}{1-\phi^2}=0 :
+$$
+the whole of the lag-2 correlation was inherited from lag 1. For a white noise every $\rho_k$ with $k\ne0$ is zero, and so is every $\rho|_k$.
 
-**Definition (Sample partial autocorrelations).** Sample values $r|_k$ of the pacf $\rho|_k$ are calculated simply by using the sample values $r_k$ in place of the acf $\rho_k$ in the calculations.
+**Proposition (PACF of an AR($p$)).** For an AR($p$) process,
+$$
+\rho|_p=\phi_p \qquad\text{and}\qquad \rho|_k=0 \quad\text{for all}\quad k>p .
+$$ {#eq-ar-pacf-cutoff}
 
-::: {.cut}
-**Removal candidate** (*the sentence states in its own words that it is a repeat of the Week 7 warning about sample autocorrelations. Buys back about 1 minute.*).
+This is *the* fact we use to choose $p$ in practice. In the regression @eq-pacf-regression with $k\ge p$, the model itself is the answer: $\alpha_j=\phi_j$ for $j\le p$, and $\alpha_j=0$ beyond. Once $y_{t-1},\ldots,y_{t-p}$ are in the regression, all that is left of $y_t$ is the shock $\epsilon_t$, which is uncorrelated with everything that came before it, so there is nothing left for a further lag to pick up. In a sample PACF this shows up as values clearly non-zero up to some lag, and inside the band beyond it: the last clearly non-zero lag is our estimate of $p$. The PACF of an AR($p$) cuts off after lag $p$, just as the ACF of an MA($q$) cuts off after lag $q$.
 
-A similar warning to that given regarding sample autocorrelations also applies here, that any strong trends and other deterministic components not removed from the series will tend to dominate the appearance of the sample PACF
-:::
+For instance, for the *sparse* autoregression $y_t=\phi_p y_{t-p}+\epsilon_t$, in which only the lag-$p$ coefficient is non-zero, $\rho_1=\cdots=\rho_{p-1}=0$ as well, and the PACF is a single spike, $\rho|_p=\phi_p$.
 
+@fig-pacf-ar answers the question of @fig-acf-ar. The sample PACF of Series A has a single spike, at lag 1, and that of Series B two, at lags 1 and 2; beyond them, everything is inside the band. So A is the AR(1), here with $\phi=0.8$, and B is the AR(2), with $\phi_1=0.5$ and $\phi_2=0.25$: the lag-2 spike of B is close to $\rho|_2=\phi_2=0.25$, as @eq-ar-pacf-cutoff predicts.
 
 ```{r}
-#| include: false
-y = scan('data/MONTHLYCO2.txt',skip=2,nlines=20)
-n = length(y)
-time = seq(1:n)
-# Note: n=240 and period is 12.
-month = c(rep(seq(1:12),20))
-# So month has got the values from 1 to 12
-fmonth = as.factor(month)
-# Think about the assumptions going into the below... what are we assuming..
-```
-
-
-```{r}
-#| fig-cap: "Sample PACF of the CO2 data residuals, and a white noise process"
+#| label: fig-pacf-ar
+#| fig-cap: "Sample PACF of the two series of @fig-acf-ar. Series A cuts off after lag 1, and Series B after lag 2."
+#| fig-height: 3.5
 #| code-fold: true
-ymod = lm(y~time+fmonth)
-r = ymod$residuals
-set.seed(1)
-e = rnorm(240, mean=0, sd=1)
-r.pacf = pacf(r, demean=FALSE, plot=FALSE)
-e.pacf = pacf(e, demean=FALSE, plot=FALSE)
 par(mfrow=c(1,2))
-plot(r.pacf,main="")
-plot(e.pacf,main="")
+pacf(xA, main="Series A")
+pacf(xB, main="Series B")
 ```
-
-
-**Example (White Noise).** We can see an example of the sample PACF for a white-noise process in the plot above. The empirical PACF appears to be close to zero for all lags. Given that $\gamma_{k}=0$ for all $k\ne 0$, by definition the PACF is also zero.
-
-**Example (Autoregressive Process).** Consider the model:
-$$
-y_t = \phi y_{t-q} + \epsilon_t\;,
-$$ {#eq-ar-partial-example}
-where $\epsilon_t$ is an independent white noise process and $|\phi|<1$. It turns out that the ACF of this process never cuts off --- it is non-zero at every multiple of $q$, decaying geometrically as $\rho_{jq}=\phi^j$ (and vanishing at the lags in between) --- however, the PACF has a very simple structure. If we think of the model as a regression onto previous lags, and we understand regression to model conditional relationships $f_{Y|X}(y|x)$, then $y_t$ will only be conditionally dependent on $y_{t-q}$, i.e. the variable at lag $q$. This is directly detected in the PACF. An empirical example is given in the code below.
-
-::: {.cut}
-**Removal candidate** (*second demonstration of the sparse-AR PACF. Exactly this point is demonstrated again, on a simulated series and with the theoretical values overlaid in red, in @fig-ar5. The theoretical statement in the paragraph above and the intuition given with the Proposition below carry the argument without the simulation. Buys back about 6 minutes.*).
-
-First we simulate some data from the model @eq-ar-partial-example, here I use $q=2$ for simplicity. _Note: the burn-in method allows the simulations to decouple from the starting value $y_1$. In reality, we cannot generate the whole infinite past of a process, so some kind of initialisation like this is required._
-
-
-We can then look at the empirical PACF of the observations. You can try the below code to see what happens for other values of $q$, and note the impact this has on the PACF. We will investigate these properties further in the following chapters.
-
-```{r}
-#| fig-cap: "Example of simulated observations from an auto-regressive time-series and it's sample PACF"
-#| code-fold: true
-n = 200 # number of observations to simulate
-b = 100 # burn-in period
-q = 2 # AR lag to consider
-x = rnorm(q,0,1)
-e = rnorm(n+b,0,1)
-phi = 0.5
-for (i in (q+1):(n+b)){
-  x[i] = phi*x[i-q] + e[i]
-}
-x = x[-(1:b)]
-x.pacf = pacf(x, lag.max=20, plot=FALSE)
-par(mfrow=c(1,2))
-plot(x, type="b")
-plot(x.pacf, main="")
-
-```
-:::
-
-
-**Proposition.** Consider for simplicity the AR($p$) model, which has coefficients $\phi_k=0$ for $k=1,\ldots,p-1$, the resulting model is given below:
-$$
-y_{t} = \phi_p y_{t-p} + \epsilon_t\;.
-$$ {#eq-sparse-ar-pacf}
-
-For this model, the partial autocorrelation function is given by
-$$
-\rho|_k = \phi_p\quad\text{for}\quad k=p\;,
-$$
-and $\rho|_k=0$ for all other $k\ge 1$.
-
-The reason is the one we gave informally for the simulation above: $y_t$ is built out of $y_{t-p}$ and a fresh shock, and out of nothing else, so conditioning on the intervening values $y_{t-1},\ldots,y_{t-p+1}$ removes nothing --- the conditional covariance is just the ordinary covariance, and dividing by the variance returns $\phi_p$. The formal argument is in the collapsed callout below.
-
-::: {.cut}
-**Removal candidate** (*a digression whose only conclusion is that the general AR($p$) PACF is "not so easily interpretable"; the Proposition immediately below states the fact we actually use ($\rho|_k=0$ for $k>p$) and its intuition paragraph makes the same observation about intervening lags. Buys back about 3 minutes.*).
-
-While the above simple form holds for the case where all but the $p$th coefficient are zero, the general form for the PACF will be more complicated. If we consider for instance that $\phi_1 \ne 0$ as well as $\phi_p\ne 0$, then we _no longer have_
-$$
-\text{Cov}(y_t,y_{t-k}| y_{t-k'}\;\forall\; 0< k'<k )=\text{Cov}(y_t,y_{t-k})\;.
-$$
-We can see this by substituting the form of $y_t$ based on its lagged values, the lag one coefficient $\phi_1$ induces dependency at the previous step, thus $y_t$ depends on $y_{t-1}$ and $y_{t-k}$. Further substitution reveals $y_{t-1}$ depends on $y_{t-2},y_{t-3},\ldots,y_{t-k-1}$. Thus, all variates _up to_ lag $k\le p$ may impact the conditional dependence between $y_{t}$ and $y_{t-k}$. Due to this, the general form of the AR($p$) PACF will not be so easily interpretable as the model @eq-sparse-ar-pacf.
-:::
-
-**Proposition.** For an AR($p$) process, the partial autocorrelation is zero, $\rho|_k=0$, for all $k> p$.
-
-This is *the* fact we use to choose $p$ in practice, so it is worth having the intuition even if you skip the proof. Think of the partial autocorrelation at lag $k$ as the coefficient $\alpha_k$ we would obtain by fitting the auxiliary regression $y_t = \alpha_1 y_{t-1} + \cdots + \alpha_k y_{t-k} + \epsilon'_t$: the earlier coefficients $\alpha_1,\ldots,\alpha_{k-1}$ perform the conditioning on the intervening lags for us, and $\alpha_k$ is what is left for lag $k$ to explain. If the truth is an AR($p$) and we take $k>p$, then once $y_{t-1},\ldots,y_{t-p}$ are in the regression the only thing remaining in $y_t$ is the shock $\epsilon_t$, which is uncorrelated with everything that came before it --- so there is nothing for $\alpha_k$ to pick up and it comes back zero. In a sample PACF this shows up as a plot that is clearly non-zero out to some lag and then drops into the noise band: the last non-negligible lag is our estimate of $p$.
 
 ::: {.callout-note .optional collapse="true"}
-## Optional: proofs of the two PACF propositions
+## Optional: proof of the Proposition
 
-**Proof (of the sparse model @eq-sparse-ar-pacf).** If $\epsilon_t$ is a white noise process then not only $\text{Cov}(\epsilon_t,y_{t-i})=0$ for $i\ge 1$, but these variables will also be independent. Thus, in the model above $y_{t}$ can only depend on $y_{t-p}$, as a consequence the conditional covariance can be written as a covariance between $y_t$ and the $p$th lagged variate $y_{t-p}$.
-
-\begin{align*}
-\gamma|_p&=\text{Cov}(y_t,y_{t-p}| y_{t-k'}\;\forall 0< k'<p )=\text{Cov}(y_t,y_{t-p})\\
-&=\text{Cov}(\phi_p y_{t-p} + \sum_{j\ne p}\phi_j y_{t-j}+\epsilon_t,y_{t-p})\\
-&= \phi_p \text{Var}(y_{t-p}) + \text{Cov}(\sum_{j\ne p}\phi_j y_{t-j},y_{t-p}) + \text{Cov}(\epsilon_t,y_{t-p})\\
-&= \phi_p\text{Var}(y_{t-p}) + 0 + 0\;.
-\end{align*}
-
-In the last line we use $X_k\perp X_{k'} \implies \text{Cov}(X_k,X_{k'})=0$ which leads to $\text{Cov}(\sum_{j\ne p}\phi_j y_{t-j},y_{t-p})=0$. Dividing through by the variance gives the desired result. _Note: we assume stationarity and that $\text{Var}(y_t)=\text{Var}(y_{t-p})$._
-
-**Proof (of $\rho|_k=0$ for $k>p$).** Recall the definition of the partial covariance being the conditional covariance of the form
+**Proof.** Take $k\ge p$ and the regression @eq-pacf-regression. Least squares chooses the $\alpha_j$ so that the error is uncorrelated with every regressor,
 $$
-  \text{Cov}(y_t,y_{t-k}|y_{t-k'}\;\forall 0< k'<k)\;.
+\text{Cov}\Big(y_t-\sum_{j=1}^k\alpha_j y_{t-j},\ y_{t-i}\Big)=0, \qquad i=1,\ldots,k,
 $$
-As a first step, we need to perform the conditioning operation, and for a linear model such as the AR($p$) this can be performed by assessing the linear relationship between the intervening variates on the two components $y_t,y_{t-k}$ of interest. Since we know with the AR model that the relationship between the lagged variates has to be linear, then we can perform this conditioning very simply through a set of auxiliary AR($k$) models. Specifically, for each lag $k$ we consider how the coefficients of the AR($k$) model:
-$$
-y_t = \alpha_1 y_{t-1} + \cdots + \alpha_k y_{t-k} + \epsilon'_t\;,
-$$
-fitted to the AR($p$) model would behave. Indeed, since the partial autocorrelation (covariance) only depends on intermediate lags, the terms corresponding to $\alpha_1,\ldots,\alpha_{k-1}$ take care of the conditioning for us. Conditional on these values, the partial-autocorrelation at lag $k$ is simply the coefficient $\alpha_k$.
-
-A consequence of this conditioning argument is that if we consider fitting an AR($k$) model where $k>p$, then the coefficients $\alpha_{k>p}$ will be zero. This is clear, since the true AR($p$) model is a subset of the AR($k>p$) model.
+and these $k$ equations (the Yule-Walker equations of order $k$) have a unique solution, since their matrix, the correlation matrix $R_k$ of Week 7, is invertible. Try $\alpha=(\phi_1,\ldots,\phi_p,0,\ldots,0)$. The error is then $y_t-\phi_1y_{t-1}-\cdots-\phi_py_{t-p}=\epsilon_t$, which is uncorrelated with every past value $y_{t-i}$, $i\ge1$: all $k$ equations hold, so this is the solution. Its last entry is $\alpha_k=0$ when $k>p$, and $\alpha_p=\phi_p$ when $k=p$.
 :::
 
-::: {.cut}
-**Removal candidate** (*third demonstration of the same sparse-AR PACF, this time theoretical. @fig-ar5 already draws precisely these two `ARMAacf` curves, in red, on top of simulated data for the same $\phi_1=0.1,\ \phi_5=0.5$ model. Buys back about 4 minutes.*).
-
-You will investigate this more in the later sections and exercises. However, a useful command in R to be aware of is `ARMAacf()` which allows easy calculation of the theoretical ACF and PACF of different time-series models. An example following the discussion of the AR model above is given here:
-
-```{r}
-# Consider an AR(5) model, but with all but lag 5 coefficient zero
-phis1 = c(0,0,0,0,0.5)
-phis2 = c(0.1,0,0,0,0.5)
-pacf.theory1 = ARMAacf(ar = phis1,lag.max = 30, pacf=TRUE)
-pacf.theory2 = ARMAacf(ar = phis2,lag.max = 30, pacf=TRUE)
-
-```
-
-```{r}
-#| echo: false
-#| fig-cap: "Visualisation of theoretical PACF. Left) AR(5) model with first four coefficients zero; Right) AR(5) model with non-zero first and fifth coefficients."
-
-par(mfrow=c(1,2))
-barplot(pacf.theory1, names.arg = 1:30, main="",ylab="PACF", xlab="lag")
-barplot(pacf.theory2, names.arg = 1:30, main="", ylab="PACF", xlab="lag")
-
-```
-:::
-
+@sec-charprop shows both signatures, the MA cut-off in the ACF and the AR cut-off in the PACF, on simulated data.
 
 ## Characteristic Properties (Empirical) {#sec-charprop}
 
@@ -585,40 +474,24 @@ We will cover estimation of model parameters more explicitly in Week 9, however,
 
 ### MA($q$)
 
-::: {.cut}
-**Removal candidate** (*hand-coded MA(1) simulator. Lab exercise 1(c) asks students to write a simulation loop with a burn-in themselves; `arima.sim()`, introduced in the very next paragraph, is what the rest of the chapter uses. This mirrors the treatment agreed for the hand-coded `Lb()`/`BP()` functions in Week 7. Buys back about 4 minutes.*).
-
-Before examining the empirical properties of MA models, we first need to simulate from one. We can either write our own function or use the `arima.sim()` function. An example of a hard-coded function for generating an MA(1) model is given below.
+We simulate with `arima.sim()`. Note the sign convention: `arima.sim()` writes the moving average with a $+$ sign, so the `theta` appearing in the code is $-\theta$ in the notation of @eq-ma1. The series simulated here, with `theta = 0.6`, is therefore an MA(1) with $\theta = -0.6$, for which $\rho_1 = -\theta/(1+\theta^2) = 0.441$.
 
 ```{r}
-#| code-fold: true
-# MA(1) simulation
-simMA <- function(n, theta){
-  b = 100
-  e = rnorm(n+b,0,1);
-  x = array(0,c(1,n+b))
-  for (t in 2:(n+b)){
-    x[t] = e[t] + theta*e[t-1]
-  }
-  # Throw away burn in period
-  return(x[-c(1:b)])
-}
-
-n = 200;
-theta = 0.6
-x1 = simMA(n, theta)
-
+#| echo: false
+set.seed(1)
 ```
-:::
 
-A similar series can be constructed using `arima.sim()` according to `x = arima.sim(n=n,list(ma = theta), sd=1)`. Note the sign convention: both the function above and `arima.sim()` write the moving average with a $+$ sign, so the `theta` appearing in the code is $-\theta$ in the notation of @eq-ma1. The series simulated here, with `theta = 0.6`, is therefore an MA(1) with $\theta = -0.6$, for which $\rho_1 = -\theta/(1+\theta^2) = 0.441$.
+```{r}
+n = 200; theta = 0.6
+x1 = arima.sim(n=n, list(ma = theta), sd=1)
+```
 
 ```{r}
 #| echo: false
 #| fig-cap: "Empirical ACF (left) and PACF (right) from observations of an MA(1) model. Top: n=200, bottom n=1000."
 x1.acf = acf(x1, plot=FALSE)
 x1.pacf = pacf(x1, plot=FALSE)
-x2 = simMA(1000, theta)
+x2 = arima.sim(n=1000, list(ma = theta), sd=1)
 
 x2.acf = acf(x2, plot=FALSE)
 x2.pacf = pacf(x2, plot=FALSE)
@@ -633,7 +506,7 @@ This is the MA(1) signature described in the Remark above, and it is worth readi
 
 ### AR($p$)
 
-We saw how to simulate an autoregression directly, with a `for` loop, in @sec-pacf. Here we will instead use `arima.sim()` to generate the simulation. In this case we will look at an AR(5) model but where $\phi_1=0.1$ and $\phi_5=0.5$ but the other coefficients are zero. This is close to the setting analysed theoretically in @sec-pacf.
+We again simulate with `arima.sim()`, here an AR(5) model with $\phi_1=0.1$ and $\phi_5=0.5$, and the other coefficients zero.
 
 ```{r}
 #| echo: false
@@ -677,17 +550,9 @@ lines(pacf.theory,col="red")
 
 ```
 
-We can easily see the characteristic behaviour of the AR process in @fig-ar5. While the structure, specifically for smaller $\phi_k$ coefficients is not immediately obvious for a small sample size, the larger our sample $n$, the more the noise is reduced in the sample ACF and PACF. Visually, in the bottom plots, the coefficient at lag $k=5$ stands out in the PACF. Note the connection between the AR coefficients and the PACF values. While the support of the PACF is sparse (i.e. only a few lags appear distinctly non-zero) in this case, the ACF exhibits exponential decay.
+We can easily see the characteristic behaviour of the AR process in @fig-ar5. While the structure, specifically for smaller $\phi_k$ coefficients is not immediately obvious for a small sample size, the larger our sample $n$, the more the noise is reduced in the sample ACF and PACF. Visually, in the bottom plots, lag $k=5$ stands out in the PACF, at about $\rho|_5=\phi_5=0.5$, and the PACF is inside the band beyond it, as @eq-ar-pacf-cutoff predicts. While the support of the PACF is sparse (i.e. only a few lags appear distinctly non-zero) in this case, the ACF exhibits exponential decay.
 
 Putting the two subsections together gives the rule of thumb we use for the rest of the module: **an MA($q$) has an ACF that cuts off after lag $q$ and a PACF that decays; an AR($p$) has an ACF that decays and a PACF that cuts off after lag $p$.**
-
-:::: {.cut}
-**Removal candidate** (*repeats the encouragement to simulate already given in the callout-warning at the head of this section and in Lab exercise 1, and repeats the Week 7 caveat that the plotted confidence band is a white-noise band. Buys back about 2 minutes.*).
-
-::: {.callout-note}
-It is recommended you try simulating and playing around with a few different specifications of AR and MA processes. This will help build your intuition on how the ACF and PACF appear. Remember, that the confidence intervals plotted by the `acf()` function are for white noise process, and that in reality (if there is dependence in the series) these will be inflated.
-:::
-::::
 
 
 ## Examples (Real Data)
@@ -730,36 +595,6 @@ plot(acf(x,plot="FALSE"), main="")
 plot(pacf(x,plot="FALSE"), main="")
 ```
 
-::: {.cut}
-**Removal candidate** (*estimation is Week 9's topic, as the first sentence itself says; in Week 8 the job of the CABLE example is **identification**, and that is complete at @fig-transaction-empirical. The theoretical ACF/PACF barplots are also the fourth pair of theoretical-versus-sample plots in the chapter. If you would rather keep one fitted model in Week 8, keep the `arima()` call and the sentence reporting $\hat\theta=0.713$ and drop only the final chunk. Buys back about 5 minutes.*).
-
-To estimate a model, we will use the `arima()` function, more detail on how one can perform this estimation will be given next week, when the general ARIMA model is also introduced in full.
-
-```{r}
-# Estimate MA(1) model, order is c(p,d,q)
-# For now we only need to worry about the MA order given by q
-MA1.mod = arima(x, order=c(0,0,1))
-```
-
-The model $x_t= \mu +\epsilon_t - 0.713 \epsilon_{t-1}$ is estimated for this series, and it has the model properties shown in @fig-transaction-theory, which are again typical of the MA(1) model.
-
-```{r}
-#| label: fig-transaction-theory
-#| code-fold: true
-#| fig-cap: "Theoretical ACF (left) and PACF (right) for the estimated MA(1) model"
-# Calculate theoretical properties of an MA(1) model
-
-acf.theory = ARMAacf(ma = c(-.713),lag.max = 36, pacf=FALSE)
-pacf.theory = ARMAacf(ma = c(-.713),lag.max = 36, pacf=TRUE)
-
-par(mfrow=c(1,2))
-# Note: when calculating acf includes lag 0
-barplot(acf.theory[-1], names.arg = 1:36, main="",ylab="ACF", xlab="lag")
-barplot(pacf.theory, names.arg = 1:36, main="", ylab="PACF", xlab="lag")
-
-```
-:::
-
 \newpage
 
 ## Exercises {#sec-arma-exercises}
@@ -776,7 +611,7 @@ barplot(pacf.theory, names.arg = 1:36, main="", ylab="PACF", xlab="lag")
 
     b.  Simulate $n = 200$ and $n = 2000$ observations of this MA(2) with `arima.sim()`, and plot their sample ACF and PACF with the theoretical values overlaid. Which of the two plots cuts off, and after which lag? What changes as $n$ grows, and what does not?
 
-    c.  Simulate $n = 1000$ observations of the sparse autoregression $y_t = 0.5\,y_{t-5} + \epsilon_t$ with a `for` loop and a burn-in of $100$, and plot its sample PACF with the theoretical one overlaid. Does it behave as the first Proposition of @sec-pacf predicts? Repeat with $\phi_1 = 0.1$ added: what happens at lags $2, 3, 4$?
+    c.  Simulate $n = 1000$ observations of the sparse autoregression $y_t = 0.5\,y_{t-5} + \epsilon_t$ with a `for` loop and a burn-in of $100$, and plot its sample PACF with the theoretical one overlaid. Does it behave as the Proposition of @sec-pacf predicts? Repeat with $\phi_1 = 0.1$ added: what happens at lags $2, 3, 4$?
 
     ```{r}
     #| eval: false
