@@ -31,7 +31,7 @@ Every week, you are expected to follow two hours of lectures and one computer la
 
 **You will find the solutions to the exercises on the Moodle page, released weekly**. If you cannot access the Moodle page, and you still would like to have these solutions, please get in touch with me.
 
-The module is assessed through an in-person test in the middle of the module (10%), a take-home programming coursework towards the end (10%), and an end-of-module examination (80%).
+The module is assessed through an in-person computing test in Week 6, on the changepoint methods of Weeks 1--5 (10%), a short in-person written test in the Week 9 workshop (10%), and an end-of-module examination (80%).
 
 ## Recommended reading {.unnumbered}
 
