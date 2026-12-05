@@ -465,7 +465,7 @@ and then $\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1
 2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the Yule-Walker estimate of Week 8. Least squares, Yule-Walker and conditional likelihood land in the same place.
 3.  The term we threw away is not mysterious here. For a stationary AR(1), $y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)$, so the *exact* likelihood is the above times $f(y_1)$. Keeping it costs one extra term out of $n$; dropping it is the "conditional" in conditional likelihood.
 
-The MA(1) is different. Its Yule-Walker-style estimate may not exist (Week 8). In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 1.
+The MA(1) is different. Its Yule-Walker-style estimate may not exist (Week 8). In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 2.
 
 ## An Iterative Approach to Model Building
 
@@ -568,7 +568,39 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
 
 ### Lab
 
-1.  **Coding a likelihood: the MA(1).**
+1.  **The Box-Jenkins loop.** The files `data/series_a.csv`, `data/series_b.csv` and `data/series_c.csv` contain three simulated series, and `data/ABC.csv` a real one. For each of the four, find a plausible ARIMA($p,d,q$) model.
+
+    a.  Plot the series and its sample ACF and PACF, and decide whether it needs differencing. Support your choice of $d$ with the augmented Dickey-Fuller test `adf.test(x, alternative = "stationary", k = 3)`: what is the null hypothesis, and what does a large p-value allow you to conclude?
+
+    b.  From the ACF and PACF of the (differenced) series, propose $p$ and $q$, and fit the model with `arima()`. Check the residuals with `tsdiag()` and with `Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = p + q)`, and revise the model until they are consistent with white noise.
+
+    c.  Fit one neighbouring model, with one extra AR or MA term, and compare the AIC of the two. Does AIC agree with your choice?
+
+    d.  Write each final model as $(1-\hat\phi_1 B - \cdots)(1-B)^{d}\, y_t = (1 - \hat\theta_1 B - \cdots)\,\epsilon_t$, with the estimated coefficients substituted in.
+
+    ```{r}
+    #| eval: false
+    library(tseries)
+    x <- read.csv("data/series_a.csv")$x
+    par(mfrow = c(1, 3))
+    plot(x, type = "l"); acf(x, main = ""); pacf(x, main = "")
+    adf.test(x, alternative = "stationary", k = 3)
+
+    ### your choice of order here
+    mod <- arima(x, order = c(1, 0, 0))
+    tsdiag(mod, gof.lag = 20)
+    Box.test(residuals(mod), lag = 20, type = "Ljung-Box",
+             fitdf = 1)
+    AIC(mod)
+    ```
+
+    **Tips:**
+
+    -   Remember the first step of the Box-Jenkins checklist: a deterministic trend or season is modelled and removed first, as in Week 6.
+
+    -   The Ljung-Box p-values plotted by `tsdiag()` do not subtract the degrees of freedom of the fit; quote those of `Box.test()` with `fitdf = p + q`.
+
+2.  **Coding a likelihood: the MA(1).**
 
     a.  Complete the function `ma1_nll(theta, y)` below, which returns the negative conditional log-likelihood of the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, with $\epsilon_0 = 0$ and $\sigma^2_\epsilon$ profiled out, $\hat\sigma^2_\epsilon(\theta) = n^{-1}\sum_t \hat\epsilon_t(\theta)^2$. Use your answer to Written exercise 3(c).
 
@@ -604,35 +636,3 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
     **Tips:**
 
     -   R writes the MA polynomial as $1 + b_1 B$: `arima.sim(n = 500, list(ma = -0.6))` gives our $\theta = 0.6$, and `arima()` reports `ma1` $= -\hat\theta$.
-
-2.  **The Box-Jenkins loop.** The files `data/series_a.csv`, `data/series_b.csv` and `data/series_c.csv` contain three simulated series, and `data/ABC.csv` a real one. For each of the four, find a plausible ARIMA($p,d,q$) model.
-
-    a.  Plot the series and its sample ACF and PACF, and decide whether it needs differencing. Support your choice of $d$ with the augmented Dickey-Fuller test `adf.test(x, alternative = "stationary", k = 3)`: what is the null hypothesis, and what does a large p-value allow you to conclude?
-
-    b.  From the ACF and PACF of the (differenced) series, propose $p$ and $q$, and fit the model with `arima()`. Check the residuals with `tsdiag()` and with `Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = p + q)`, and revise the model until they are consistent with white noise.
-
-    c.  Fit one neighbouring model, with one extra AR or MA term, and compare the AIC of the two. Does AIC agree with your choice?
-
-    d.  Write each final model as $(1-\hat\phi_1 B - \cdots)(1-B)^{d}\, y_t = (1 - \hat\theta_1 B - \cdots)\,\epsilon_t$, with the estimated coefficients substituted in.
-
-    ```{r}
-    #| eval: false
-    library(tseries)
-    x <- read.csv("data/series_a.csv")$x
-    par(mfrow = c(1, 3))
-    plot(x, type = "l"); acf(x, main = ""); pacf(x, main = "")
-    adf.test(x, alternative = "stationary", k = 3)
-
-    ### your choice of order here
-    mod <- arima(x, order = c(1, 0, 0))
-    tsdiag(mod, gof.lag = 20)
-    Box.test(residuals(mod), lag = 20, type = "Ljung-Box",
-             fitdf = 1)
-    AIC(mod)
-    ```
-
-    **Tips:**
-
-    -   Remember the first step of the Box-Jenkins checklist: a deterministic trend or season is modelled and removed first, as in Week 6.
-
-    -   The Ljung-Box p-values plotted by `tsdiag()` do not subtract the degrees of freedom of the fit; quote those of `Box.test()` with `fitdf = p + q`.
