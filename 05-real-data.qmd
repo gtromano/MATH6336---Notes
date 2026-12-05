@@ -182,7 +182,7 @@ The residuals over time gives us a better figure and provides the strongest evid
 Let's revisit the classic problem of detecting a change in mean. One of the key assumptions we've relied on so far is that the variance, $\sigma^2$, is fixed, and known. Specifically, we used the following cost function in our models:
 
 $$
-\mathcal{L}(y_{s:t}) = \frac{1}{2\sigma^2}  \sum_{i = s}^{t} \left ( y_i - \bar{y}_{s:t} \right)^2
+\mathcal{L}(y_{s:t}) = \frac{1}{\sigma^2}  \sum_{i = s}^{t} \left ( y_i - \bar{y}_{s:t} \right)^2
 $$
 
 In our examples, we've typically set $\sigma^2 = 1$. However, this assumption is often unrealistic when working with real data. When the true value of $\sigma^2$ is unknown or incorrectly specified, the results of changepoint detection can be significantly affected.
@@ -193,15 +193,15 @@ $$
 \Delta\text{RSS} = \sum_{i = s}^{t} \left ( y_i - \bar{y}_{s:t} \right)^2 - \sum_{i = s}^{\tau} \left ( y_i - \bar{y}_{s:\tau} \right)^2 - \sum_{i = \tau + 1}^{t} \left ( y_i - \bar{y}_{\tau+1:t} \right)^2 ,
 $$
 
-the cost above drops by exactly $\Delta\text{RSS} / (2\sigma^2)$, and so the extra change is accepted precisely when
+the cost above drops by exactly $\Delta\text{RSS} / \sigma^2$, and so the extra change is accepted precisely when
 
 $$
-\Delta\text{RSS} > 2 \beta \sigma^2 .
+\Delta\text{RSS} > \beta \sigma^2 .
 $$
 
 The evidence for a change, $\Delta\text{RSS}$, is a property of the data, and the penalty $\beta$ is fixed in advance. The variance we plug in is therefore nothing but the *scale* against which that evidence is measured, and getting it wrong moves the bar:
 
--   If we **under**-estimate the variance, choosing a value for $\sigma^2$ that is too small, the bar $2\beta\sigma^2$ drops. Fluctuations that are really just noise now clear it, and the algorithm returns **too many** changepoints, identifying noise as changepoints.
+-   If we **under**-estimate the variance, choosing a value for $\sigma^2$ that is too small, the bar $\beta\sigma^2$ drops. Fluctuations that are really just noise now clear it, and the algorithm returns **too many** changepoints, identifying noise as changepoints.
 -   Conversely, if we **over**-estimate the variance with a value that is too high, the bar rises. Genuine changes now fail to clear it, and the algorithm returns **too few** changepoints -- possibly none at all.
 
 Equivalently, and this is how it is usually done in practice: instead of passing $\sigma^2$ to the algorithm we rescale the data, $y_t \mapsto y_t / \tilde\sigma$, and run with $\sigma^2 = 1$. Dividing by too large a $\tilde\sigma$ squashes every jump in the signal towards zero while the penalty stays exactly where it was, and the changes vanish.
@@ -259,7 +259,7 @@ p
 summary(out_op)
 ```
 
-PELT finds nothing, even though the changes are perfectly visible by eye in the plot above. Nothing is wrong with the algorithm: with $\sigma^2$ pinned at $1$ while the true noise level is far smaller, the bar $2\beta\sigma^2$ that a split has to clear is enormous compared with the actual size of the jumps in these data. This is exactly the over-estimation case, and it costs us every single change. The fault lies entirely in the variance we handed the algorithm -- so let us estimate it instead.
+PELT finds nothing, even though the changes are perfectly visible by eye in the plot above. Nothing is wrong with the algorithm: with $\sigma^2$ pinned at $1$ while the true noise level is far smaller, the bar $\beta\sigma^2$ that a split has to clear is enormous compared with the actual size of the jumps in these data. This is exactly the over-estimation case, and it costs us every single change. The fault lies entirely in the variance we handed the algorithm -- so let us estimate it instead.
 
 ### Addressing Mis-specified Variance with Robust Estimators
 
@@ -282,7 +282,7 @@ $$
 \text{Var}(z_t) = \text{Var}(\epsilon_t) + \text{Var}(\epsilon_{t-1}) = 2\sigma^2 ,
 $$
 
-which is **twice** the variance we are after. The sample variance across all these differences therefore estimates $2\sigma^2$, not $\sigma^2$, and the estimator we want is $\hat \sigma^2 = \bar S(z_{1:n}) / 2$. Do not drop that factor of $2$: by the previous section, feeding the algorithm a variance twice too large doubles the bar $2\beta\sigma^2$, and you will under-segment. However, we have not fixed our problem... yet!
+which is **twice** the variance we are after. The sample variance across all these differences therefore estimates $2\sigma^2$, not $\sigma^2$, and the estimator we want is $\hat \sigma^2 = \bar S(z_{1:n}) / 2$. Do not drop that factor of $2$: by the previous section, feeding the algorithm a variance twice too large doubles the bar $\beta\sigma^2$, and you will under-segment. However, we have not fixed our problem... yet!
 
 What happens exactly at $t = \tau +1$? Well, across these observations, our $z_{\tau + 1}$ appears as an outlier (why?). This can still skew our estimate of the variance.
 
@@ -406,6 +406,6 @@ One final warning before we leave the changepoint half of the module: real data 
     y <- mu + rnorm(length(mu))
     ```
 
-    a.  For $\tilde\sigma \in \{\hat\sigma/4,\ \hat\sigma/2,\ \hat\sigma,\ 2\hat\sigma,\ 4\hat\sigma\}$, with $\hat\sigma$ the MAD-based estimate of exercise 2, run `cpt.mean(y / sigma_tilde, method = "PELT", penalty = "MBIC")`, and plot the number of changes $\hat K$ against $\tilde\sigma$. Does *under*-estimating the variance give you too many changes, or too few? Justify the direction of the effect with the condition $\Delta\text{RSS} > 2\beta\sigma^2$ of this chapter.
+    a.  For $\tilde\sigma \in \{\hat\sigma/4,\ \hat\sigma/2,\ \hat\sigma,\ 2\hat\sigma,\ 4\hat\sigma\}$, with $\hat\sigma$ the MAD-based estimate of exercise 2, run `cpt.mean(y / sigma_tilde, method = "PELT", penalty = "MBIC")`, and plot the number of changes $\hat K$ against $\tilde\sigma$. Does *under*-estimating the variance give you too many changes, or too few? Justify the direction of the effect with the condition $\Delta\text{RSS} > \beta\sigma^2$ of this chapter.
 
     b.  Run PELT on the *raw* neuroblastoma logratios of exercise 1, with no rescaling, and compare with the rescaled fit. Explain what you see in the light of (a).
