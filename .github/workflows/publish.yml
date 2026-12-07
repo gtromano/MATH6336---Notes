@@ -1,10 +1,12 @@
 # Publish the notes to GitHub Pages on every push to master.
 #
-# The R code is NOT run here: the computed results come from _freeze/, which a local
-# `quarto render` writes and which is committed with the source (./publish.sh does both).
-# If a chapter was edited but not re-rendered locally, Quarto tries to run its code, finds
-# no R, and the job fails: the site keeps its previous version until the chapter is
-# rendered and pushed.
+# The chapters' R code is NOT run here: the computed results come from _freeze/, which a
+# local `quarto render` writes and which is committed with the source (./publish.sh does
+# both). R itself is installed, with rmarkdown and knitr only, because Quarto calls R to
+# assemble the PDF book even when every chapter is frozen. The packages the chapters use
+# (tidyverse, ...) and the Simpsons data are not here, so if a chapter was edited but not
+# re-rendered locally, Quarto tries to run its code and the job fails: the site keeps its
+# previous version until the chapter is rendered and pushed.
 name: Publish the notes
 
 on:
@@ -20,7 +22,19 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Check out the source
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
+
+      - name: Set up R
+        uses: r-lib/actions/setup-r@v2
+        with:
+          use-public-rspm: true
+
+      - name: Install rmarkdown and knitr (needed by Quarto to assemble the PDF)
+        uses: r-lib/actions/setup-r-dependencies@v2
+        with:
+          packages: |
+            any::rmarkdown
+            any::knitr
 
       - name: Set up Quarto (same version as the local one) and TinyTeX for the PDF
         uses: quarto-dev/quarto-actions/setup@v2

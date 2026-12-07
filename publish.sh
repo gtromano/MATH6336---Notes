@@ -12,7 +12,7 @@
 #      the last render and saves its results in _freeze/;
 #   2. a check that _freeze/ matches every chapter, for both formats (this is what GitHub needs);
 #   3. `git add -A`, commit, push to origin master;
-#   4. on GitHub, .github/workflows/publish.yml rebuilds the site from _freeze/ (without R)
+#   4. on GitHub, .github/workflows/publish.yml rebuilds the site from _freeze/ (without running the R code)
 #      and pushes it to the gh-pages branch, which GitHub Pages serves. If that build fails,
 #      GitHub emails you and the site keeps its previous version.
 set -euo pipefail
