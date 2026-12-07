@@ -19,8 +19,8 @@ Across ten weeks we will cover the following topics:
 | 5 | Changepoints in real world data |
 | 6 | Trend modelling |
 | 7 | Second-order structure: autocovariance, stationarity and white noise |
-| 8 | Linear time series models: MA and AR processes |
-| 9 | ARMA and ARIMA models, estimation and model building |
+| 8 | Linear time series models: MA, AR, ARMA and ARIMA |
+| 9 | Stationarity, invertibility, estimation and model building |
 | 10 | Forecasting, and volatility modelling |
 
 : {tbl-colwidths="[10,90]"}
@@ -31,7 +31,7 @@ Every week, you are expected to follow two hours of lectures and one computer la
 
 **You will find the solutions to the exercises on the Moodle page, released weekly**. If you cannot access the Moodle page, and you still would like to have these solutions, please get in touch with me.
 
-The module is assessed through an in-person computing test in Week 6, on the changepoint methods of Weeks 1--5 (10%), a short in-person written test in the Week 9 workshop (10%), and an end-of-module examination (80%).
+The module is assessed through an in-person computing test in Week 6, on the changepoint methods of Weeks 1--5 (10%), a short in-person written test in Week 10 (10%), and an end-of-module examination (80%).
 
 ## Recommended reading {.unnumbered}
 
@@ -40,8 +40,8 @@ Where to read further, week by week. Chatfield (2004) and Tsay (2002), listed be
 - **Week 1:** Fearnhead and Fryzlewicz (2022), listed below, Sections 1--2.
 - **Week 6:** Chatfield, pp. 11--13, Section 2.6 (pp. 20--21) and Section 3.1 (pp. 33--34).
 - **Week 7:** Chatfield, Section 2.7 (pp. 22--28), and Sections 3.2 and 3.3.
-- **Week 8:** Chatfield, Sections 3.4.1, 3.4.3 and 3.4.4.
-- **Week 9:** Chatfield, Sections 3.4.5 and 3.5 (ARMA and ARIMA), pp. 262--264 (unit root tests), and Sections 4.4--4.8.
+- **Week 8:** Chatfield, Sections 3.4.1, 3.4.3, 3.4.4, 3.4.5 and 3.5 (ARMA and ARIMA).
+- **Week 9:** Chatfield, pp. 262--264 (unit root tests), and Sections 4.4--4.8.
 - **Week 10:** Chatfield, Chapter 5 (pp. 73--86), and Tsay, Chapter 3. Not required, but a good book focused on forecasting: R. Hyndman and G. Athanasopoulos, [*Forecasting: Principles and Practice*](https://otexts.com/fpp2/).
 
 ## Source files, and attributions {.unnumbered}

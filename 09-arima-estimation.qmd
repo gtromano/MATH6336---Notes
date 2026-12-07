@@ -1,4 +1,4 @@
-# ARMA, ARIMA and Model Building
+# Stationarity, Invertibility and Model Building
 
 *This chapter covers Week 9 of the module.*
 
@@ -10,13 +10,11 @@ knitr::opts_chunk$set(fig.align = "center")
 set.seed(1)
 ```
 
-Here we will consider under what conditions the simple AR and MA models are stationary, through their characteristic polynomial structure. We will also consider the more general ARMA($p$,$q$) linear time-series model. We will then explore what happens when these models are non-stationary, and how differencing can be used to model non-stationary series.
+Here we rewrite the linear models of Week 8 as polynomials in the backshift operator, and use the roots of these polynomials to decide when a model is stationary and when it is invertible. We then estimate ARMA models by maximum likelihood, and put everything together in an iterative approach to model building.
 
 ## Polynomial Representation of Linear Time-Series
 
-In Week 8 we wrote the AR and MA models as equations linking $y_t$ to its own past and to past shocks. In this section we rewrite them in a compact form, with every $y$ term on the left-hand side and every $\epsilon$ term on the right. The tool that makes the form compact is the *backshift operator*. For ease of presentation we take $\mu=0$ throughout; for a non-zero mean, replace $y_t$ by $y_t-\mu$ everywhere.
-
-### AR($p$) time-series
+In Week 8 we wrote the AR, MA, ARMA and ARIMA models as equations linking $y_t$ to its own past and to past shocks. In this section we rewrite them in a compact form, with every $y$ term on the left-hand side and every $\epsilon$ term on the right. The tool that makes the form compact is the *backshift operator*. For ease of presentation we take $\mu=0$ throughout; for a non-zero mean, replace $y_t$ by $y_t-\mu$ everywhere.
 
 Let us start from the AR($p$) model as we wrote it in Week 8,
 $$
@@ -45,8 +43,6 @@ that is, applying the polynomial $\phi(B)$ to the series returns the white noise
 
 For example, the AR(1) $y_t = \phi y_{t-1} + \epsilon_t$ becomes $(1-\phi B)\,y_t = \epsilon_t$, and the AR(2) we fitted by Yule-Walker in Week 8, $y_t = 0.75\,y_{t-1} - 0.25\,y_{t-2} + \epsilon_t$, becomes $(1 - 0.75B + 0.25B^2)\,y_t = \epsilon_t$.
 
-### MA($q$) time-series
-
 The MA($q$) model of Week 8 needs no rearranging: its lagged terms are shocks, and they already sit on the right-hand side together with $\epsilon_t$. The backshift operator acts on the shocks just as it acts on the series, $B^j \epsilon_t = \epsilon_{t-j}$, so we can collect $\epsilon_t$ in the same way:
 
 $$\begin{aligned}
@@ -57,11 +53,33 @@ $$\begin{aligned}
 
 where $\theta(B)$ is the *moving average* polynomial. For example, the MA(1) $y_t = \epsilon_t - \theta\epsilon_{t-1}$ is $y_t = (1-\theta B)\,\epsilon_t$. Both polynomials start with a $1$ and carry minus signs; this is why, in Week 8, the coefficients $\theta_j$ were written with a minus sign in front.
 
-The pay-off of this notation is that $\phi(B)$ and $\theta(B)$ can be handled as ordinary polynomials: we can multiply them, factorise them and find their roots. In the next two sections we ask when we can also *divide* by them. Dividing by $\phi(B)$ writes an AR model in terms of the shocks alone, and tells us when it is stationary; dividing by $\theta(B)$ writes an MA model in terms of the observations alone, and tells us when it is invertible.
+The ARMA($p,q$) model of Week 8 combines the two. We move its lagged $y$ terms to the left-hand side, as for the AR, while the shocks stay on the right, as for the MA,
+$$
+y_t - \phi_1 y_{t-1} - \cdots - \phi_p y_{t-p} = \epsilon_t - \theta_1 \epsilon_{t-1} - \cdots - \theta_q \epsilon_{t-q} ,
+$$
+and collecting each side as before gives
+$$
+\phi(B)\, y_t = \theta(B)\, \epsilon_t ,
+$$ {#eq-arma-operator}
+with the same two polynomials: the AR($p$) is the case $\theta(B) = 1$, and the MA($q$) the case $\phi(B) = 1$. For example, the ARMA(1,1) $y_t = \phi y_{t-1} + \epsilon_t - \theta\epsilon_{t-1}$ is $(1-\phi B)\,y_t = (1-\theta B)\,\epsilon_t$.
 
-## Stationarity
+Differencing is a polynomial in $B$ as well: $y_t - y_{t-1} = (1-B)\,y_t$, and differencing twice, the difference of the difference of Week 8, is
+$$
+(1-B)^2 y_t = (1-2B+B^2)\, y_t = y_t - 2y_{t-1} + y_{t-2} .
+$$
+An ARIMA($p,d,q$) is an ARMA($p,q$) for the differenced series $z_t = (1-B)^d y_t$, so substituting $z_t$ for $y_t$ in @eq-arma-operator writes it as
+$$
+\phi(B)\,(1-B)^d\, y_t = \theta(B)\, \epsilon_t .
+$$ {#eq-arima-operator}
+For example, the ARIMA(0,1,1) we proposed for the logarithm of the CABLE data in Week 8 is $(1-B)\log y_t = (1-\theta B)\,\epsilon_t$.
 
-An MA($q$) process is always stationary: in Week 8 we found that its mean and autocovariances do not depend on $t$, whatever the values of $\theta_1,\ldots,\theta_q$. An AR process is different. Whether it settles around its mean or wanders off depends on its coefficients, and in this section we find out how. We start from the AR(1), where we already have the answer, and then generalise.
+The pay-off of this notation is that $\phi(B)$, $\theta(B)$ and $(1-B)^d$ can be handled as ordinary polynomials: we can multiply them, factorise them and find their roots. In the next section we ask when we can also *divide* by them. Dividing by $\phi(B)$ writes an AR model in terms of the shocks alone, and tells us when it is stationary; dividing by $\theta(B)$ writes an MA model in terms of the observations alone, and tells us when it is invertible.
+
+## Stationarity and Invertibility {#sec-stat-invert}
+
+The polynomials of the previous section answer two questions about a linear model: is it *stationary*, and is it *invertible*? We answer the first for the AR model and the second for the MA model, in each case starting from the simplest model, where the answer can be found by hand, and then generalising. At the end of the section, both answers carry over to the ARMA and ARIMA models.
+
+An MA($q$) process is always stationary: in Week 8 we found that its mean and autocovariances do not depend on $t$, whatever the values of $\theta_1,\ldots,\theta_q$. An AR process is different. Whether it settles around its mean or wanders off depends on its coefficients, and we start from the AR(1), where we already have the answer.
 
 #### Example: the AR(1) as an infinite moving average {-}
 
@@ -156,11 +174,9 @@ The ACF does not just decay --- it decays *and* changes sign, crossing zero near
 
 **Remark.** Real roots, by contrast, give a pure geometric decay with no sign changes, as in the AR(1). So a sample ACF that decays *smoothly* suggests real roots; one that decays *while oscillating* suggests complex ones, and hence at least an AR(2).
 
-## Invertibility {#sec-invertibility}
-
-An MA model describes the series in terms of shocks $\epsilon_t$ that we never observe. To fit it, and later to forecast with it, we need the opposite: the shocks in terms of what we do observe, $y_t, y_{t-1}, y_{t-2},\ldots$. This is the question of *invertibility*. As for stationarity, we start from the simplest case.
-
 #### Example: the MA(1) as an infinite autoregression {-}
+
+We now turn to invertibility. An MA model describes the series in terms of shocks $\epsilon_t$ that we never observe. To fit it, and later to forecast with it, we need the opposite: the shocks in terms of what we do observe, $y_t, y_{t-1}, y_{t-2},\ldots$. This is the question of *invertibility*. As for stationarity, we start from the simplest case.
 
 Take the MA(1) model $y_t = \epsilon_t - \theta\epsilon_{t-1}$, and rearrange it for the current shock:
 $$
@@ -178,7 +194,7 @@ and after $L$ substitutions
 $$
 \epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \cdots + \theta^L y_{t-L} + \theta^{L+1}\epsilon_{t-L-1} .
 $$
-This is the AR(1) calculation of the previous section, with the roles of $y$ and $\epsilon$ swapped. Each substitution trades one unobserved shock for one observation, and the observations enter with the geometric weights $1,\theta,\theta^2,\ldots$.
+This is the AR(1) calculation above, with the roles of $y$ and $\epsilon$ swapped. Each substitution trades one unobserved shock for one observation, and the observations enter with the geometric weights $1,\theta,\theta^2,\ldots$.
 
 The remainder $\theta^{L+1}\epsilon_{t-L-1}$ has variance $\theta^{2(L+1)}\sigma^2_\epsilon$, which tends to zero as $L\to\infty$ only if $|\theta|<1$. In that case
 $$
@@ -218,36 +234,15 @@ As for stationarity, we treat $B$ as a real or complex number and look at the ro
 
 The two conditions split neatly between the two models. An MA($q$) is always stationary, and it is invertible when the roots of $\theta(B)$ lie outside the unit circle. An AR($p$) is always invertible, since $\epsilon_t = \phi(B)\,y_t$ already gives the shocks in terms of finitely many observations, and it is stationary when the roots of $\phi(B)$ lie outside the unit circle.
 
-## Autoregressive Moving-Average (ARMA) Models
+#### ARMA Models {-}
 
-So far we have examined both AR and MA models. We have considered the characteristic behaviour of the acf and pacf for these models, i.e. they either decay, or cut off as $k\rightarrow\infty$. For many situations this is sufficient, however, sometimes we may have a situation where the empirical properties both appear to decay rather than have a hard cut-off. In these situations a combined model, the so-called Autoregressive Moving Average (ARMA) model, may be appropriate.
-
-**Definition (ARMA Model).** The autoregressive moving average model of order $p,q$, sometimes denoted ARMA($p,q$) is defined in terms of both AR and MA components.
+The ARMA model @eq-arma-operator has both polynomials, and the two conditions carry over unchanged. Dividing both sides by $\phi(B)$,
 $$
- y_t - \phi_1 y_{t-1} \ldots - \phi_p y_{t-p} = \epsilon_t - \theta_1 \epsilon_{t-1} \ldots -\theta_q \epsilon_{t-q}\;,
+y_t = \frac{\theta(B)}{\phi(B)}\, \epsilon_t \;,
 $$
-where $\epsilon_t$ is a white noise process.
+the model is stationary when the expansion of $1/\phi(B)$ converges, which gives it an MA($\infty$) representation, and invertible when the expansion of $1/\theta(B)$ converges, which gives it an AR($\infty$) one in which $\epsilon_t$ depends only on $y_t,y_{t-1},\ldots$. That is, an ARMA model is stationary when the roots of $\phi(B)$ lie outside the unit circle, and invertible when the roots of $\theta(B)$ do. For the ARMA(1,1) $(1-\phi B)\,y_t = (1-\theta B)\,\epsilon_t$, stationarity amounts to $|\phi|<1$ and invertibility to $|\theta|<1$.
 
-In terms of backshift notation, the ARMA model can be written as:
-
-\begin{align*}
-( 1-\phi_1 B \ldots - \phi_p B^p ) y_t &= ( 1-\theta_1 B \ldots - \theta_q B^q)\epsilon_t \\
-\implies y_t &= \frac{\theta(B)}{\phi(B)} \epsilon_t \;,
-\end{align*}
-
-where $\theta(B)$ and $\phi(B)$ are the polynomials representing the MA and AR coefficients respectively. The two conditions we have just met carry over unchanged: the model is stationary when the expansion of $1/\phi(B)$ converges, which gives it an MA($\infty$) representation, and invertible when the expansion of $1/\theta(B)$ converges, which gives it an AR($\infty$) one in which $\epsilon_t$ depends only on $y_t,y_{t-1},\ldots$.
-
-**Example (ARMA(1,1)).** Consider the ARMA(1,1) model:
-
-$$
-y_{t} - \phi y_{t-1} = \epsilon_t -\theta \epsilon_{t-1}\;.
-$$ {#eq-arma11}
-
-Here stationarity amounts to $|\phi|<1$, and inspecting the two power series expansions shows that both the ACF and the PACF decay, with no clear cutoff.
-
-### The Variance of ARMA Processes {#sec-arma-variance}
-
-If the ARMA process is stationary then $\text{Var}[y_t]$ is not a function of $t$. Its second order structure, i.e. ACVF, ACF, etc can be calculated using the tools already developed. For instance, the autocorrelation can be obtained via the Yule-Walker equation with the infinite AR representation, or simply via
+The MA($\infty$) representation also gives the second-order structure of a stationary ARMA process. Its variance does not depend on $t$, and its ACVF, ACF, etc. can be calculated using the tools already developed. For instance, the autocorrelation can be obtained via the Yule-Walker equation with the infinite AR representation, or simply via
 $$
 \gamma_{k}=\sigma^2_\epsilon\left(\sum_{i=0}^\infty \psi_i \psi_{k+i}\right)\;,
 $$ {#eq-arma-gamma-psi}
@@ -299,60 +294,15 @@ Finally, substituting $\psi_k = (\phi-\theta)\phi^{k-1}$ and factorising out $\p
 So the autocovariances of an ARMA(1,1) decay geometrically at rate $\phi$ from lag one onwards, exactly as they do for an AR(1); the MA term only changes where the decay starts. Dividing through by the variance gives the ACF:
 $$
   \rho_{k}=\frac{(\phi-\theta)(1-\theta\phi)}{(1-2\theta\phi+\theta^2)}
-\phi^{k-1} \quad \text{for}\; k>0.
+\phi^{k-1} \quad \text{for}\; k>0 .
 $$ {#eq-arma11-acf}
+This is the decay we saw on simulated data in Week 8 (@fig-arma11).
 
 **Remark.** Note that in the derivation just given, if $\phi=\theta$ then every $\psi_i$ with $i\ge1$ vanishes and $\rho_k=0$ for all $k>0$: the model has collapsed to $y_t = \mu + \epsilon_t$, because $(1-\phi B)$ and $(1-\theta B)$ cancel. In general we require that $\phi(B)$ and $\theta(B)$ have no cancelling factors, else the model would not be distinguishable from a simpler one. The problem can come with model estimation from finite data series when near-cancelling factors can occur.
 
-### Characteristics of ARMA Models
+#### ARIMA Models and Unit Roots {-}
 
-In general *neither* of the characteristic cut-offs of the pure MA and AR models survives in a mixed model: both the ACF and the PACF decay. @fig-arma11 shows this on simulated data, with the PACF oscillating while the ACF decays smoothly.
-
-::: {.callout-warning}
-When using `arima` and `arima.sim` type functions check the definition of the parameters matches the specification you have on paper. For instance, `arima` defines the AR coefficients as we have in the notes, however, $\theta_1,\ldots,\theta_q$ are defined as negative what we use in the notes, i.e. `arima` assumes the specification:
-$$
- (1-a_1 B -\ldots- a_p B^p)y_t = (1+b_1 B + \ldots +  b_q B^q)\epsilon_t\;.
-$$
-:::
-
-```{r}
-n = 1000; phi = 0.5; theta = -0.3
-# note the sign convention: arima.sim and ARMAacf take -theta in our notation
-x = arima.sim(n = n, list(ar = phi, ma = -theta), sd = 1)
-acf.theory = ARMAacf(ar = phi, ma = -theta, lag.max = 30, pacf = FALSE)
-pacf.theory = ARMAacf(ar = phi, ma = -theta, lag.max = 30, pacf = TRUE)
-```
-
-```{r}
-#| label: fig-arma11
-#| fig-cap: "Sample ACF (left) and PACF (right) for the ARMA(1,1) model. Red lines represent the theoretical quantities."
-#| echo: false
-
-par(mfrow=c(1,2))
-acf(x, main=""); lines(acf.theory[-1], col="red")
-pacf(x, main=""); lines(pacf.theory, col="red")
-```
-
-## Integrated ARMA (ARIMA) Models
-
-The final type of linear model we consider deals with series which appear at first glance to be non-stationary, i.e. the mean or variance of $y_t$ changes over time. We have met this several times already: most recently with the CABLE (weekly business transactions) data, which we modelled by first taking logarithms and then differencing, after which the series looked much more like a stationary process.
-
-In fact, this is a relatively common situation, and simple differencing of a series can often transform a series to be _closer_ to stationarity. To understand this, consider first a time-series with a linear trend, i.e. $\mathbb{E}[y_t] = \beta t$. Differencing the time-series a single time allows us to study the gradient of this process rather than the values itself. For instance consider:
-$$
-z_t = (1-B)y_t\;,
-$$
-then the expectation of $z_t$ will be:
-$$
-\mathbb{E}[z_t] = \mathbb{E}[y_t - y_{t-1}]= \beta t - \beta (t-1)=\beta\;,
-$$
-and hence the non-stationary trend is removed. The trick can be repeated --- we may take the difference of the difference --- which is what the order of integration counts.
-
-**Definition.** The order $d$ of integration for an ARIMA model is defined as the number of times we need to difference the time-series to arrive at a stationary ARMA model.
-
-**Definition.** The integrated autoregressive moving-average model ARIMA($p,d,q$) is defined as:
-$$
-(1-\phi_1 B \ldots \phi_p B^p)(1-B)^d y_t = (1 - \theta_1 B \ldots \theta_q B^q)\epsilon_t\;.
-$$
+For an ARIMA model the question is a different one, because the non-stationarity is built in. In @eq-arima-operator the polynomial applied to $y_t$ is $\phi(B)(1-B)^d$, and for $d\ge1$ it has a root at $B=1$, *on* the unit circle: a *unit root*. The condition @eq-stat-cond fails, and indeed $y_t$ is not stationary: with $d=1$ and $p=q=0$ it is the random walk $y_t = y_{t-1} + \epsilon_t$, the AR(1) with $\phi=1$, whose variance grows without bound. Differencing $d$ times removes exactly these $d$ unit roots, and leaves the stationary ARMA model $\phi(B)\,z_t = \theta(B)\,\epsilon_t$ for $z_t = (1-B)^d y_t$. Choosing $d$ is therefore a question about unit roots, and it can go wrong in both directions.
 
 **Example (differencing a series that did not need it).** Differencing is not free. Suppose $\{y_t\}$ is already stationary --- in fact suppose it is white noise, $y_t = \epsilon_t$, so $d=0$ is correct. Difference it anyway:
 $$
@@ -364,19 +314,7 @@ Worse, $\theta(B) = 1-B$ has its root at $B=1$, which is *on* the unit circle, s
 
 So the practical warning is: after differencing, look at the ACF of the result. If $r_1$ is close to $-0.5$ and the fitted MA coefficient comes back close to $1$, you have almost certainly differenced one time too many. Difference to remove a trend, not out of habit.
 
-**Remark (differencing and changepoints).** Differencing also hides changes. Suppose $y_t=\mu_t+\epsilon_t$ has a single change in mean, of size $\delta$, after time $\tau$: $\mu_t=\mu$ for $t\le\tau$ and $\mu_t=\mu+\delta$ for $t>\tau$. Then
-$$
-z_t = y_t-y_{t-1} =
-\begin{cases}
-\delta+\epsilon_t-\epsilon_{t-1}, & t=\tau+1,\\
-\epsilon_t-\epsilon_{t-1}, & \text{otherwise:}
-\end{cases}
-$$
-the whole change is squeezed into a single point, at $t=\tau+1$, inside MA(1) noise of variance $2\sigma^2_\epsilon$. A step that the changepoint methods of Weeks 1--5 would find easily, by pooling all the observations on either side of it, now looks like one outlier, easy to miss and easy to dismiss. Look for changes before differencing, not after.
-
-### Testing for Stationarity (ARIMA)
-
-If we consider $z_t = (1-B)^d y_t$ then the ARIMA($p,d,q$) model simply applies an ARMA($p,q$) model to this series. We already know that MA($q$) models are stationary, thus to decide on whether $d=1$ or $d=0$ we need to assess whether the AR($p$) component has a unit root (i.e. is non-stationary). In practice, it is commonplace to assess the evidence against a model which possesses a unit root, i.e. we test
+In the other direction, we need to decide whether a series needs differencing at all. If we consider $z_t = (1-B)^d y_t$ then the ARIMA($p,d,q$) model simply applies an ARMA($p,q$) model to this series. We already know that MA($q$) models are stationary, thus to decide on whether $d=1$ or $d=0$ we need to assess whether the AR($p$) component has a unit root (i.e. is non-stationary). In practice, it is commonplace to assess the evidence against a model which possesses a unit root, i.e. we test
 $$
 H_0:\ \text{the differenced series } (1-B)^d y_t \text{ is non-stationary}
 \quad\text{vs}\quad
@@ -465,7 +403,7 @@ and then $\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1
 2.  It is, to within end effects, the sample autocorrelation: the numerator is $n c_1$ and the denominator is $n c_0$, up to the one or two terms at the ends of the series, so $\hat\phi \approx c_1/c_0 = r_1$ --- the Yule-Walker estimate of Week 8. Least squares, Yule-Walker and conditional likelihood land in the same place.
 3.  The term we threw away is not mysterious here. For a stationary AR(1), $y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)$, so the *exact* likelihood is the above times $f(y_1)$. Keeping it costs one extra term out of $n$; dropping it is the "conditional" in conditional likelihood.
 
-The MA(1) is different. Its Yule-Walker-style estimate may not exist (Week 8). In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-invertibility), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 2.
+The MA(1) is different. Its Yule-Walker-style estimate may not exist (Week 8). In the likelihood, $\epsilon_t$ depends on the whole history of the series (@sec-stat-invert), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and `arima()` finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 2.
 
 ## An Iterative Approach to Model Building
 
@@ -496,8 +434,6 @@ mod = arima(x, order=c(1,0,0))   # fit an AR(1)
 tsdiag(mod)
 ```
 
-### Information Criteria
-
 In addition to the characteristic behaviour, i.e. analysing the ACF and PACF, we can also use model selection methods derived from the likelihood based understanding of the estimators. In the case of ARIMA modelling, the most commonly used method is to look at information criteria, such as the Akaike Information Criteria (AIC), which aim to penalise the likelihood by accounting for the degrees of freedom in the estimation procedure. Broadly speaking, degrees of freedom are measured by the number of free parameters you need to estimate.
 
 **Definition (Akaike Information Criterion).** In the ARIMA framework, the AIC is defined as
@@ -526,7 +462,7 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
         $$
         Move the lagged $y$ term to the left-hand side and write the model as $\phi(B)\,y_t = \theta(B)\,\epsilon_t$. State $p$ and $q$, find the roots of both polynomials, and decide whether the model is stationary and whether it is invertible.
 
-    b.  For the MA(1) model $y_t = \epsilon_t + 0.5\,\epsilon_{t-1}$, rearrange for $\epsilon_t$ and substitute repeatedly, as in @sec-invertibility, to write $\epsilon_t$ in terms of $y_t, y_{t-1}, y_{t-2}, \ldots$. Why does the remainder vanish? Check that the weights are the coefficients of the power series of $1/\theta(B)$.
+    b.  For the MA(1) model $y_t = \epsilon_t + 0.5\,\epsilon_{t-1}$, rearrange for $\epsilon_t$ and substitute repeatedly, as for the MA(1) in @sec-stat-invert, to write $\epsilon_t$ in terms of $y_t, y_{t-1}, y_{t-2}, \ldots$. Why does the remainder vanish? Check that the weights are the coefficients of the power series of $1/\theta(B)$.
 
     c.  Find the roots of $\theta(B)$ for the MA(2) model $y_t = \epsilon_t - 0.7\,\epsilon_{t-1} - 0.6\,\epsilon_{t-2}$ of Week 8, Lab exercise 1(a). Is it invertible? Its ACF was perfectly reasonable: what does this tell you about the relationship between invertibility and the ACF?
 
@@ -608,7 +544,7 @@ _Remember: a complex model may fit well on your in-sample dataset, but generalis
 
     c.  Repeat the simulate-and-estimate step $200$ times. Is $\hat\theta$ roughly unbiased at $n = 500$? Compare the standard deviation of the $200$ estimates with the standard error that `arima()` reports for a single fit.
 
-    d.  Simulate a series with the non-invertible $\theta = 1/0.6 \approx 1.67$, and plot the profile of `ma1_nll` again. Where is the minimum, and what does `arima()` return? Explain using @sec-invertibility.
+    d.  Simulate a series with the non-invertible $\theta = 1/0.6 \approx 1.67$, and plot the profile of `ma1_nll` again. Where is the minimum, and what does `arima()` return? Explain using @sec-stat-invert.
 
     ```{r}
     #| eval: false

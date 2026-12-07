@@ -1,8 +1,8 @@
-# Linear Time Series Models: MA and AR Processes
+# Linear Time Series Models: MA, AR, ARMA and ARIMA
 
 *This chapter covers Week 8 of the module.*
 
-In Week 7 we described the second-order structure of a stationary series --- the ACF and ACVF --- without saying where such a structure might come from. Here we meet the two model families that generate almost all of the correlation patterns we see in practice: *moving average* (MA) models, built by smoothing a white noise, and *autoregressive* (AR) models, built by feeding a series back into itself. We derive the ACF of each, meet the Yule-Walker equations that link an AR model's coefficients to its ACF, and introduce the *partial* autocorrelation function, which is the tool we use to read the order $p$ of an autoregression off a plot.
+In Week 7 we described the second-order structure of a stationary series --- the ACF and ACVF --- without saying where such a structure might come from. Here we meet the two model families that generate almost all of the correlation patterns we see in practice: *moving average* (MA) models, built by smoothing a white noise, and *autoregressive* (AR) models, built by feeding a series back into itself. We derive the ACF of each, meet the Yule-Walker equations that link an AR model's coefficients to its ACF, and introduce the *partial* autocorrelation function, which is the tool we use to read the order $p$ of an autoregression off a plot. Finally, we combine the two families into the *ARMA* model, and extend it, by differencing, to series that are not stationary: the *ARIMA* model.
 
 ## Moving Average Processes
 
@@ -555,7 +555,7 @@ Consider the 'CABLE' data, available in the module's data folder, which is clear
 $$
 y_t=x_t e^{(a+bt)}
 $$
-where $\{x_t\}$ is stationary. We therefore take the logarithm and then the first differences of the series of weekly business transactions as shown in @fig-transaction-data to make it look stationary. _We will examine this process of differencing to encourage stationarity further in the next chapter._ In this case, we are using an exponential trend based model, however, the scale of the observations $y_t$ will be modulated by a simple time-series model.
+where $\{x_t\}$ is stationary. We therefore take the logarithm and then the first differences of the series of weekly business transactions as shown in @fig-transaction-data to make it look stationary. _We will examine this process of differencing to encourage stationarity further in @sec-arma-arima below._ In this case, we are using an exponential trend based model, however, the scale of the observations $y_t$ will be modulated by a simple time-series model.
 
 **Remark.** Note: we do not know if the underlying generating process after the transformation is truly stationary, but certainly it seems a better assumption than operating on the raw data.
 
@@ -584,6 +584,89 @@ par(mfrow=c(1,2))
 plot(acf(x,plot="FALSE"), main="")
 plot(pacf(x,plot="FALSE"), main="")
 ```
+
+## ARMA and ARIMA Models {#sec-arma-arima}
+
+So far we have examined AR and MA models separately, and their characteristic behaviour: one of the ACF and the PACF cuts off, the other decays. For many situations this is sufficient. Sometimes, however, both the sample ACF and the sample PACF appear to decay, with no hard cut-off in either; and sometimes, as with the CABLE data above, the series is not stationary to begin with. This section introduces a model for each situation: the autoregressive moving average (ARMA) model, which combines the two families, and the integrated ARMA (ARIMA) model, which applies an ARMA model to a differenced series.
+
+#### Autoregressive Moving-Average (ARMA) Models {-}
+
+**Definition (ARMA Model).** The autoregressive moving average model of order $p,q$, denoted ARMA($p,q$), has both AR and MA components:
+$$
+y_t = \phi_1 y_{t-1} + \cdots + \phi_p y_{t-p} + \epsilon_t - \theta_1 \epsilon_{t-1} - \cdots - \theta_q \epsilon_{t-q}\;,
+$$ {#eq-arma}
+where $\epsilon_t$ is a white noise process. As for the AR($p$), a non-zero mean $\mu$ is included by replacing each $y$ by $y-\mu$. With $q=0$ the model is the AR($p$), and with $p=0$ the MA($q$).
+
+**Example (ARMA(1,1)).** The simplest mixed model is the ARMA(1,1),
+$$
+y_{t} = \phi y_{t-1} + \epsilon_t -\theta \epsilon_{t-1}\;.
+$$ {#eq-arma11}
+As for the AR(1), it is stationary when $|\phi|<1$; we will see why in Week 9, where we also derive its ACF. That ACF decays geometrically at rate $\phi$ from lag one onwards, exactly as for the AR(1): the MA term only changes where the decay starts.
+
+In general *neither* of the characteristic cut-offs of the pure MA and AR models survives in a mixed model: both the ACF and the PACF decay. @fig-arma11 shows this on simulated data, with the PACF oscillating while the ACF decays smoothly.
+
+::: {.callout-warning}
+When using `arima` and `arima.sim` type functions check the definition of the parameters matches the specification you have on paper. For instance, `arima` defines the AR coefficients as we have in the notes, however, $\theta_1,\ldots,\theta_q$ are defined as negative what we use in the notes, i.e. `arima` assumes the specification:
+$$
+ y_t = a_1 y_{t-1} + \cdots + a_p y_{t-p} + \epsilon_t + b_1 \epsilon_{t-1} + \cdots + b_q \epsilon_{t-q}\;.
+$$
+:::
+
+```{r}
+#| echo: false
+set.seed(1)
+```
+
+```{r}
+n = 1000; phi = 0.5; theta = -0.3
+# note the sign convention: arima.sim and ARMAacf take -theta in our notation
+x = arima.sim(n = n, list(ar = phi, ma = -theta), sd = 1)
+acf.theory = ARMAacf(ar = phi, ma = -theta, lag.max = 30, pacf = FALSE)
+pacf.theory = ARMAacf(ar = phi, ma = -theta, lag.max = 30, pacf = TRUE)
+```
+
+```{r}
+#| label: fig-arma11
+#| fig-cap: "Sample ACF (left) and PACF (right) for the ARMA(1,1) model. Red lines represent the theoretical quantities."
+#| echo: false
+
+par(mfrow=c(1,2))
+acf(x, main=""); lines(acf.theory[-1], col="red")
+pacf(x, main=""); lines(pacf.theory, col="red")
+```
+
+#### Integrated ARMA (ARIMA) Models {-}
+
+The final type of linear model we consider deals with series which appear at first glance to be non-stationary, i.e. the mean or variance of $y_t$ changes over time. We have met this several times already: most recently with the CABLE data above, which we modelled by first taking logarithms and then differencing, after which the series looked much more like a stationary process.
+
+In fact, this is a relatively common situation, and simple differencing of a series can often transform a series to be _closer_ to stationarity. To understand this, consider first a time-series with a linear trend, i.e. $\mathbb{E}[y_t] = \beta t$. Differencing the time-series a single time allows us to study the gradient of this process rather than the values itself. For instance consider:
+$$
+z_t = y_t - y_{t-1}\;,
+$$
+then the expectation of $z_t$ will be:
+$$
+\mathbb{E}[z_t] = \mathbb{E}[y_t - y_{t-1}]= \beta t - \beta (t-1)=\beta\;,
+$$
+and hence the non-stationary trend is removed. The trick can be repeated --- we may take the difference of the difference, $(y_t - y_{t-1}) - (y_{t-1} - y_{t-2}) = y_t - 2y_{t-1} + y_{t-2}$ --- which is what the order of integration counts.
+
+**Definition.** The order $d$ of integration for an ARIMA model is defined as the number of times we need to difference the time-series to arrive at a stationary ARMA model.
+
+**Definition.** In the integrated autoregressive moving-average model ARIMA($p,d,q$), the series $z_t$ obtained by differencing $y_t$ $d$ times follows the ARMA($p,q$) model @eq-arma. For instance, with $d=1$, $z_t = y_t - y_{t-1}$ and
+$$
+z_t = \phi_1 z_{t-1} + \cdots + \phi_p z_{t-p} + \epsilon_t - \theta_1 \epsilon_{t-1} - \cdots - \theta_q \epsilon_{t-q}\;.
+$$
+
+For example, the differenced logarithm of the CABLE data looked like an MA(1), which suggests an ARIMA(0,1,1) model for $\log y_t$: $\log y_t - \log y_{t-1} = \epsilon_t - \theta\epsilon_{t-1}$.
+
+**Remark (differencing and changepoints).** Differencing also hides changes. Suppose $y_t=\mu_t+\epsilon_t$ has a single change in mean, of size $\delta$, after time $\tau$: $\mu_t=\mu$ for $t\le\tau$ and $\mu_t=\mu+\delta$ for $t>\tau$. Then
+$$
+z_t = y_t-y_{t-1} =
+\begin{cases}
+\delta+\epsilon_t-\epsilon_{t-1}, & t=\tau+1,\\
+\epsilon_t-\epsilon_{t-1}, & \text{otherwise:}
+\end{cases}
+$$
+the whole change is squeezed into a single point, at $t=\tau+1$, inside MA(1) noise of variance $2\sigma^2_\epsilon$. A step that the changepoint methods of Weeks 1--5 would find easily, by pooling all the observations on either side of it, now looks like one outlier, easy to miss and easy to dismiss. Look for changes before differencing, not after.
 
 \newpage
 
