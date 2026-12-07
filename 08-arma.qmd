@@ -18,6 +18,12 @@ $$
 $$ {#eq-ma-psi}
 where $\psi_0=1$ and $\psi_j=-\theta_j$ for $j=1 \ldots q$.
 
+::: {#wrn-ma-sign .callout-warning}
+## Sign convention for the MA coefficients
+
+In this module the moving average is written with **minus** signs, $y_t = \mu + \epsilon_t - \theta_1 \epsilon_{t-1} - \cdots - \theta_q \epsilon_{t-q}$, following Box and Jenkins. Many other textbooks, most online resources, and R write it with **plus** signs, $y_t = \mu + \epsilon_t + \theta_1 \epsilon_{t-1} + \cdots + \theta_q \epsilon_{t-q}$, so that their $\theta_j$ is our $-\theta_j$. The models are the same; what changes is the sign of the coefficients, and with it the sign in any formula that involves them. For instance, the MA(1) autocorrelation derived below, $\rho_1 = -\theta/(1+\theta^2)$, appears elsewhere as $\rho_1 = \theta/(1+\theta^2)$. Conditions on the size of the coefficients, such as $|\theta|<1$, are not affected. When you take a formula from another source, check which convention it uses: in the lectures, the exercises and the exam we always use the minus sign.
+:::
+
 We now consider the theoretical behaviour of the autocorrelation function for MA models. These _characteristic properties_ of the MA model are recognised by inspection of the sample acf of the data series. @sec-charprop gives examples of how these structures might look in terms of the empirical behaviour. You are also encouraged to explore these behaviours in this chapter's exercises (@sec-arma-exercises).
 
 #### Example: MA(1) Model {-}
@@ -610,6 +616,7 @@ When using `arima` and `arima.sim` type functions check the definition of the pa
 $$
  y_t = a_1 y_{t-1} + \cdots + a_p y_{t-p} + \epsilon_t + b_1 \epsilon_{t-1} + \cdots + b_q \epsilon_{t-q}\;.
 $$
+This is the plus-sign convention of @wrn-ma-sign: R's $b_j$ is our $-\theta_j$, while R's $a_j$ is our $\phi_j$. The AR coefficients agree because, in every convention, the lagged $y$ terms enter with a plus sign on the right-hand side.
 :::
 
 ```{r}
