@@ -1,9 +1,10 @@
 # Publish the notes to GitHub Pages on every push to master.
 #
 # The R code is NOT run here: the computed results come from _freeze/, which a local
-# `quarto render` writes and which is committed with the source. If a chapter was edited
-# but not re-rendered locally, Quarto tries to run its code, finds no R, and the job fails:
-# the site then keeps its previous version until the chapter is rendered and pushed.
+# `quarto render` writes and which is committed with the source (./publish.sh does both).
+# If a chapter was edited but not re-rendered locally, Quarto tries to run its code, finds
+# no R, and the job fails: the site keeps its previous version until the chapter is
+# rendered and pushed.
 name: Publish the notes
 
 on:
@@ -24,7 +25,7 @@ jobs:
       - name: Set up Quarto (same version as the local one) and TinyTeX for the PDF
         uses: quarto-dev/quarto-actions/setup@v2
         with:
-          version: 1.7.32
+          version: 1.11.9
           tinytex: true
 
       - name: Render from _freeze/ and push the site to gh-pages
