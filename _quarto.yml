@@ -26,6 +26,12 @@ book:
 
 bibliography: references.bib
 
+# Code is run only on the local machine: rendering saves the results in _freeze/ (committed),
+# and the GitHub Action that publishes the site on every push reuses them without running R.
+# A chapter whose source has changed is re-run at the next local render.
+execute:
+  freeze: auto
+
 format:
   html:
     theme: flatly
