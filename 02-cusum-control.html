@@ -628,11 +628,11 @@ LR_\tau = \left( v_\tau^\top y_{1:n} \right)^2,
 </div>
 <p>where you should recover a changepoint at <span class="math inline">\(t = 50\)</span>.</p>
 <ol start="4" type="a">
-<li>Load the Simpsons ratings, as in last week’s lab, with</li>
+<li>Load the Simpsons ratings, as in last week’s lab (the file <code>simpsons_episodes.csv</code>, from the module’s Moodle page), with</li>
 </ol>
 <div class="cell">
 <div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tidyverse)</span>
-<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>simpsons_episodes <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv"</span>)</span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>simpsons_episodes <span class="ot">&lt;-</span> <span class="fu">read_csv</span>(<span class="st">"simpsons_episodes.csv"</span>)</span>
 <span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>simpsons_ratings <span class="ot">&lt;-</span> simpsons_episodes <span class="sc">|&gt;</span></span>
 <span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">mutate</span>(<span class="at">Episode =</span> id <span class="sc">+</span> <span class="dv">1</span>, <span class="at">Season =</span> <span class="fu">as.factor</span>(season), <span class="at">Rating =</span> tmdb_rating)</span>
