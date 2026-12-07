@@ -2,17 +2,23 @@
 <html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
 
 <meta charset="utf-8">
-<meta name="generator" content="quarto-1.7.32">
+<meta name="generator" content="quarto-1.11.9">
 
 <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
 
 
 <title>10&nbsp; Forecasting and Volatility Modelling – MATH6336: Changepoint and Time Series Analysis</title>
 <style>
-code{white-space: pre-wrap;}
+/* Default styles provided by pandoc.
+** See https://pandoc.org/MANUAL.html#variables-for-html for config info.
+*/
 span.smallcaps{font-variant: small-caps;}
-div.columns{display: flex; gap: min(4vw, 1.5em);}
-div.column{flex: auto; overflow-x: auto;}
+div.columns{display: flex; gap: 1.5em;}
+div.column{flex: auto;}
+@media screen {
+div.columns{gap: min(4vw, 1.5em);}
+div.column{overflow-x: auto;}
+}
 div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
 ul.task-list{list-style: none;}
 ul.task-list li input[type="checkbox"] {
@@ -59,7 +65,6 @@ pre > code.sourceCode > span > a:first-child::before { text-decoration: underlin
 div.csl-bib-body { }
 div.csl-entry {
   clear: both;
-  margin-bottom: 0em;
 }
 .hanging-indent div.csl-entry {
   margin-left:2em;
@@ -89,14 +94,15 @@ div.csl-indent {
 <link href="./09-arima-estimation.html" rel="prev">
 <script src="site_libs/quarto-html/quarto.js" type="module"></script>
 <script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/scrollable-regions/scrollable-regions.js" type="module"></script>
 <script src="site_libs/quarto-html/popper.min.js"></script>
 <script src="site_libs/quarto-html/tippy.umd.min.js"></script>
 <script src="site_libs/quarto-html/anchor.min.js"></script>
 <link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
-<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-63b5708e65d6cd79cd7618c58d0c21e7.css" rel="stylesheet" id="quarto-text-highlighting-styles">
 <script src="site_libs/bootstrap/bootstrap.min.js"></script>
 <link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
-<link href="site_libs/bootstrap/bootstrap-456293fceaf06fb46d8d689ed1d3f2ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<link href="site_libs/bootstrap/bootstrap-cca070ee671ed9382b2f716db29b1ddf.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
 <script id="quarto-search-options" type="application/json">{
   "location": "sidebar",
   "copy-button": false,
@@ -126,7 +132,7 @@ div.csl-indent {
 }</script>
 
   <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
-  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+  <script defer="" src="https://cdn.jsdelivr.net/npm/mathjax@4/tex-chtml.js" type="text/javascript"></script>
 
 <script type="text/javascript">
 const typesetMath = (el) => {
@@ -139,7 +145,7 @@ const typesetMath = (el) => {
     var macros = [];
     for (var i = 0; i < mathElements.length; i++) {
       var texText = mathElements[i].firstChild;
-      if (mathElements[i].tagName == "SPAN") {
+      if (mathElements[i].tagName == "SPAN" && texText && texText.data) {
         window.katex.render(texText.data, mathElements[i], {
           displayMode: mathElements[i].classList.contains('display'),
           throwOnError: false,
@@ -158,17 +164,17 @@ window.Quarto = {
 <link rel="stylesheet" href="styles.css">
 </head>
 
-<body class="nav-sidebar floating quarto-light">
+<body class="nav-sidebar floating quarto-light"><a id="quarto-skip-link" class="visually-hidden-focusable" href="#quarto-document-content">Skip to main content</a>
 
 <div id="quarto-search-results"></div>
   <header id="quarto-header" class="headroom fixed-top">
-  <nav class="quarto-secondary-nav">
+  <nav class="quarto-secondary-nav" aria-label="Toolbar">
     <div class="container-fluid d-flex">
       <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
         <i class="bi bi-layout-text-sidebar-reverse"></i>
       </button>
-        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./10-forecasting-volatility.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></a></li></ol></nav>
-        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        <nav class="quarto-page-breadcrumbs" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./10-forecasting-volatility.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></a></li></ol></nav>
+        <a class="flex-grow-1" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
         </a>
       <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
         <i class="bi bi-search"></i>
@@ -179,7 +185,7 @@ window.Quarto = {
 <!-- content -->
 <div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
 <!-- sidebar -->
-  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto" aria-label="Site">
     <div class="pt-lg-2 mt-2 text-left sidebar-header">
     <div class="sidebar-title mb-0 py-0">
       <a href="./">MATH6336: Changepoint and Time Series Analysis</a> 
@@ -203,13 +209,10 @@ window.Quarto = {
 </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
- <span class="menu-text">Changepoint Detection</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" aria-controls="quarto-sidebar-section-1" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-1-label">Changepoint Detection</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
-      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-1" aria-labelledby="quarto-sidebar-section-1-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./01-intro-changepoints.html" class="sidebar-item-text sidebar-link">
@@ -244,13 +247,10 @@ window.Quarto = {
   </li>
         <li class="sidebar-item sidebar-item-section">
       <div class="sidebar-item-container"> 
-            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
- <span class="menu-text">Time Series Analysis</span></a>
-          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
-            <i class="bi bi-chevron-right ms-2"></i>
-          </a> 
+            <button type="button" class="sidebar-item-text sidebar-item-toggle sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" aria-controls="quarto-sidebar-section-2" aria-expanded="true">
+ <span class="menu-text" id="quarto-sidebar-section-2-label">Time Series Analysis</span><i class="bi bi-chevron-right" aria-hidden="true"></i></button>
       </div>
-      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+      <ul id="quarto-sidebar-section-2" aria-labelledby="quarto-sidebar-section-2-label" class="collapse list-unstyled sidebar-section depth1 show">  
           <li class="sidebar-item">
   <div class="sidebar-item-container"> 
   <a href="./06-trends.html" class="sidebar-item-text sidebar-link">
@@ -295,7 +295,7 @@ window.Quarto = {
 <div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
 <!-- margin-sidebar -->
     <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
-        <nav id="TOC" role="doc-toc" class="toc-active">
+        <nav id="TOC" role="doc-toc" aria-labelledby="toc-title" class="toc-active">
     <h2 id="toc-title">Table of contents</h2>
    
   <ul>
@@ -325,9 +325,9 @@ window.Quarto = {
 </nav>
     </div>
 <!-- main -->
-<main class="content" id="quarto-document-content">
+<main class="content" id="quarto-document-content" tabindex="-1">
 
-<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./10-forecasting-volatility.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></a></li></ol></nav>
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="Breadcrumbs"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./10-forecasting-volatility.html"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></a></li></ol></nav>
 <div class="quarto-title">
 <h1 class="title"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></h1>
 </div>
@@ -467,7 +467,7 @@ V_k=\sigma^2_\epsilon\left\{1+(k-1)(1-\theta)^2\right\},
 <div class="cell" data-layout-align="center">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">=</span> <span class="fu">scan</span>(<span class="st">'data/CABLE.txt'</span>, <span class="at">skip=</span><span class="dv">2</span>, <span class="at">nlines=</span><span class="dv">5</span>)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">=</span> <span class="fu">scan</span>(<span class="st">'data/CABLE.txt'</span>, <span class="at">skip=</span><span class="dv">2</span>, <span class="at">nlines=</span><span class="dv">5</span>)</span>
 <span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">=</span> <span class="fu">log</span>(y); h <span class="ot">=</span> <span class="dv">10</span>; n <span class="ot">=</span> <span class="fu">length</span>(x) <span class="sc">-</span> h</span>
 <span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">=</span> <span class="fu">arima</span>(<span class="fu">ts</span>(x[<span class="dv">1</span><span class="sc">:</span>n]), <span class="at">order=</span><span class="fu">c</span>(<span class="dv">0</span>,<span class="dv">1</span>,<span class="dv">1</span>))</span>
 <span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a>mod.f <span class="ot">=</span> <span class="fu">predict</span>(mod, <span class="at">n.ahead=</span>h)</span>
@@ -477,7 +477,7 @@ V_k=\sigma^2_\epsilon\left\{1+(k-1)(1-\theta)^2\right\},
 <span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(M, x[M], <span class="at">col=</span><span class="st">"red"</span>)</span>
 <span id="cb1-9"><a href="#cb1-9" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(M, mod.f<span class="sc">$</span>pred, <span class="at">type=</span><span class="st">"b"</span>, <span class="at">col=</span><span class="st">"green"</span>)</span>
 <span id="cb1-10"><a href="#cb1-10" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(M, mod.f<span class="sc">$</span>pred <span class="sc">+</span> <span class="fl">1.96</span><span class="sc">*</span>mod.f<span class="sc">$</span>se, <span class="at">col=</span><span class="st">"green"</span>)</span>
-<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(M, mod.f<span class="sc">$</span>pred <span class="sc">-</span> <span class="fl">1.96</span><span class="sc">*</span>mod.f<span class="sc">$</span>se, <span class="at">col=</span><span class="st">"green"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb1-11"><a href="#cb1-11" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(M, mod.f<span class="sc">$</span>pred <span class="sc">-</span> <span class="fl">1.96</span><span class="sc">*</span>mod.f<span class="sc">$</span>se, <span class="at">col=</span><span class="st">"green"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-ima-forecast" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
@@ -508,12 +508,12 @@ r_t = \log \left( \frac{y_t}{y_{t-1}}\right) = \log(y_t) - \log(y_{t-1}),
 <div class="cell" data-layout-align="center">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">=</span> <span class="fu">scan</span>(<span class="st">'data/SandP500.txt'</span>, <span class="at">skip=</span><span class="dv">2</span>, <span class="at">nlines=</span><span class="dv">10101</span>)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">=</span> <span class="fu">scan</span>(<span class="st">'data/SandP500.txt'</span>, <span class="at">skip=</span><span class="dv">2</span>, <span class="at">nlines=</span><span class="dv">10101</span>)</span>
 <span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>r <span class="ot">=</span> <span class="fu">diff</span>(<span class="fu">log</span>(x))</span>
 <span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="co"># there are 252 trading days in a US year</span></span>
 <span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>))</span>
 <span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">ts</span>(x, <span class="at">start=</span><span class="dv">1980</span>, <span class="at">freq=</span><span class="dv">252</span>), <span class="at">ylab=</span><span class="st">"S&amp;P500 Index"</span>)</span>
-<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">ts</span>(r, <span class="at">start=</span><span class="dv">1980</span>, <span class="at">freq=</span><span class="dv">252</span>), <span class="at">ylab=</span><span class="st">"S&amp;P500 log-returns"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="fu">ts</span>(r, <span class="at">start=</span><span class="dv">1980</span>, <span class="at">freq=</span><span class="dv">252</span>), <span class="at">ylab=</span><span class="st">"S&amp;P500 log-returns"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-sandp" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
@@ -536,9 +536,9 @@ Figure&nbsp;10.2: Daily values of the S&amp;P 500 index over the last 40 years (
 <div class="cell" data-layout-align="center">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">2</span>))</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">2</span>,<span class="dv">2</span>))</span>
 <span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(r, <span class="at">main=</span><span class="st">"r"</span>); <span class="fu">pacf</span>(r, <span class="at">main=</span><span class="st">"r"</span>)</span>
-<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(r<span class="sc">^</span><span class="dv">2</span>, <span class="at">main=</span><span class="st">"r^2"</span>); <span class="fu">pacf</span>(r<span class="sc">^</span><span class="dv">2</span>, <span class="at">main=</span><span class="st">"r^2"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(r<span class="sc">^</span><span class="dv">2</span>, <span class="at">main=</span><span class="st">"r^2"</span>); <span class="fu">pacf</span>(r<span class="sc">^</span><span class="dv">2</span>, <span class="at">main=</span><span class="st">"r^2"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-acf-sandp" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
@@ -584,11 +584,11 @@ r_t = \mu_t + a_t, \qquad \mu_t = \sum_{i=1}^p \phi_i r_{t-i} - \sum_{i=1}^{q} \
 <div class="cell" data-layout-align="center">
 <details class="code-fold">
 <summary>Code</summary>
-<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TSA::garch.sim, without library(TSA), which would mask stats::arima and acf.</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="co"># TSA::garch.sim, without library(TSA), which would mask stats::arima and acf.</span></span>
 <span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="co"># The first element of alpha is the intercept, the second the ARCH term</span></span>
 <span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>))</span>
 <span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(TSA<span class="sc">::</span><span class="fu">garch.sim</span>(<span class="at">alpha=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>),   <span class="at">n=</span><span class="dv">500</span>), <span class="at">type=</span><span class="st">'l'</span>, <span class="at">xlab=</span><span class="st">"t"</span>, <span class="at">ylab=</span><span class="st">"alpha_1 = 0"</span>)</span>
-<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(TSA<span class="sc">::</span><span class="fu">garch.sim</span>(<span class="at">alpha=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.9</span>), <span class="at">n=</span><span class="dv">500</span>), <span class="at">type=</span><span class="st">'l'</span>, <span class="at">xlab=</span><span class="st">"t"</span>, <span class="at">ylab=</span><span class="st">"alpha_1 = 0.9"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(TSA<span class="sc">::</span><span class="fu">garch.sim</span>(<span class="at">alpha=</span><span class="fu">c</span>(<span class="dv">1</span>, <span class="fl">0.9</span>), <span class="at">n=</span><span class="dv">500</span>), <span class="at">type=</span><span class="st">'l'</span>, <span class="at">xlab=</span><span class="st">"t"</span>, <span class="at">ylab=</span><span class="st">"alpha_1 = 0.9"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </details>
 <div class="cell-output-display">
 <div id="fig-arch-sim" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
@@ -616,9 +616,9 @@ Figure&nbsp;10.4: Two simulated ARCH(1) series with alpha_0 = 1. Left: alpha_1 =
 </ol>
 <p>For the S&amp;P 500 squared returns in <a href="#fig-acf-sandp" class="quarto-xref">Figure&nbsp;<span>10.3</span></a> many lags lie outside the bands, partly because <span class="math inline">\(n\approx10{,}000\)</span> makes those bands very narrow. Reading the low lags, where the interesting behaviour is, lag <span class="math inline">\(5\)</span> is arguably the last clearly large one, so an ARCH(5) is a reasonable proposal. The parameters are estimated by <em>(conditional) maximum likelihood</em>: the volatility recursion turns the data into a likelihood, whose first <span class="math inline">\(m\)</span> terms are dropped because the recursion cannot start without them, and the rest is maximised numerically — exactly as for the MA models of Week 9. The likelihood does need a distribution for the driving noise: the default is <span class="math inline">\(\epsilon_t\sim\mathcal{N}(0,1)\)</span>, but real returns have heavier tails than a Gaussian-driven ARCH can produce, so a <span class="math inline">\(t\)</span> density is often used instead — the <code>cond.dist</code> argument, which you will try in Lab exercise 3(d). In practice this is a one-liner with the <code>fGarch</code> package, which reports <span class="math inline">\(\alpha_0\)</span> under the name <code>omega</code>:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(fGarch)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(fGarch)</span>
 <span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">=</span> <span class="fu">garchFit</span>(r <span class="sc">~</span> <span class="fu">garch</span>(<span class="dv">5</span>,<span class="dv">0</span>), <span class="at">data=</span>r, <span class="at">trace=</span><span class="cn">FALSE</span>)</span>
-<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(mod)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(mod)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>          mu        omega       alpha1       alpha2       alpha3       alpha4 
 6.317446e-04 3.383199e-05 1.088783e-01 1.572495e-01 1.487709e-01 1.779062e-01 
@@ -656,35 +656,35 @@ y_t = \mu_t + \epsilon_t,
 <h2 data-number="10.8" class="anchored" data-anchor-id="arctic-sea-ice-the-two-halves-together"><span class="header-section-number">10.8</span> Arctic sea ice: the two halves together</h2>
 <p>We close the module by putting its two halves to work on one series: the monthly extent of Arctic sea ice, the area of ocean covered by at least <span class="math inline">\(15\%\)</span> of ice, in millions of km<span class="math inline">\(^2\)</span>, measured from satellites since November 1978 <span class="citation" data-cites="nsidc_sea_ice_index">(<a href="references.html#ref-nsidc_sea_ice_index" role="doc-biblioref">Fetterer et al. 2025</a>)</span>. The plan is the module in miniature. First, the tools of Weeks 1–5: segment the series, to find when its decline changed pace, and so which stretch of the data still describes the ice as it is <em>now</em>. Then, the tools of Weeks 6–10: fit a time-series model to that final segment, and forecast beyond the end of the data, with honest intervals. To judge the forecast against reality, we hold out the last <span class="math inline">\(h=24\)</span> months, and fit everything to the months before them, as if the last two years had not happened yet.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(changepoint)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(changepoint)</span>
 <span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>ice <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"extra/arctic_sea_ice_monthly.csv"</span>)</span>
 <span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>dates <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(ice<span class="sc">$</span>date)</span>
 <span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a>y_all <span class="ot">&lt;-</span> ice<span class="sc">$</span>extent</span>
-<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">is.na</span>(y_all))</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(<span class="fu">is.na</span>(y_all))</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 2</code></pre>
 </div>
 </div>
 <p>Two months, December 1987 and January 1988, are missing: a gap between two satellites. We fill them by linear interpolation between their neighbours, then set the last two years aside:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>y_all[<span class="fu">is.na</span>(y_all)] <span class="ot">&lt;-</span> <span class="fu">approx</span>(<span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(y_all), y_all, <span class="at">xout =</span> <span class="fu">which</span>(<span class="fu">is.na</span>(y_all)))<span class="sc">$</span>y</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>y_all[<span class="fu">is.na</span>(y_all)] <span class="ot">&lt;-</span> <span class="fu">approx</span>(<span class="dv">1</span><span class="sc">:</span><span class="fu">length</span>(y_all), y_all, <span class="at">xout =</span> <span class="fu">which</span>(<span class="fu">is.na</span>(y_all)))<span class="sc">$</span>y</span>
 <span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>h <span class="ot">&lt;-</span> <span class="dv">24</span>                             <span class="co"># the last 24 months are held out</span></span>
 <span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(y_all) <span class="sc">-</span> h</span>
-<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> y_all[<span class="dv">1</span><span class="sc">:</span>n]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> y_all[<span class="dv">1</span><span class="sc">:</span>n]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Segmenting the anomalies.</strong> The series is dominated by its seasonal cycle, ice growing every winter and melting every summer, and a changepoint method would only find that. So, as in the seasonal models of Week 6, we first remove the mean of each calendar month, and segment the <em>anomalies</em>, how much more or less ice there is than usual for that month. On the anomalies we fit the piecewise linear regression of Weeks 4 and 5:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>anom <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">ave</span>(y, ice<span class="sc">$</span>month[<span class="dv">1</span><span class="sc">:</span>n])  <span class="co"># y minus the mean of its calendar month</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>anom <span class="ot">&lt;-</span> y <span class="sc">-</span> <span class="fu">ave</span>(y, ice<span class="sc">$</span>month[<span class="dv">1</span><span class="sc">:</span>n])  <span class="co"># y minus the mean of its calendar month</span></span>
 <span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>seg <span class="ot">&lt;-</span> <span class="fu">cpt.reg</span>(<span class="fu">cbind</span>(anom, <span class="dv">1</span>, <span class="dv">1</span><span class="sc">:</span>n), <span class="at">method =</span> <span class="st">"PELT"</span>)</span>
-<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>dates[<span class="fu">cpts</span>(seg) <span class="sc">+</span> <span class="dv">1</span>]</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>dates[<span class="fu">cpts</span>(seg) <span class="sc">+</span> <span class="dv">1</span>]</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] "1997-07-01" "2007-07-01"</code></pre>
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(seg, <span class="at">ylab =</span> <span class="st">"extent anomaly"</span>, <span class="at">xlab =</span> <span class="st">"t"</span>)</span>
-<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> <span class="fu">cpts</span>(seg), <span class="at">col =</span> <span class="st">"red"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb12"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb12-1"><a href="#cb12-1" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(seg, <span class="at">ylab =</span> <span class="st">"extent anomaly"</span>, <span class="at">xlab =</span> <span class="st">"t"</span>)</span>
+<span id="cb12-2"><a href="#cb12-2" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> <span class="fu">cpts</span>(seg), <span class="at">col =</span> <span class="st">"red"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-ice-seg" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
@@ -700,16 +700,16 @@ Figure&nbsp;10.5: Anomalies of the monthly Arctic sea-ice extent, with the fitte
 </div>
 <p>The slopes of the three segments, in millions of km<span class="math inline">\(^2\)</span> per year, are:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="dv">12</span> <span class="sc">*</span> <span class="fu">param.est</span>(seg)<span class="sc">$</span>beta[, <span class="dv">2</span>], <span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb13"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb13-1"><a href="#cb13-1" aria-hidden="true" tabindex="-1"></a><span class="fu">round</span>(<span class="dv">12</span> <span class="sc">*</span> <span class="fu">param.est</span>(seg)<span class="sc">$</span>beta[, <span class="dv">2</span>], <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] -0.036 -0.112 -0.024</code></pre>
 </div>
 </div>
 <p>The story is clear. The ice was declining from the start of the record; from July 1997 the decline became about three times faster; and it slowed down again after June 2007, the month before the record low of September 2007, with the ice settling on a lower, slowly declining level. Only that last segment describes the ice as it is now, so it is the only honest basis for a forecast: a model fitted to the whole series would carry the steep decline of 1997–2007 into the future (Lab exercise 1(d) looks at what ignoring the changepoints costs). We extract it, together with its time index:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>tau <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">cpts</span>(seg))</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb15"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb15-1"><a href="#cb15-1" aria-hidden="true" tabindex="-1"></a>tau <span class="ot">&lt;-</span> <span class="fu">max</span>(<span class="fu">cpts</span>(seg))</span>
 <span id="cb15-2"><a href="#cb15-2" aria-hidden="true" tabindex="-1"></a>t_last <span class="ot">&lt;-</span> (tau <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>n</span>
-<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(t_last)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb15-3"><a href="#cb15-3" aria-hidden="true" tabindex="-1"></a><span class="fu">length</span>(t_last)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 208</code></pre>
 </div>
@@ -720,12 +720,12 @@ y_t=\beta_0+\beta_1t+\sum_{j=1}^{3}\left\{a_j\cos(2\pi f_jt)+b_j\sin(2\pi f_jt)\
 \hat{y}_{n,k}=\beta_0+\beta_1(n+k)+\sum_{j=1}^{3}\left\{a_j\cos(2\pi f_j(n+k))+b_j\sin(2\pi f_j(n+k))\right\}+\phi^k u_n,
 \]</span> and its forecast error variance is the <span class="math inline">\(V_k\)</span> of the AR(1), since the deterministic part carries no uncertainty once the parameters are known. Three harmonics keep the example short; Lab exercise 1(b) asks whether more are needed. In R, all the regressors enter <code>arima()</code> through <code>xreg</code>, built by a small function of the time index, so that the same function can build them for the forecast:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="cf">function</span>(t) <span class="fu">cbind</span>(<span class="at">t =</span> t,</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb17"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb17-1"><a href="#cb17-1" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="cf">function</span>(t) <span class="fu">cbind</span>(<span class="at">t =</span> t,</span>
 <span id="cb17-2"><a href="#cb17-2" aria-hidden="true" tabindex="-1"></a>                       <span class="at">c1 =</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>), <span class="at">s1 =</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>),</span>
 <span id="cb17-3"><a href="#cb17-3" aria-hidden="true" tabindex="-1"></a>                       <span class="at">c2 =</span> <span class="fu">cos</span>(<span class="dv">4</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>), <span class="at">s2 =</span> <span class="fu">sin</span>(<span class="dv">4</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>),</span>
 <span id="cb17-4"><a href="#cb17-4" aria-hidden="true" tabindex="-1"></a>                       <span class="at">c3 =</span> <span class="fu">cos</span>(<span class="dv">6</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>), <span class="at">s3 =</span> <span class="fu">sin</span>(<span class="dv">6</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>))</span>
 <span id="cb17-5"><a href="#cb17-5" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">arima</span>(y[t_last], <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>), <span class="at">xreg =</span> <span class="fu">X</span>(t_last))</span>
-<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>mod</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb17-6"><a href="#cb17-6" aria-hidden="true" tabindex="-1"></a>mod</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
 Call:
@@ -744,9 +744,9 @@ sigma^2 estimated as 0.06036:  log likelihood = -3.49,  aic = 26.98</code></pre>
 </div>
 <p>The trend is still downwards, by 0.024 million km<span class="math inline">\(^2\)</span> a year, close to the final segment’s slope above. This time there <em>is</em> dependence left to model: <span class="math inline">\(\hat\phi=0.69\)</span>, many standard errors away from zero, so a month with less ice than usual tends to be followed by another. Before forecasting, we check the residuals, as for every model in this half of the module:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb19"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb19-1"><a href="#cb19-1" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">2</span>))</span>
 <span id="cb19-2"><a href="#cb19-2" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(<span class="fu">residuals</span>(mod), <span class="at">lag.max =</span> <span class="dv">36</span>, <span class="at">main =</span> <span class="st">"residuals"</span>)</span>
-<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">pacf</span>(<span class="fu">residuals</span>(mod), <span class="at">lag.max =</span> <span class="dv">36</span>, <span class="at">main =</span> <span class="st">"residuals"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb19-3"><a href="#cb19-3" aria-hidden="true" tabindex="-1"></a><span class="fu">pacf</span>(<span class="fu">residuals</span>(mod), <span class="at">lag.max =</span> <span class="dv">36</span>, <span class="at">main =</span> <span class="st">"residuals"</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-ice-resid" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
@@ -761,7 +761,7 @@ Figure&nbsp;10.6: Sample ACF and PACF of the residuals of the trend, harmonics a
 </div>
 </div>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Box.test</span>(<span class="fu">residuals</span>(mod), <span class="at">lag =</span> <span class="dv">24</span>, <span class="at">type =</span> <span class="st">"Ljung-Box"</span>, <span class="at">fitdf =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb20"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb20-1"><a href="#cb20-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Box.test</span>(<span class="fu">residuals</span>(mod), <span class="at">lag =</span> <span class="dv">24</span>, <span class="at">type =</span> <span class="st">"Ljung-Box"</span>, <span class="at">fitdf =</span> <span class="dv">1</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>
     Box-Ljung test
@@ -772,18 +772,18 @@ X-squared = 50.625, df = 23, p-value = 0.0007624</code></pre>
 </div>
 <p>The AR(1) has removed most of the dependence, but not all of it: a few bars, around lags <span class="math inline">\(12\)</span> and <span class="math inline">\(13\)</span>, sit just outside the bands, and the Ljung-Box test rejects. The model is not perfect, and we should keep that in mind when reading its intervals. We now forecast the twenty-four held-out months, passing their regressors to <code>predict()</code> through <code>newxreg</code>, and count how many of the real values fall inside the <span class="math inline">\(95\%\)</span> intervals:</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>M <span class="ot">&lt;-</span> (n <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>(n <span class="sc">+</span> h)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb22"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb22-1"><a href="#cb22-1" aria-hidden="true" tabindex="-1"></a>M <span class="ot">&lt;-</span> (n <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>(n <span class="sc">+</span> h)</span>
 <span id="cb22-2"><a href="#cb22-2" aria-hidden="true" tabindex="-1"></a>fc <span class="ot">&lt;-</span> <span class="fu">predict</span>(mod, <span class="at">n.ahead =</span> h, <span class="at">newxreg =</span> <span class="fu">X</span>(M))</span>
 <span id="cb22-3"><a href="#cb22-3" aria-hidden="true" tabindex="-1"></a>lower <span class="ot">&lt;-</span> fc<span class="sc">$</span>pred <span class="sc">-</span> <span class="fl">1.96</span> <span class="sc">*</span> fc<span class="sc">$</span>se</span>
 <span id="cb22-4"><a href="#cb22-4" aria-hidden="true" tabindex="-1"></a>upper <span class="ot">&lt;-</span> fc<span class="sc">$</span>pred <span class="sc">+</span> <span class="fl">1.96</span> <span class="sc">*</span> fc<span class="sc">$</span>se</span>
-<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(y_all[M] <span class="sc">&gt;=</span> lower <span class="sc">&amp;</span> y_all[M] <span class="sc">&lt;=</span> upper)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb22-5"><a href="#cb22-5" aria-hidden="true" tabindex="-1"></a><span class="fu">sum</span>(y_all[M] <span class="sc">&gt;=</span> lower <span class="sc">&amp;</span> y_all[M] <span class="sc">&lt;=</span> upper)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output cell-output-stdout">
 <pre><code>[1] 24</code></pre>
 </div>
 </div>
 <p>On the scale of the data, the forecast is dominated by the seasonal cycle, and the AR(1) part is hard to see. So, in <a href="#fig-ice-forecast" class="quarto-xref">Figure&nbsp;<span>10.7</span></a>, we subtract the fitted deterministic part, <span class="math inline">\(\hat\beta_0+\hat\beta_1t+\ldots\)</span>, from everything: what is left is the AR(1) part of the data, and of the forecast.</p>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>line <span class="ot">&lt;-</span> <span class="cf">function</span>(t) <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">X</span>(t)) <span class="sc">%*%</span> <span class="fu">coef</span>(mod)[<span class="sc">-</span><span class="dv">1</span>]   <span class="co"># the fitted trend + seasonal part</span></span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb24"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb24-1"><a href="#cb24-1" aria-hidden="true" tabindex="-1"></a>line <span class="ot">&lt;-</span> <span class="cf">function</span>(t) <span class="fu">cbind</span>(<span class="dv">1</span>, <span class="fu">X</span>(t)) <span class="sc">%*%</span> <span class="fu">coef</span>(mod)[<span class="sc">-</span><span class="dv">1</span>]   <span class="co"># the fitted trend + seasonal part</span></span>
 <span id="cb24-2"><a href="#cb24-2" aria-hidden="true" tabindex="-1"></a>past <span class="ot">&lt;-</span> (n <span class="sc">-</span> <span class="dv">59</span>)<span class="sc">:</span>n</span>
 <span id="cb24-3"><a href="#cb24-3" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(dates[past], y[past] <span class="sc">-</span> <span class="fu">line</span>(past), <span class="at">xlim =</span> <span class="fu">range</span>(dates[<span class="fu">c</span>(n <span class="sc">-</span> <span class="dv">59</span>, n <span class="sc">+</span> h)]),</span>
 <span id="cb24-4"><a href="#cb24-4" aria-hidden="true" tabindex="-1"></a>     <span class="at">ylim =</span> <span class="fu">range</span>(y[past] <span class="sc">-</span> <span class="fu">line</span>(past), y_all[M] <span class="sc">-</span> <span class="fu">line</span>(M), lower <span class="sc">-</span> <span class="fu">line</span>(M), upper <span class="sc">-</span> <span class="fu">line</span>(M)),</span>
@@ -793,7 +793,7 @@ X-squared = 50.625, df = 23, p-value = 0.0007624</code></pre>
 <span id="cb24-8"><a href="#cb24-8" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(dates[M], lower <span class="sc">-</span> <span class="fu">line</span>(M), <span class="at">col =</span> <span class="st">"darkgreen"</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span>
 <span id="cb24-9"><a href="#cb24-9" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(dates[M], upper <span class="sc">-</span> <span class="fu">line</span>(M), <span class="at">col =</span> <span class="st">"darkgreen"</span>, <span class="at">lty =</span> <span class="dv">2</span>)</span>
 <span id="cb24-10"><a href="#cb24-10" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(dates[M], y_all[M] <span class="sc">-</span> <span class="fu">line</span>(M), <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">pch =</span> <span class="dv">16</span>)</span>
-<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> dates[n] <span class="sc">+</span> <span class="dv">15</span>, <span class="at">col =</span> <span class="st">"grey60"</span>, <span class="at">lty =</span> <span class="dv">3</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb24-11"><a href="#cb24-11" aria-hidden="true" tabindex="-1"></a><span class="fu">abline</span>(<span class="at">v =</span> dates[n] <span class="sc">+</span> <span class="dv">15</span>, <span class="at">col =</span> <span class="st">"grey60"</span>, <span class="at">lty =</span> <span class="dv">3</span>)</span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 <div class="cell-output-display">
 <div id="fig-ice-forecast" class="quarto-float quarto-figure quarto-figure-center anchored" data-fig-align="center">
 <figure class="quarto-float quarto-float-fig figure">
@@ -826,7 +826,7 @@ Figure&nbsp;10.7: Forecasting the twenty-four held-out months from the final seg
 \]</span> Evaluate this bias for the anomalies, with <span class="math inline">\(\tau\)</span> the last changepoint and <span class="math inline">\(\mu_1,\mu_2\)</span> the mean anomalies before and after it. Then compare the average of all <span class="math inline">\(n\)</span> anomalies, the average over the final segment, and your forecasts from (c) with the held-out anomalies (computed with the monthly means of the first <span class="math inline">\(n\)</span> months). Which is closest, and why?</p></li>
 </ol>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(changepoint)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb25"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb25-1"><a href="#cb25-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(changepoint)</span>
 <span id="cb25-2"><a href="#cb25-2" aria-hidden="true" tabindex="-1"></a>ice <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"extra/arctic_sea_ice_monthly.csv"</span>)</span>
 <span id="cb25-3"><a href="#cb25-3" aria-hidden="true" tabindex="-1"></a>dates <span class="ot">&lt;-</span> <span class="fu">as.Date</span>(ice<span class="sc">$</span>date)</span>
 <span id="cb25-4"><a href="#cb25-4" aria-hidden="true" tabindex="-1"></a>y_all <span class="ot">&lt;-</span> ice<span class="sc">$</span>extent</span>
@@ -849,7 +849,7 @@ Figure&nbsp;10.7: Forecasting the twenty-four held-out months from the final seg
 <span id="cb25-21"><a href="#cb25-21" aria-hidden="true" tabindex="-1"></a></span>
 <span id="cb25-22"><a href="#cb25-22" aria-hidden="true" tabindex="-1"></a>M <span class="ot">&lt;-</span> (n <span class="sc">+</span> <span class="dv">1</span>)<span class="sc">:</span>(n <span class="sc">+</span> h)</span>
 <span id="cb25-23"><a href="#cb25-23" aria-hidden="true" tabindex="-1"></a>fc <span class="ot">&lt;-</span> <span class="fu">predict</span>(mod, <span class="at">n.ahead =</span> h, <span class="at">newxreg =</span> <span class="fu">X</span>(M))</span>
-<span id="cb25-24"><a href="#cb25-24" aria-hidden="true" tabindex="-1"></a><span class="do">### your code here: plot, and compare with y_all[M]</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb25-24"><a href="#cb25-24" aria-hidden="true" tabindex="-1"></a><span class="do">### your code here: plot, and compare with y_all[M]</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Tips:</strong></p>
 <ul>
@@ -869,7 +869,7 @@ V_k=\sigma^2_\epsilon\,\frac{1-\phi^{2k}}{1-\phi^2}.
 <li><p>Check both results in R: fit the two models below with <code>arima()</code>, and compare the <code>pred</code> and <code>se</code> returned by <code>predict()</code> with your formulas, evaluated at the fitted parameters. Plot <code>se</code> against <span class="math inline">\(k\)</span> for the two models.</p></li>
 </ol>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb26"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb26-1"><a href="#cb26-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
 <span id="cb26-2"><a href="#cb26-2" aria-hidden="true" tabindex="-1"></a>y1 <span class="ot">&lt;-</span> <span class="dv">10</span> <span class="sc">+</span> <span class="fu">as.numeric</span>(<span class="fu">arima.sim</span>(<span class="fu">list</span>(<span class="at">ar =</span> <span class="fl">0.8</span>), <span class="at">n =</span> <span class="dv">300</span>))    <span class="co"># AR(1), mu = 10, phi = 0.8</span></span>
 <span id="cb26-3"><a href="#cb26-3" aria-hidden="true" tabindex="-1"></a>y2 <span class="ot">&lt;-</span> <span class="fu">cumsum</span>(<span class="fu">as.numeric</span>(<span class="fu">arima.sim</span>(<span class="fu">list</span>(<span class="at">ma =</span> <span class="sc">-</span><span class="fl">0.5</span>), <span class="at">n =</span> <span class="dv">300</span>))) <span class="co"># IMA(1,1), theta = 0.5</span></span>
 <span id="cb26-4"><a href="#cb26-4" aria-hidden="true" tabindex="-1"></a>mod1 <span class="ot">&lt;-</span> <span class="fu">arima</span>(y1, <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>))</span>
@@ -877,7 +877,7 @@ V_k=\sigma^2_\epsilon\,\frac{1-\phi^{2k}}{1-\phi^2}.
 <span id="cb26-6"><a href="#cb26-6" aria-hidden="true" tabindex="-1"></a>fc1 <span class="ot">&lt;-</span> <span class="fu">predict</span>(mod1, <span class="at">n.ahead =</span> <span class="dv">20</span>)</span>
 <span id="cb26-7"><a href="#cb26-7" aria-hidden="true" tabindex="-1"></a>fc2 <span class="ot">&lt;-</span> <span class="fu">predict</span>(mod2, <span class="at">n.ahead =</span> <span class="dv">20</span>)</span>
 <span id="cb26-8"><a href="#cb26-8" aria-hidden="true" tabindex="-1"></a></span>
-<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="do">### your code here: the formulas of (a) and (b) at the fitted parameters</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb26-9"><a href="#cb26-9" aria-hidden="true" tabindex="-1"></a><span class="do">### your code here: the formulas of (a) and (b) at the fitted parameters</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Tips:</strong></p>
 <ul>
@@ -892,7 +892,7 @@ V_k=\sigma^2_\epsilon\,\frac{1-\phi^{2k}}{1-\phi^2}.
 <li><p>Repeat the diagnostics of (b) on the standardised residuals <span class="math inline">\(\hat\epsilon_t\)</span>. Has the ARCH effect been removed? Refit with a <span class="math inline">\(t\)</span>-distributed driving noise, <code>cond.dist = "std"</code>, and compare the two fits by AIC: what feature of financial returns does the <span class="math inline">\(t\)</span> accommodate?</p></li>
 </ol>
 <div class="cell" data-layout-align="center">
-<div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(fGarch)</span>
+<div class="code-copy-outer-scaffold"><div class="sourceCode cell-code" id="cb27"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb27-1"><a href="#cb27-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(fGarch)</span>
 <span id="cb27-2"><a href="#cb27-2" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">scan</span>(<span class="st">"data/Microsoft.txt"</span>, <span class="at">skip =</span> <span class="dv">1</span>)</span>
 <span id="cb27-3"><a href="#cb27-3" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">diff</span>(<span class="fu">log</span>(y))</span>
 <span id="cb27-4"><a href="#cb27-4" aria-hidden="true" tabindex="-1"></a></span>
@@ -903,7 +903,7 @@ V_k=\sigma^2_\epsilon\,\frac{1-\phi^{2k}}{1-\phi^2}.
 <span id="cb27-9"><a href="#cb27-9" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">garchFit</span>(r <span class="sc">~</span> <span class="fu">garch</span>(<span class="dv">1</span>, <span class="dv">0</span>), <span class="at">data =</span> r, <span class="at">trace =</span> <span class="cn">FALSE</span>)  <span class="co"># replace 1 by your m</span></span>
 <span id="cb27-10"><a href="#cb27-10" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(mod)</span>
 <span id="cb27-11"><a href="#cb27-11" aria-hidden="true" tabindex="-1"></a>eps <span class="ot">&lt;-</span> <span class="fu">residuals</span>(mod, <span class="at">standardize =</span> <span class="cn">TRUE</span>)</span>
-<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="do">### your code here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<span id="cb27-12"><a href="#cb27-12" aria-hidden="true" tabindex="-1"></a><span class="do">### your code here</span></span></code></pre></div><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></div>
 </div>
 <p><strong>Tips:</strong></p>
 <ul>
@@ -913,9 +913,9 @@ V_k=\sigma^2_\epsilon\,\frac{1-\phi^{2k}}{1-\phi^2}.
 </ol>
 
 
-<div id="refs" class="references csl-bib-body hanging-indent" data-entry-spacing="0" role="list" style="display: none">
+<div id="refs" class="references csl-bib-body hanging-indent" role="list" style="display: none">
 <div id="ref-nsidc_sea_ice_index" class="csl-entry" role="listitem">
-Fetterer, F., K. Knowles, W. N. Meier, M. Savoie, A. K. Windnagel, and T. Stafford. 2025. <span>“Sea Ice Index, Version 4.”</span> NSIDC: National Snow; Ice Data Center. <a href="https://doi.org/10.7265/a98x-0f50">https://doi.org/10.7265/a98x-0f50</a>.
+Fetterer, F., K. Knowles, W. N. Meier, M. Savoie, A. K. Windnagel, and T. Stafford. 2025. <em>Sea Ice Index, Version 4</em>. NSIDC: National Snow; Ice Data Center. <a href="https://doi.org/10.7265/a98x-0f50">https://doi.org/10.7265/a98x-0f50</a>.
 </div>
 <div id="ref-romano2021detecting" class="csl-entry" role="listitem">
 Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span>“Detecting Abrupt Changes in the Presence of Local Fluctuations and Autocorrelated Noise.”</span> <em>Journal of the American Statistical Association</em> 117 (540): 2147–62.
@@ -976,13 +976,14 @@ Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span
       e.clearSelection();
     }
     const getTextToCopy = function(trigger) {
-        const codeEl = trigger.previousElementSibling.cloneNode(true);
-        for (const childEl of codeEl.children) {
-          if (isCodeAnnotation(childEl)) {
-            childEl.remove();
-          }
+      const outerScaffold = trigger.parentElement.cloneNode(true);
+      const codeEl = outerScaffold.querySelector('code');
+      for (const childEl of codeEl.children) {
+        if (isCodeAnnotation(childEl)) {
+          childEl.remove();
         }
-        return codeEl.innerText;
+      }
+      return codeEl.innerText;
     }
     const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
       text: getTextToCopy
@@ -1002,7 +1003,8 @@ Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span
           return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
       }
       // Inspect non-navigation links and adorn them if external
-     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      window.quartoDecorateExternalLinks = function (root) {
+     var links = (root || window.document).querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
       for (var i=0; i<links.length; i++) {
         const link = links[i];
         if (!isInternal(link.href)) {
@@ -1011,8 +1013,69 @@ Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span
           if (link.dataset.originalHref !== undefined) {
             link.href = link.dataset.originalHref;
           }
+          if (!link.classList.contains('no-external-icon')) {
+          }
         }
       }
+      };
+      window.quartoDecorateExternalLinks(window.document);
+    // Esc closes the popup (WCAG 1.4.13) and focus leaving both trigger and
+    // popup closes it (WCAG 2.4.11); tippy handles neither for interactive popups.
+    const hideOnEscAndFocusOut = {
+      name: 'hideOnEscAndFocusOut',
+      defaultValue: true,
+      fn(instance) {
+        const dismiss = () => {
+          // A show scheduled by the trigger delay would otherwise reopen it
+          instance.clearDelayTimeouts();
+          instance.hide();
+        };
+        const onKeyDown = (event) => {
+          if (event.key !== 'Escape') {
+            return;
+          }
+          // Keep Esc from also reaching page handlers (e.g. reveal.js overview),
+          // except an open reveal.js slide menu, which Esc should close too.
+          // The menu handles keys only when its keyboard option is on.
+          const menuHandlesEsc = window.Reveal?.getPlugin?.('menu')?.isOpen() &&
+            window.Reveal.getConfig().menu?.keyboard !== false;
+          if (!menuHandlesEsc) {
+            event.stopPropagation();
+          }
+          if (instance.popper.contains(window.document.activeElement)) {
+            // Disabled while refocusing so the focus trigger does not reopen it
+            instance.disable();
+            instance.reference.focus();
+            instance.enable();
+          }
+          dismiss();
+        };
+        const onFocusOut = (event) => {
+          const target = event.relatedTarget;
+          if (target && !instance.reference.contains(target) &&
+              !instance.popper.contains(target)) {
+            dismiss();
+          }
+        };
+        // On the trigger too: a click trigger (code-annotations: select) has no
+        // blur handling. Attached for the instance's lifetime so leaving the
+        // trigger also cancels a show still pending on the trigger delay.
+        instance.reference.addEventListener('focusout', onFocusOut);
+        return {
+          onShow() {
+            window.document.addEventListener('keydown', onKeyDown, true);
+            instance.popper.addEventListener('focusout', onFocusOut);
+          },
+          onHide() {
+            window.document.removeEventListener('keydown', onKeyDown, true);
+            instance.popper.removeEventListener('focusout', onFocusOut);
+          },
+          onDestroy() {
+            instance.reference.removeEventListener('focusout', onFocusOut);
+          },
+        };
+      },
+    };
     function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
       const config = {
         allowHTML: true,
@@ -1026,6 +1089,7 @@ Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span
         interactiveBorder: 10,
         theme: 'quarto',
         placement: 'bottom-start',
+        plugins: [hideOnEscAndFocusOut],
       };
       if (contentFn) {
         config.content = contentFn;
@@ -1188,44 +1252,54 @@ Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span
           const lineIds = lines.map((line) => {
             return targetCell + "-" + line;
           })
-          let top = null;
-          let height = null;
-          let parent = null;
+          // Each band is positioned against its own containing block, which is
+          // not the offsetParent of the lines, so place it from client rects.
+          const placeBand = (band, firstEl, lastEl, codeBlock) => {
+            const container = band.offsetParent;
+            if (container === null) {
+              return;
+            }
+            const containerRect = container.getBoundingClientRect();
+            // Reveal.js scales slides with a transform, so convert client
+            // pixels back to the CSS pixels of the container.
+            const scale = containerRect.height / container.offsetHeight || 1;
+            const firstRect = firstEl.getBoundingClientRect();
+            const lastRect = lastEl.getBoundingClientRect();
+            const top = (firstRect.top - containerRect.top) / scale - container.clientTop + container.scrollTop;
+            const height = (lastRect.bottom - firstRect.top) / scale;
+            band.style.top = top - 2 + "px";
+            band.style.height = height + 4 + "px";
+            if (codeBlock) {
+              // Without the copy button wrapper, the containing block is wider
+              // than the code block, so span the code block explicitly.
+              const blockRect = codeBlock.getBoundingClientRect();
+              band.style.left = (blockRect.left - containerRect.left) / scale - container.clientLeft + container.scrollLeft + "px";
+              band.style.width = blockRect.width / scale + "px";
+            }
+          };
           if (lineIds.length > 0) {
-              //compute the position of the single el (top and bottom and make a div)
-              const el = window.document.getElementById(lineIds[0]);
-              top = el.offsetTop;
-              height = el.offsetHeight;
-              parent = el.parentElement.parentElement;
-            if (lineIds.length > 1) {
-              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
-              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
-              height = bottom - top;
+            const el = window.document.getElementById(lineIds[0]);
+            const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+            const parent = el.parentElement.parentElement;
+            // cook up a div (if necessary) and position it
+            let div = window.document.getElementById("code-annotation-line-highlight");
+            if (div === null) {
+              div = window.document.createElement("div");
+              div.setAttribute("id", "code-annotation-line-highlight");
+              div.style.position = 'absolute';
+              parent.appendChild(div);
             }
-            if (top !== null && height !== null && parent !== null) {
-              // cook up a div (if necessary) and position it 
-              let div = window.document.getElementById("code-annotation-line-highlight");
-              if (div === null) {
-                div = window.document.createElement("div");
-                div.setAttribute("id", "code-annotation-line-highlight");
-                div.style.position = 'absolute';
-                parent.appendChild(div);
-              }
-              div.style.top = top - 2 + "px";
-              div.style.height = height + 4 + "px";
-              div.style.left = 0;
-              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
-              if (gutterDiv === null) {
-                gutterDiv = window.document.createElement("div");
-                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
-                gutterDiv.style.position = 'absolute';
-                const codeCell = window.document.getElementById(targetCell);
-                const gutter = codeCell.querySelector('.code-annotation-gutter');
-                gutter.appendChild(gutterDiv);
-              }
-              gutterDiv.style.top = top - 2 + "px";
-              gutterDiv.style.height = height + 4 + "px";
+            placeBand(div, el, lastEl, parent.closest("div.sourceCode") || parent);
+            let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+            if (gutterDiv === null) {
+              gutterDiv = window.document.createElement("div");
+              gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+              gutterDiv.style.position = 'absolute';
+              const codeCell = window.document.getElementById(targetCell);
+              const gutter = codeCell.querySelector('.code-annotation-gutter');
+              gutter.appendChild(gutterDiv);
             }
+            placeBand(gutterDiv, el, lastEl);
             selectedAnnoteEl = annoteEl;
           }
         };
@@ -1324,7 +1398,10 @@ Romano, Gaetano, Guillem Rigaill, Vincent Runge, and Paul Fearnhead. 2022. <span
     }
   });
   </script>
-<nav class="page-navigation">
+  <script type="application/javascript">
+  window.quartoScrollableRegionsLabels = {"code":"Scrollable code","output":"Scrollable output"};
+  </script>
+<nav class="page-navigation" aria-label="Page">
   <div class="nav-page nav-page-previous">
       <a href="./09-arima-estimation.html" class="pagination-link" aria-label="Stationarity, Invertibility and Model Building">
         <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></span>
