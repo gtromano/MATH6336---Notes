@@ -10,3 +10,8 @@ Rplots.pdf
 *_files/
 
 **/*.quarto_ipynb
+
+# data that may not be redistributed: students download it from Moodle;
+# the canonical copy lives in the private Materials repo (Lectures/extra/)
+extra/simpsons_episodes.csv
+extra/simpsons_episodes_imdb.csv

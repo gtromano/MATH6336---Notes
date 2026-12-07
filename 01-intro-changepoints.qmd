@@ -300,7 +300,7 @@ One of the most widely debated and difficult data challenges in changepoint dete
 
 It's almost common knowledge that "The Simpsons," the longest-running and most beloved animated sitcom, experienced a significant drop in quality over time. But pinpointing exactly *when* this drop occurred is the real challenge. Fortunately, there's a branch of statistics that was practically built to answer questions like these!
 
-I have downloaded a dataset [@bown_simpsons_dataset] containing ratings for every episode of "The Simpsons" up to season 34. We will analyze this data to determine if and when a significant shift occurred in the ratings, which might reflect the decline in quality that so many have observed.
+I have downloaded a dataset [@bown_simpsons_dataset] containing ratings for every episode of "The Simpsons" up to season 34. We will analyze this data to determine if and when a significant shift occurred in the ratings, which might reflect the decline in quality that so many have observed. The data file, `simpsons_episodes.csv`, is not distributed with these notes: you can download it from the module's Moodle page.
 
 ```{r echo=FALSE, warning=FALSE, message=FALSE}
 # Load Simpsons ratings data
@@ -609,12 +609,12 @@ But is the value of the maximum large enough to *declare* a change with any conf
 
 2.  **A first look at the Simpsons ratings.**
 
-    a.  Load the ratings with
+    a.  Download `simpsons_episodes.csv` from the module's Moodle page, save it in your working directory, and load the ratings with
 
     ```{r}
     #| eval: false
     library(tidyverse)
-    simpsons_episodes <- read_csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
+    simpsons_episodes <- read_csv("simpsons_episodes.csv")
 
     simpsons_ratings <- simpsons_episodes |>
       mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)

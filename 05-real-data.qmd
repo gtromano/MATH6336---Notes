@@ -322,7 +322,7 @@ While this trick provides a solution for handling variance estimation in the cha
 
 ## The Simpsons, one last time
 
-We close the changepoint half of the module where it started, with the question of Week 1: when did The Simpsons start to decline? Since Week 1 we have gone from a single change in mean to many changes, and from a change in mean to a change in slope. We now put the two together, on an updated dataset: the IMDb ratings of every rated episode, downloaded on 30 November 2026 from IMDb's public datasets [@imdb_datasets]. These are averages of IMDb users' votes: both the source and the scale differ from the TMDB ratings used so far, so the numbers below are not comparable with those of earlier weeks. We fit the piecewise linear regression of the Week 4 exercises --- `cpt.reg` with PELT, each segment getting its own intercept and slope:
+We close the changepoint half of the module where it started, with the question of Week 1: when did The Simpsons start to decline? Since Week 1 we have gone from a single change in mean to many changes, and from a change in mean to a change in slope. We now put the two together, on an updated dataset: the IMDb ratings of every rated episode, downloaded on 30 November 2026 from IMDb's public datasets [@imdb_datasets]. The data file, `simpsons_episodes_imdb.csv`, is available on the module's Moodle page. These are averages of IMDb users' votes: both the source and the scale differ from the TMDB ratings used so far, so the numbers below are not comparable with those of earlier weeks. We fit the piecewise linear regression of the Week 4 exercises --- `cpt.reg` with PELT, each segment getting its own intercept and slope:
 
 ```{r}
 #| message: false
@@ -374,11 +374,11 @@ One final warning before we leave the changepoint half of the module: real data 
 
     b.  Refit with `penalty = "Manual"` and a `pen.value` well *below* the MBIC value (try $\beta = \log(n)/2$), and then well *above* it (try $\beta = 80\log(n)$), and redraw the three diagnostics each time. Which plot, and which feature of it, gives away over-fitting, and which gives away under-fitting? What does *not* show up in the histogram and Q-Q plot?
 
-    c.  Now load the Simpsons ratings, and fit the piecewise linear regression of Week 4 (each segment with its own intercept and slope):
+    c.  Now load the Simpsons ratings (the file `simpsons_episodes.csv`, from the module's Moodle page), and fit the piecewise linear regression of Week 4 (each segment with its own intercept and slope):
 
     ```{r}
     #| eval: false
-    simpsons_episodes <- read.csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
+    simpsons_episodes <- read.csv("simpsons_episodes.csv")
     y <- simpsons_episodes$tmdb_rating
     y <- y[-length(y)]
 

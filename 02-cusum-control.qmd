@@ -431,12 +431,12 @@ We can see that we now find a significant changepoint prior to episode `r simpso
 
     where you should recover a changepoint at $t = 50$.
 
-    d.  Load the Simpsons ratings, as in last week's lab, with
+    d.  Load the Simpsons ratings, as in last week's lab (the file `simpsons_episodes.csv`, from the module's Moodle page), with
 
     ```{r}
     #| eval: false
     library(tidyverse)
-    simpsons_episodes <- read_csv("https://www.lancaster.ac.uk/~romano/teaching/2425MATH337/datasets/simpsons_episodes.csv")
+    simpsons_episodes <- read_csv("simpsons_episodes.csv")
 
     simpsons_ratings <- simpsons_episodes |>
       mutate(Episode = id + 1, Season = as.factor(season), Rating = tmdb_rating)
