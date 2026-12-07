@@ -1,0 +1,30 @@
+/* Content flagged as a candidate for removal from the merged module.
+   Remove the ::: {.cut} blocks (or delete this rule) once decisions are made. */
+.cut {
+  color: #b30000;
+}
+
+.cut .callout {
+  border-left-color: #b30000;
+}
+
+/* Optional material, in purple: the collapsed "Optional:" boxes (::: {.callout-note .optional ...}),
+   and content that is a candidate for becoming optional (::: {.optional} blocks).
+   Same colour as on the lecture slides (MATH6336 - Materials/Lectures/theme/lancaster.scss). */
+.optional {
+  color: #7b1fa2;
+}
+
+.optional .callout,
+.callout.optional {
+  border-left-color: #7b1fa2 !important;
+}
+
+.callout.optional .callout-header {
+  background-color: #f3e5f5 !important;
+}
+
+.callout.optional .callout-title-container,
+.callout.optional .callout-icon::before {
+  color: #7b1fa2;
+}

@@ -1,0 +1,1249 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>6&nbsp; Trend Modelling – MATH6336: Changepoint and Time Series Analysis</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./07-second-order.html" rel="next">
+<link href="./05-real-data.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-456293fceaf06fb46d8d689ed1d3f2ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./06-trends.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">MATH6336: Changepoint and Time Series Analysis</a> 
+        <div class="sidebar-tools-main">
+    <a href="./MATH6336--Changepoint-and-Time-Series-Analysis.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Changepoint Detection</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-intro-changepoints.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">An Introduction to Time Series, and Changepoint Detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-cusum-control.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Controlling the CUSUM, and the Likelihood Ratio Test</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-multiple-changes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Multiple Changepoints</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-pelt-penalties.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">PELT and Penalty Selection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-real-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Working with Real Data</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Time Series Analysis</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-trends.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-second-order.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-arma.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Linear Time Series Models: MA, AR, ARMA and ARIMA</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-arima-estimation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-forecasting-volatility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#from-changepoints-to-trends" id="toc-from-changepoints-to-trends" class="nav-link active" data-scroll-target="#from-changepoints-to-trends"><span class="header-section-number">6.1</span> From changepoints to trends</a></li>
+  <li><a href="#trend-modelling" id="toc-trend-modelling" class="nav-link" data-scroll-target="#trend-modelling"><span class="header-section-number">6.2</span> Trend Modelling</a>
+  <ul class="collapse">
+  <li><a href="#deterministic-features-of-a-time-series" id="toc-deterministic-features-of-a-time-series" class="nav-link" data-scroll-target="#deterministic-features-of-a-time-series"><span class="header-section-number">6.2.1</span> Deterministic Features of a Time-Series</a></li>
+  <li><a href="#deterministic-seasonal-models" id="toc-deterministic-seasonal-models" class="nav-link" data-scroll-target="#deterministic-seasonal-models"><span class="header-section-number">6.2.2</span> Deterministic Seasonal Models</a></li>
+  <li><a href="#sec-harmonic-regression" id="toc-sec-harmonic-regression" class="nav-link" data-scroll-target="#sec-harmonic-regression"><span class="header-section-number">6.2.3</span> Harmonic Regression</a></li>
+  <li><a href="#harmonics-smooth-models-and-limitations-on-sampling" id="toc-harmonics-smooth-models-and-limitations-on-sampling" class="nav-link" data-scroll-target="#harmonics-smooth-models-and-limitations-on-sampling"><span class="header-section-number">6.2.4</span> Harmonics, Smooth Models and Limitations on Sampling</a></li>
+  </ul></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">6.3</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#lab" id="toc-lab" class="nav-link" data-scroll-target="#lab"><span class="header-section-number">6.3.1</span> Lab</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./06-trends.html"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><em>This chapter covers Week 6 of the module.</em></p>
+<section id="from-changepoints-to-trends" class="level2" data-number="6.1">
+<h2 data-number="6.1" class="anchored" data-anchor-id="from-changepoints-to-trends"><span class="header-section-number">6.1</span> From changepoints to trends</h2>
+<p>Throughout the first half of this module, our starting point has been the decomposition of an observed series into signal plus noise, <span class="math inline">\(y_t = \mu_t + \epsilon_t\)</span>, introduced in Week 1. The signal there was <em>piecewise constant</em>: the mean held at one level, jumped abruptly to another, and held again — and the game was to work out <em>where</em> those jumps occurred.</p>
+<p>Not every signal looks like that. Recall series B from Week 1: it was not flat at all, but drifted smoothly upwards over time. A smooth signal is the natural territory of <em>regression</em>: we model <span class="math inline">\(\mu_t\)</span> as a deterministic function of the time index — a polynomial, a seasonal pattern, a combination of harmonics — and estimate its coefficients by least squares. That is the topic of this week, and it sets the agenda for the second half of the module: we deal first with smooth, deterministic structure, then build models for the stochastic dependence left in the residuals once that structure is removed, and finish by forecasting future values of a series.</p>
+<p>This change of perspective also brings a new question. The changepoint half of the module told us <em>when</em> a series changed, as when The Simpsons declined; the tools of this half will let us ask how a series is likely to behave <em>next</em>. By Week 10, we will use both halves together: on the monthly extent of Arctic sea ice, we will first find when its decline changed pace, and then forecast it beyond the end of the data.</p>
+</section>
+<section id="trend-modelling" class="level2" data-number="6.2">
+<h2 data-number="6.2" class="anchored" data-anchor-id="trend-modelling"><span class="header-section-number">6.2</span> Trend Modelling</h2>
+<p>The visually evident features or structure in a time series are commonly referred to as <em>trends, seasonality and cycles</em>. We start by presenting <em>deterministic</em> models for these features, and fit them using Gaussian linear regression (c.f. OLS). We shall later consider models which allow for us to incorporate dependence between our observations.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>n <span class="ot">=</span> <span class="dv">100</span> <span class="co"># Number of data points</span></span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>sigma <span class="ot">=</span> <span class="dv">1</span> <span class="co"># standard deviation of the noise</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>e <span class="ot">=</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, sigma) <span class="co"># White noise process</span></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Sinusoidal trend with white noise:</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a>b <span class="ot">=</span> <span class="dv">5</span>; c <span class="ot">=</span> <span class="dv">10</span>; p <span class="ot">=</span> n</span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a>t <span class="ot">=</span> <span class="dv">1</span><span class="sc">:</span>n</span>
+<span id="cb1-7"><a href="#cb1-7" aria-hidden="true" tabindex="-1"></a>y <span class="ot">=</span> c <span class="sc">+</span> b<span class="sc">*</span><span class="fu">sin</span>((t<span class="sc">/</span>p)<span class="sc">*</span><span class="dv">2</span><span class="sc">*</span>pi)</span>
+<span id="cb1-8"><a href="#cb1-8" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(<span class="dv">1</span><span class="sc">:</span>n, y <span class="sc">+</span> e ,<span class="at">xlab=</span><span class="st">'t'</span>,<span class="at">ylab=</span><span class="st">'y'</span>,<span class="at">type=</span><span class="st">'l'</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-sin-example" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-sin-example-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-trends_files/figure-html/fig-sin-example-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-sin-example-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.1: Example of a time-series featuring a sinusoidal trend
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>On seeing behaviour like <a href="#fig-sin-example" class="quarto-xref">Figure&nbsp;<span>6.1</span></a>, one may be tempted to fit deterministic functions of time <span class="math inline">\(t\)</span> via ordinary least squares regression (OLS). If the data appears to have a periodic trend structure that looks sinusoidal, it would seem sensible to estimate this pattern based on fitting a sinusoidal curve. Provided that the residuals of the fit are small the data may reasonably be predicted by extrapolating the fitted deterministic components.</p>
+<p><em>Recall, OLS estimation is typically introduced when the errors obey certain independence properties. For the OLS estimator to be efficient we need to assume the errors are uncorrelated across data-points. In a time-series setting we refer to such errors as a “white-noise”.</em></p>
+<p><strong>Definition (White Noise).</strong> A series <span class="math inline">\(\{\epsilon_t\}\)</span> is said to be <em>white noise</em> if</p>
+<ol type="1">
+<li><span class="math inline">\(\mathbb{E}(\epsilon_t)=0\)</span> for all <span class="math inline">\(t\)</span>,</li>
+<li><span class="math inline">\(\text{Var}(\epsilon_t)=\sigma^2_\epsilon\)</span> is constant for all <span class="math inline">\(t\)</span>,</li>
+<li><span class="math inline">\(\text{Cov}(\epsilon_t,\epsilon_s)=0\)</span> for all <span class="math inline">\(s \ne t\)</span>.</li>
+</ol>
+<p>These conditions are commonly made more stringent by requiring that the <span class="math inline">\(\epsilon_t\)</span> are independent and identically distributed <em>IID</em> and even further, that they are Normally distributed. For example we refer to the series <span class="math display">\[
+\epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon)\;,
+\]</span> as a Gaussian white noise.</p>
+<p><strong>Example (a process that is <em>not</em> white noise).</strong> Suppose our errors are not <span class="math inline">\(\epsilon_t\)</span> itself but the combination <span class="math display">\[
+z_t = \epsilon_t - \tfrac{1}{2}\epsilon_{t-1},
+\]</span> where <span class="math inline">\(\{\epsilon_t\}\)</span> is a white noise with variance <span class="math inline">\(\sigma_\epsilon^2\)</span>. Is <span class="math inline">\(\{z_t\}\)</span> a white noise too? We simply check the three conditions of the definition in turn.</p>
+<p><em>Condition 1, the mean.</em> Expectation is linear, so <span class="math display">\[
+\mathbb{E}(z_t)=\mathbb{E}(\epsilon_t)-\tfrac{1}{2}\mathbb{E}(\epsilon_{t-1}) = 0 - 0 = 0. \quad\checkmark
+\]</span></p>
+<p><em>Condition 2, constant variance.</em> Because <span class="math inline">\(\epsilon_t\)</span> and <span class="math inline">\(\epsilon_{t-1}\)</span> are uncorrelated, the cross term vanishes and the variance of the combination is just the sum of the two individual variances: <span class="math display">\[
+\text{Var}(z_t)=\text{Var}(\epsilon_t)+\tfrac{1}{4}\text{Var}(\epsilon_{t-1})
+= \sigma_\epsilon^2 + \tfrac{1}{4}\sigma_\epsilon^2 = \tfrac{5}{4}\sigma_\epsilon^2 .
+\]</span> This does not depend on <span class="math inline">\(t\)</span>, so it is constant. <span class="math inline">\(\checkmark\)</span></p>
+<p><em>Condition 3, zero covariance at every non-zero lag.</em> Write out both terms and expand: <span class="math display">\[\begin{align*}
+\text{Cov}(z_t,z_{t-1}) &amp;= \text{Cov}\!\left(\epsilon_t-\tfrac{1}{2}\epsilon_{t-1},\;
+                                   \epsilon_{t-1}-\tfrac{1}{2}\epsilon_{t-2}\right)\\
+&amp;= \underbrace{\text{Cov}(\epsilon_t,\epsilon_{t-1})}_{=\,0}
+- \tfrac{1}{2}\underbrace{\text{Cov}(\epsilon_t,\epsilon_{t-2})}_{=\,0}
+- \tfrac{1}{2}\underbrace{\text{Cov}(\epsilon_{t-1},\epsilon_{t-1})}_{=\,\sigma_\epsilon^2}
++ \tfrac{1}{4}\underbrace{\text{Cov}(\epsilon_{t-1},\epsilon_{t-2})}_{=\,0}\\
+&amp;= -\tfrac{1}{2}\sigma_\epsilon^2 .
+\end{align*}\]</span> This is <em>not</em> zero, so <span class="math inline">\(\{z_t\}\)</span> is <strong>not</strong> a white noise. <span class="math inline">\(\times\)</span></p>
+<p>Notice what made the calculation work: the only term that survived was the one where the <em>same</em> <span class="math inline">\(\epsilon\)</span> appeared on both sides, since the covariance of a variable with itself is its variance, <span class="math inline">\(\text{Cov}(\epsilon_{t-1},\epsilon_{t-1})=\text{Var}(\epsilon_{t-1})=\sigma_\epsilon^2\)</span>. At lag <span class="math inline">\(2\)</span> or more the two expressions share no <span class="math inline">\(\epsilon\)</span> at all, so <span class="math display">\[
+\text{Cov}(z_t,z_{t-k}) = 0 \quad\text{for}\quad k \ge 2 .
+\]</span></p>
+<p>So <span class="math inline">\(\{z_t\}\)</span> has exactly one non-zero lag. Its correlation there is <span class="math display">\[
+\frac{\text{Cov}(z_t,z_{t-1})}{\text{Var}(z_t)}
+= \frac{-\tfrac{1}{2}\sigma_\epsilon^2}{\tfrac{5}{4}\sigma_\epsilon^2} = -0.4 ,
+\]</span> whatever the value of <span class="math inline">\(\sigma_\epsilon^2\)</span>. Correlated errors like these are exactly what the next few weeks are about, and this particular process will turn up again in Week 8 under the name MA(1).</p>
+<section id="deterministic-features-of-a-time-series" class="level3" data-number="6.2.1">
+<h3 data-number="6.2.1" class="anchored" data-anchor-id="deterministic-features-of-a-time-series"><span class="header-section-number">6.2.1</span> Deterministic Features of a Time-Series</h3>
+<p>There are two main decompositions people usually consider for time-series models.</p>
+<ul>
+<li><p><strong>Additive:</strong> where the deterministic trend is added to a stochastic (random) noise component <span class="math display">\[
+y_{t}=\underset{\mathrm{deterministic}}{\underbrace{\mu_{t}}}+\overset{\mathrm{stochastic}}{\overbrace{v_{t}}}
+\]</span></p></li>
+<li><p><strong>Multiplicative:</strong> where the deterministic function multiplies/scales the (random) noise component <span class="math display">\[
+y_{t}=\mu_{t}v_{t}\;.
+\]</span></p></li>
+</ul>
+<p><em>Note: In the multiplicative case, <span class="math inline">\(\mu_t\)</span> does not necessarily represent the mean of the time-series, but rather it’s scale. For example, if <span class="math inline">\(\mathbb{E}[v_t]=0\)</span> then we would also have <span class="math inline">\(\mathbb{E}[y_t]=0\)</span>, i.e.&nbsp;the trend is zero, however, the scale of the process may change over time. In this case, the time-series may exhibit heteroskedasticity (non-constant variance), if <span class="math inline">\(\mu_t\)</span> is deterministic this can be thought of applying the idea of a trend to the variance/scale of the process.</em></p>
+<p><strong>For the purposes of this module we assume additive trend models, and estimate them by <em>ordinary least squares (OLS)</em> via the <code>lm</code> function.</strong> That is, for a trend <span class="math inline">\(\mu(t;\theta)\)</span> with parameters <span class="math inline">\(\theta\)</span>, such as <span class="math inline">\(\mu(t;\theta)=c+bt\)</span> with <span class="math inline">\(\theta=(c,b)\)</span>, we take <span class="math display">\[
+\hat{\theta}=\arg\min_{\theta}\sum_{t=1}^n \big(y_t-\mu(t;\theta)\big)^2 ,
+\]</span> which, as we will see below, is also the maximum-likelihood estimate under Gaussian white noise.</p>
+<p><strong>Definition (Polynomial Trend Model).</strong> One popular model is the polynomial trend e.g:</p>
+<p><span class="math display">\[\begin{align*}
+\text{constant level} \;&amp; y_t = c + \epsilon_t \\
+\text{linear trend} \;&amp; y_t=c + bt + \epsilon_t \\
+\text{quadratic trend} \;&amp; y_t=c + bt +d t^2 + \epsilon_t
+\end{align*}\]</span></p>
+<p>where the unknown coefficients <span class="math inline">\(c,b,d\)</span> are to be estimated.</p>
+<div class="optional callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Optional: closed forms for the linear trend estimates
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>It is sometimes useful to write them in different but equivalent forms, e.g for the linear trend with <span class="math inline">\(\bar t=(n+1)/2\)</span> and <span class="math inline">\(m=c+b(n+1)/2\)</span> <span id="eq-linear-trend"><span class="math display">\[
+  y_t =m + b(t-\bar{t}) + \epsilon_t
+\tag{6.1}\]</span></span> in which case the estimates are given by the relatively simple expressions <span class="math display">\[
+  \hat{m}=\bar{y}=\frac{1}{n}\sum_{t=1}^n y_t
+\]</span> <span class="math display">\[
+  \hat{b}=\frac{\sum_{t=1}^n y_t(t-\bar{t})}{\sum_{t=1}^n (t-\bar{t})^2}
+\]</span></p>
+</div>
+</div>
+</div>
+<p>Under a Gaussian white-noise assumption the least-squares estimates <em>are</em> the maximum-likelihood estimates (MLE): maximising the likelihood of <span class="math inline">\(y_{1:n}\)</span> amounts to minimising <span class="math inline">\(\sum_{t=1}^n (y_t - \mu_t)^2\)</span>, so the two criteria coincide and give the same coefficient estimates. Lab exercise 1(a) at the end of this chapter works this argument through in full, for the slightly simpler model <span class="math inline">\(y_t = bt + \epsilon_t\)</span>.</p>
+<p>Trend models may be more appropriately fitted to some series after applying a logarithmic transformation which converts exponential growth to linear. Such transformations may also have the benefit of making the error variance more homogeneous throughout the series. The square root and other power transformations are also used.</p>
+</section>
+<section id="deterministic-seasonal-models" class="level3" data-number="6.2.2">
+<h3 data-number="6.2.2" class="anchored" data-anchor-id="deterministic-seasonal-models"><span class="header-section-number">6.2.2</span> Deterministic Seasonal Models</h3>
+<p><strong>Definition (Seasonal Regression Models).</strong> A seasonal component of a series is one which repeats itself at regular intervals of integer <em>period</em> <span class="math inline">\(s\)</span>. This may be in addition to a trend, e.g.&nbsp;a monthly series, for which <span class="math inline">\(s=12\)</span>, might be modelled by</p>
+<p><span class="math display">\[
+  y_t=c + b t + \left\{ \begin{array}{ll}
+\alpha_1 &amp; \text{in each January} \\
+\alpha_2 &amp; \text{in each February} \\
+\vdots &amp; \vdots \\
+\alpha_{12} &amp; \text{in each December}
+\end{array}\right. + \epsilon_t
+\]</span></p>
+<p>The coefficients <span class="math inline">\(\alpha_1 \ldots \alpha_{12}\)</span> are fixed monthly effects. We say that <em>month</em> is a factor with <span class="math inline">\(12\)</span> levels.</p>
+<p>Using dummy variables this is a linear regression model <span class="math display">\[
+y_t=c + b t + \underbrace{M_{t,1}}_{\kern-2.5em\substack{1 \text{ if } t \text{ is in January,}\\ 0 \text{ otherwise}}\kern-2.5em} \alpha_1 + \cdots + M_{t,12} \alpha_{12} + \epsilon_t ,
+\]</span> and similarly <span class="math inline">\(M_{t,2},\ldots,M_{t,12}\)</span> for the other months.</p>
+<p>If the constant term <span class="math inline">\(c\)</span> is in the model, one of the dummy variables must be removed to avoid collinearity - sometimes called aliasing.</p>
+<p><a href="#fig-seasonal-co2" class="quarto-xref">Figure&nbsp;<span>6.2</span></a> shows the fit of this to the Mauna Loa CO2 series introduced in Week 1, month by month, together with the residuals from the fit. Note that the residuals are far from being IID - there are long runs of positive, or negative, values: from 2008 to 2015, for example, the fitted line sits above the data almost every month.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">=</span> <span class="fu">scan</span>(<span class="st">'data/MONTHLYCO2.txt'</span>,<span class="at">skip=</span><span class="dv">2</span>,<span class="at">nlines=</span><span class="dv">20</span>)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">=</span> <span class="fu">length</span>(y)</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>time <span class="ot">=</span> <span class="fu">seq</span>(<span class="dv">1</span><span class="sc">:</span>n)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="co"># Note: n=240 and period is 12.</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>month <span class="ot">=</span> <span class="fu">c</span>(<span class="fu">rep</span>(<span class="fu">seq</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>),<span class="dv">20</span>))</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a><span class="co"># So month has got the values from 1 to 12</span></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a>fmonth <span class="ot">=</span> <span class="fu">as.factor</span>(month)</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="co"># Think about the assumptions going into the below... what are we assuming..</span></span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a>ymod1 <span class="ot">=</span> <span class="fu">lm</span>(y<span class="sc">~</span>time<span class="sc">+</span>fmonth)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">summary</span>(ymod1)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output cell-output-stdout">
+<pre><code>
+Call:
+lm(formula = y ~ time + fmonth)
+
+Residuals:
+     Min       1Q   Median       3Q      Max 
+-1.68999 -0.61520  0.01764  0.55274  1.66172 
+
+Coefficients:
+              Estimate Std. Error  t value Pr(&gt;|t|)    
+(Intercept)  3.678e+02  1.838e-01 2000.643  &lt; 2e-16 ***
+time         1.816e-01  6.915e-04  262.684  &lt; 2e-16 ***
+fmonth2      5.669e-01  2.344e-01    2.418   0.0164 *  
+fmonth3      1.248e+00  2.344e-01    5.323 2.45e-07 ***
+fmonth4      2.452e+00  2.344e-01   10.459  &lt; 2e-16 ***
+fmonth5      2.891e+00  2.344e-01   12.333  &lt; 2e-16 ***
+fmonth6      2.048e+00  2.344e-01    8.738 5.33e-16 ***
+fmonth7      1.552e-01  2.344e-01    0.662   0.5087    
+fmonth8     -2.065e+00  2.344e-01   -8.808 3.35e-16 ***
+fmonth9     -3.640e+00  2.345e-01  -15.525  &lt; 2e-16 ***
+fmonth10    -3.641e+00  2.345e-01  -15.529  &lt; 2e-16 ***
+fmonth11    -2.298e+00  2.345e-01   -9.799  &lt; 2e-16 ***
+fmonth12    -1.036e+00  2.345e-01   -4.418 1.55e-05 ***
+---
+Signif. codes:  0 '***' 0.001 '**' 0.01 '*' 0.05 '.' 0.1 ' ' 1
+
+Residual standard error: 0.7412 on 227 degrees of freedom
+Multiple R-squared:  0.9968,    Adjusted R-squared:  0.9966 
+F-statistic:  5871 on 12 and 227 DF,  p-value: &lt; 2.2e-16</code></pre>
+</div>
+</div>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggplot2)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(ggpubr)</span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a>co2 <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">date =</span> <span class="fu">seq</span>(<span class="fu">as.Date</span>(<span class="st">"2000-01-01"</span>), <span class="at">by =</span> <span class="st">"month"</span>, <span class="at">length.out =</span> n),</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a>                  <span class="at">y =</span> y, <span class="at">fitted =</span> <span class="fu">fitted</span>(ymod1), <span class="at">residual =</span> <span class="fu">residuals</span>(ymod1))</span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a>p_fit <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(co2, <span class="fu">aes</span>(<span class="at">x =</span> date)) <span class="sc">+</span></span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="fu">aes</span>(<span class="at">y =</span> y), <span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> fitted), <span class="at">colour =</span> <span class="st">"red"</span>) <span class="sc">+</span></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"2 years"</span>, <span class="at">date_labels =</span> <span class="st">"%b %Y"</span>) <span class="sc">+</span></span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="cn">NULL</span>, <span class="at">y =</span> <span class="st">"CO2 level"</span>) <span class="sc">+</span></span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a>p_res <span class="ot">&lt;-</span> <span class="fu">ggplot</span>(co2, <span class="fu">aes</span>(<span class="at">x =</span> date, <span class="at">y =</span> residual)) <span class="sc">+</span></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">colour =</span> <span class="st">"grey50"</span>) <span class="sc">+</span></span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>() <span class="sc">+</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">size =</span> <span class="fl">0.8</span>) <span class="sc">+</span></span>
+<span id="cb4-18"><a href="#cb4-18" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_date</span>(<span class="at">date_breaks =</span> <span class="st">"2 years"</span>, <span class="at">date_labels =</span> <span class="st">"%b %Y"</span>) <span class="sc">+</span></span>
+<span id="cb4-19"><a href="#cb4-19" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"month"</span>, <span class="at">y =</span> <span class="st">"residual"</span>) <span class="sc">+</span></span>
+<span id="cb4-20"><a href="#cb4-20" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span>
+<span id="cb4-21"><a href="#cb4-21" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-22"><a href="#cb4-22" aria-hidden="true" tabindex="-1"></a><span class="fu">ggarrange</span>(p_fit, p_res, <span class="at">ncol =</span> <span class="dv">1</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-seasonal-co2" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-seasonal-co2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-trends_files/figure-html/fig-seasonal-co2-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-seasonal-co2-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.2: Seasonal model for the CO2 data. Top: the monthly CO2 levels (points) with the fitted linear trend plus monthly effects (in red). Bottom: the residuals over time. Do these look like a white noise process?
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+</section>
+<section id="sec-harmonic-regression" class="level3" data-number="6.2.3">
+<h3 data-number="6.2.3" class="anchored" data-anchor-id="sec-harmonic-regression"><span class="header-section-number">6.2.3</span> Harmonic Regression</h3>
+<p>Our final example of the additive trend model is known as a Harmonic trend model, it again assumes the structure is periodic, but also smoothly varying over time. For example, consider <a href="#fig-sin-example" class="quarto-xref">Figure&nbsp;<span>6.1</span></a> but where we have a longer series, we might expect the periodic pattern to repeat. A suitable model for such a smooth cycle is <span id="eq-harmonic"><span class="math display">\[
+y_t = c+ r\cos (2\pi(f\,t\,+\,g)) +\epsilon_t
+\tag{6.2}\]</span></span> where</p>
+<ul>
+<li>The <em>Amplitude</em> of the cycle is <span class="math inline">\(r&gt;0\)</span></li>
+<li>The <em>Frequency</em> in cycles per unit time (that is over <span class="math inline">\(t\in [0, 1]\)</span>) is <span class="math inline">\(f\)</span> where <span class="math inline">\(0&lt;f&lt;0.5\)</span>.</li>
+<li>The <em>Phase</em>, that is the fraction of a cycle by which it leads (a positive <span class="math inline">\(g\)</span> moves the cycle earlier), is <span class="math inline">\(g\)</span>, <span class="math inline">\(0 \le g &lt;1\)</span>.</li>
+</ul>
+<p>We shall sometimes write <span class="math inline">\(r\cos ( 2\pi(f\,t\,+\,g)) =r\cos(\omega t + \eta)\)</span> using the <em>angular</em> frequency <span class="math inline">\(\omega=2\pi f\)</span> of radians per unit time and angular phase <span class="math inline">\(\eta=2\pi g\)</span> - the notation is more convenient at times.</p>
+<p><a href="#fig-amp-freq-phase" class="quarto-xref">Figure&nbsp;<span>6.3</span></a> shows what each of the three parameters does. We start from a yearly cycle in monthly data, <span class="math inline">\(\cos(2\pi t/12)\)</span>, that is <span class="math inline">\(r=1\)</span>, <span class="math inline">\(f=1/12\)</span> and <span class="math inline">\(g=0\)</span> (or, in the angular notation, <span class="math inline">\(\omega=2\pi/12=\pi/6\)</span> and <span class="math inline">\(\eta=0\)</span>), and change one parameter at a time:</p>
+<ul>
+<li><strong>Amplitude.</strong> Doubling <span class="math inline">\(r\)</span> doubles the size of the swings, and leaves their timing unchanged.</li>
+<li><strong>Frequency.</strong> Doubling <span class="math inline">\(f\)</span>, from <span class="math inline">\(1/12\)</span> to <span class="math inline">\(1/6\)</span> cycles per month (that is, <span class="math inline">\(\omega\)</span> from <span class="math inline">\(\pi/6\)</span> to <span class="math inline">\(\pi/3\)</span> radians per month), fits two cycles in each year: the <em>period</em>, the time taken by one cycle, halves from <span class="math inline">\(1/f=12\)</span> to <span class="math inline">\(1/f=6\)</span> months.</li>
+<li><strong>Phase.</strong> Setting <span class="math inline">\(g=1/4\)</span> (that is, <span class="math inline">\(\eta=2\pi/4=\pi/2\)</span>) shifts the whole cycle a quarter of a cycle earlier, here <span class="math inline">\(3\)</span> months: the peaks move from <span class="math inline">\(t=12, 24\)</span> to <span class="math inline">\(t=9, 21\)</span>. The shape and the size of the cycle do not change.</li>
+</ul>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>t <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">24</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>base <span class="ot">&lt;-</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>)</span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>cycles <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(t, base, <span class="at">panel =</span> <span class="st">"Amplitude:~r==2"</span>,                 <span class="at">y =</span> <span class="dv">2</span> <span class="sc">*</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">12</span>)),</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(t, base, <span class="at">panel =</span> <span class="st">"Frequency:~f==1/6~(omega==pi/3)"</span>, <span class="at">y =</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> t <span class="sc">/</span> <span class="dv">6</span>)),</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(t, base, <span class="at">panel =</span> <span class="st">"Phase:~g==1/4~(eta==pi/2)"</span>,       <span class="at">y =</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> (t <span class="sc">/</span> <span class="dv">12</span> <span class="sc">+</span> <span class="dv">1</span> <span class="sc">/</span> <span class="dv">4</span>))))</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a>cycles<span class="sc">$</span>panel <span class="ot">&lt;-</span> <span class="fu">factor</span>(cycles<span class="sc">$</span>panel, <span class="at">levels =</span> <span class="fu">unique</span>(cycles<span class="sc">$</span>panel))</span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(cycles, <span class="fu">aes</span>(<span class="at">x =</span> t)) <span class="sc">+</span></span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> base), <span class="at">colour =</span> <span class="st">"grey60"</span>, <span class="at">linetype =</span> <span class="st">"dashed"</span>) <span class="sc">+</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">y =</span> y), <span class="at">colour =</span> <span class="st">"blue"</span>) <span class="sc">+</span></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> panel, <span class="at">labeller =</span> label_parsed) <span class="sc">+</span></span>
+<span id="cb5-13"><a href="#cb5-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">24</span>, <span class="dv">6</span>)) <span class="sc">+</span></span>
+<span id="cb5-14"><a href="#cb5-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"t (months)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb5-15"><a href="#cb5-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-amp-freq-phase" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-amp-freq-phase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-trends_files/figure-html/fig-amp-freq-phase-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-amp-freq-phase-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.3: The effect of amplitude, frequency and phase. In each panel, the dashed grey curve is the yearly cycle <span class="math inline">\(\cos(2\pi t/12)\)</span>, with <span class="math inline">\(r=1\)</span>, <span class="math inline">\(f=1/12\)</span> and <span class="math inline">\(g=0\)</span>, and the blue curve changes a single parameter. Left: amplitude <span class="math inline">\(r=2\)</span>. Centre: frequency <span class="math inline">\(f=1/6\)</span> (<span class="math inline">\(\omega=\pi/3\)</span>). Right: phase <span class="math inline">\(g=1/4\)</span> (<span class="math inline">\(\eta=\pi/2\)</span>).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Rather than estimate <span class="math inline">\(r\)</span> and <span class="math inline">\(\eta\)</span> directly we use <span class="math display">\[
+\cos(\omega t + \eta) = \cos( \omega t) \cos (\eta) - \sin (\omega t) \sin(\eta)
+\]</span> to rewrite the model as <span id="eq-harmonic-ab"><span class="math display">\[
+y_t = c + a \cos (\omega t) + b \sin (\omega t) + \epsilon_t
+\tag{6.3}\]</span></span> where <span class="math inline">\(a=r\cos(\eta)\)</span> and <span class="math inline">\(b=-r\sin(\eta).\)</span> So <em>if <span class="math inline">\(\omega\)</span> is known</em> this is a linear regression model with coefficients <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>.</p>
+<p><strong>Example (reading the fit back).</strong> Regression gives us <span class="math inline">\(\hat a\)</span> and <span class="math inline">\(\hat b\)</span>, but the quantities we actually want to talk about are the amplitude <span class="math inline">\(r\)</span> and phase <span class="math inline">\(\eta\)</span>. To go back from <span class="math inline">\((a,b)\)</span> to <span class="math inline">\((r,\eta)\)</span>, we use the two equations that define <span class="math inline">\(a\)</span> and <span class="math inline">\(b\)</span>, <span class="math display">\[
+a=r\cos\eta, \qquad b=-r\sin\eta .
+\]</span> <em>The amplitude.</em> We square both equations (the minus sign disappears, since <span class="math inline">\((-1)^2=1\)</span>), <span class="math display">\[
+a^2=r^2\cos^2\eta, \qquad b^2=r^2\sin^2\eta ,
+\]</span> and add them, left-hand side to left-hand side and right-hand side to right-hand side: <span class="math display">\[
+a^2+b^2 = r^2\cos^2\eta + r^2\sin^2\eta = r^2\left(\cos^2\eta+\sin^2\eta\right) = r^2 ,
+\]</span> where the last step uses the identity <span class="math inline">\(\cos^2\eta+\sin^2\eta=1\)</span>, true for every angle <span class="math inline">\(\eta\)</span>. The phase has dropped out and, since the amplitude is positive, <span class="math inline">\(r&gt;0\)</span>, <span class="math display">\[
+r = \sqrt{a^2+b^2} .
+\]</span> <em>The phase.</em> Now that we know <span class="math inline">\(r\)</span>, we divide the two equations by it: <span class="math display">\[
+\cos\eta = \frac{a}{r}, \qquad \sin\eta = -\frac{b}{r} .
+\]</span> Together, the cosine and the sine identify a single angle <span class="math inline">\(\eta\)</span> in <span class="math inline">\([0, 2\pi)\)</span>. We need both: the cosine alone cannot tell <span class="math inline">\(\eta\)</span> from <span class="math inline">\(2\pi-\eta\)</span>, which have the same cosine but sines of opposite sign.</p>
+<p>Suppose we fit a monthly series (<span class="math inline">\(s=12\)</span>, so <span class="math inline">\(\omega=2\pi/12\)</span>) and obtain <span class="math inline">\(\hat a = 3\)</span>, <span class="math inline">\(\hat b = -4\)</span>. Then <span class="math display">\[
+\hat r = \sqrt{3^2+(-4)^2} = 5,
+\qquad
+\cos\hat\eta = \tfrac{3}{5},\quad \sin\hat\eta = \tfrac{4}{5}
+\qquad\Longrightarrow\qquad
+\hat\eta = 0.927 \ \text{radians}.
+\]</span> So the cycle swings <span class="math inline">\(\pm 5\)</span> units about the trend. Its peak is where <span class="math inline">\(\cos(\omega t+\hat\eta)=1\)</span>, i.e.&nbsp;where <span class="math inline">\(\omega t + \hat\eta = 2\pi\)</span>, giving <span class="math display">\[
+t = \frac{2\pi - 0.927}{2\pi/12} = 10.2 ,
+\]</span> so the series peaks a little after month <span class="math inline">\(10\)</span> each year, and troughs six months later. Neither <span class="math inline">\(\hat a=3\)</span> nor <span class="math inline">\(\hat b=-4\)</span> says that on its own — the interpretation lives in <span class="math inline">\((\hat r,\hat\eta)\)</span>.</p>
+</section>
+<section id="harmonics-smooth-models-and-limitations-on-sampling" class="level3" data-number="6.2.4">
+<h3 data-number="6.2.4" class="anchored" data-anchor-id="harmonics-smooth-models-and-limitations-on-sampling"><span class="header-section-number">6.2.4</span> Harmonics, Smooth Models and Limitations on Sampling</h3>
+<p>A single cosine is a very particular shape: it rises and falls at the same speed, and its peaks look exactly like its troughs turned upside down. Real seasonal patterns are rarely this symmetric. Sometimes the fit to a smooth cycle is improved by adding further cycles known as <em>harmonics</em>, because their frequencies are multiples of the <em>fundamental</em> frequency <span class="math inline">\(\omega\)</span>, e.g. <span class="math display">\[
+y_t = c + a_1 \cos (\omega t) + b_1 \sin(\omega t) +
+a_2 \cos (2\omega t) + b_2 \sin( 2\omega t) +
+a_3 \cos (3\omega t) + b_3 \sin (3\omega t) + \epsilon_t .
+\]</span> The <span class="math inline">\(j\)</span>th harmonic, with angular frequency <span class="math inline">\(j\omega\)</span>, completes <span class="math inline">\(j\)</span> cycles in the time the fundamental completes one, so the sum of all of them still repeats with the period of the fundamental. <a href="#fig-harmonics" class="quarto-xref">Figure&nbsp;<span>6.4</span></a> shows how much a single extra harmonic can change the shape of the cycle: adding a second harmonic to a yearly cosine gives a cycle that rises quickly to a sharp peak, falls to a deep trough, and then pauses on a flat stretch before rising again. Each harmonic adds a pair of coefficients, <span class="math inline">\(a_j\)</span> and <span class="math inline">\(b_j\)</span>, and the model is still a linear regression, so it is fitted with <code>lm</code>, as before.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb6"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb6-1"><a href="#cb6-1" aria-hidden="true" tabindex="-1"></a>omega <span class="ot">&lt;-</span> <span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">/</span> <span class="dv">12</span></span>
+<span id="cb6-2"><a href="#cb6-2" aria-hidden="true" tabindex="-1"></a>t <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">24</span>, <span class="at">by =</span> <span class="fl">0.05</span>)</span>
+<span id="cb6-3"><a href="#cb6-3" aria-hidden="true" tabindex="-1"></a>harm <span class="ot">&lt;-</span> <span class="fu">rbind</span>(</span>
+<span id="cb6-4"><a href="#cb6-4" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(t, <span class="at">curve =</span> <span class="st">'"first harmonic:"~cos(omega*t)'</span>,      <span class="at">y =</span> <span class="fu">cos</span>(omega <span class="sc">*</span> t)),</span>
+<span id="cb6-5"><a href="#cb6-5" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(t, <span class="at">curve =</span> <span class="st">'"second harmonic:"~0.5*sin(2*omega*t)'</span>, <span class="at">y =</span> <span class="fl">0.5</span> <span class="sc">*</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> omega <span class="sc">*</span> t)),</span>
+<span id="cb6-6"><a href="#cb6-6" aria-hidden="true" tabindex="-1"></a>  <span class="fu">data.frame</span>(t, <span class="at">curve =</span> <span class="st">'"their sum"'</span>,                          <span class="at">y =</span> <span class="fu">cos</span>(omega <span class="sc">*</span> t) <span class="sc">+</span> <span class="fl">0.5</span> <span class="sc">*</span> <span class="fu">sin</span>(<span class="dv">2</span> <span class="sc">*</span> omega <span class="sc">*</span> t)))</span>
+<span id="cb6-7"><a href="#cb6-7" aria-hidden="true" tabindex="-1"></a>harm<span class="sc">$</span>curve <span class="ot">&lt;-</span> <span class="fu">factor</span>(harm<span class="sc">$</span>curve, <span class="at">levels =</span> <span class="fu">unique</span>(harm<span class="sc">$</span>curve))</span>
+<span id="cb6-8"><a href="#cb6-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb6-9"><a href="#cb6-9" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(harm, <span class="fu">aes</span>(<span class="at">x =</span> t, <span class="at">y =</span> y)) <span class="sc">+</span></span>
+<span id="cb6-10"><a href="#cb6-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_hline</span>(<span class="at">yintercept =</span> <span class="dv">0</span>, <span class="at">colour =</span> <span class="st">"grey80"</span>) <span class="sc">+</span></span>
+<span id="cb6-11"><a href="#cb6-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="at">colour =</span> <span class="st">"blue"</span>) <span class="sc">+</span></span>
+<span id="cb6-12"><a href="#cb6-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">facet_wrap</span>(<span class="sc">~</span> curve, <span class="at">labeller =</span> label_parsed) <span class="sc">+</span></span>
+<span id="cb6-13"><a href="#cb6-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">24</span>, <span class="dv">6</span>)) <span class="sc">+</span></span>
+<span id="cb6-14"><a href="#cb6-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"t (months)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb6-15"><a href="#cb6-15" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>()</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-harmonics" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-harmonics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-trends_files/figure-html/fig-harmonics-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-harmonics-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.4: Harmonics. Left: a yearly cycle in monthly data, <span class="math inline">\(\cos(\omega t)\)</span> with <span class="math inline">\(\omega=2\pi/12\)</span>. Centre: a second harmonic, <span class="math inline">\(0.5\sin(2\omega t)\)</span>, which completes two cycles each year. Right: their sum, which still repeats every 12 months, but is no longer symmetric.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p><strong>Smooth seasonal models.</strong> We have previously used the <em>seasonal factor</em> model <span class="math inline">\(M_{t,1}\alpha_1 + \cdots + M_{t,12}\alpha_{12}\)</span> to represent a periodic component of a monthly series based on a non-smooth model: one free value for each month. An analogous harmonic (smooth) model is one which treats this component in terms of cycles of period <span class="math inline">\(12\)</span> and uses instead as regression variables the set of <span class="math inline">\(12\)</span> sinusoids defined for <span class="math inline">\(t=1\ldots n\)</span> by <span class="math display">\[
+C_{0,t}=1
+\]</span> <span class="math display">\[
+\left. \begin{array}{l}
+C_{j,t}=\cos (2 \pi f_j t) \\
+S_{j,t}=\sin (2 \pi f_j t)
+\end{array}\right\}
+\;\text{for}\;j=1...5
+\]</span> <span class="math display">\[
+C_{6,t}=(-1)^t
+\]</span> where <span class="math inline">\(f_j=j/12\)</span> is the frequency of the <span class="math inline">\(j\)</span>th harmonic of the fundamental frequency <span class="math inline">\(1/12\)</span>. That is, a constant, five cosine and sine pairs, and one last alternating term: <span class="math inline">\(12\)</span> regressors in all, as many as the <span class="math inline">\(12\)</span> monthly effects of the seasonal factor model. In practice we use only the first few harmonics, as in the example above, and the smaller the number of harmonics, the smoother the seasonal pattern. Two questions are left open: why do we stop at <span class="math inline">\(j=6\)</span>, and why is there no sine at <span class="math inline">\(j=6\)</span>? Both have to do with how often we sample the series, which is the topic of the rest of this section.</p>
+<p><strong>Limitations on sampling.</strong> With a dataset of size <span class="math inline">\(n\)</span>, the lowest frequency we consider is bounded by <span class="math inline">\(f_1=1/n\)</span> and hence <span class="math inline">\(\omega_1 = 2\pi/n\)</span>: one cycle over the whole series. We often refer to this as the <em>fundamental frequency</em> for our data.</p>
+<p>Another common situation is that we have a lower bound on the nature of the periodic component, for instance, we can guess that the periodicity of the CO2 data may be restricted to be at most one year. If our <span class="math inline">\(n\)</span> data points are each separated by one month, then the frequency corresponding to a yearly cycle is given by setting the smallest period according to <span class="math inline">\(s=12\)</span> months, and thus we have our base frequency <span class="math display">\[
+f_{\mathrm{yr}} = 1/s\;\iff\omega_{\mathrm{yr}}=2\pi/s
+\]</span></p>
+<p>With our discussions above, we have set limits on the lowest frequency we want to model, but what about the highest? It turns out that this is also fundamentally limited by our data. Let us consider the proposition below,</p>
+<p><strong>Proposition.</strong> Any cycle <span class="math inline">\(r\cos 2\pi(f' t + g)\)</span> of frequency <span class="math inline">\(f'&gt;1/2\)</span> when sampled at integer time points <span class="math inline">\(t\)</span> is indistinguishable from a cycle with frequency lying in the range <span class="math inline">\(0\le f \le 1/2\)</span>.</p>
+<p>The idea is that, between two observations, a fast cycle can complete one or more whole turns that we never see. Only the part of the turn left over is visible in the data, and that part looks like a slow cycle.</p>
+<div class="optional callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Optional: proof of the aliasing proposition
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Proof.</strong> We proceed in three steps.</p>
+<ol type="1">
+<li><p><em>Writing <span class="math inline">\(f'\)</span> as a whole number plus or minus a small part.</em> Let <span class="math inline">\(K\)</span> be the integer closest to <span class="math inline">\(f'\)</span>, and <span class="math inline">\(f=|f'-K|\)</span>. Since no number is more than <span class="math inline">\(1/2\)</span> away from its closest integer, <span class="math inline">\(0\le f\le 1/2\)</span>, and either <span class="math inline">\(f'=K+f\)</span> (when <span class="math inline">\(f'\)</span> is above <span class="math inline">\(K\)</span>) or <span class="math inline">\(f'=K-f\)</span> (when it is below). We write both cases at once as <span class="math inline">\(f'=K\pm f\)</span>. For example, <span class="math inline">\(f'=0.9\)</span> gives <span class="math inline">\(K=1\)</span> and <span class="math inline">\(f'=1-0.1\)</span>, so <span class="math inline">\(f=0.1\)</span>; and <span class="math inline">\(f'=1.3\)</span> gives <span class="math inline">\(K=1\)</span> and <span class="math inline">\(f'=1+0.3\)</span>, so <span class="math inline">\(f=0.3\)</span>.</p></li>
+<li><p><em>Where <span class="math inline">\(K\)</span> goes.</em> We substitute <span class="math inline">\(f'=K\pm f\)</span> in the cycle, and split the argument of the cosine into two parts: <span class="math display">\[
+r\cos\big(2\pi(f't+g)\big) = r\cos\big(2\pi Kt + 2\pi(\pm ft+g)\big) .
+\]</span> Now we use that <span class="math inline">\(t\)</span> is an integer, since we observe the series only at integer times. Then <span class="math inline">\(Kt\)</span> is an integer too, and <span class="math inline">\(2\pi Kt\)</span> is a whole number of full turns. The cosine repeats itself after every full turn, <span class="math inline">\(\cos(x+2\pi m)=\cos(x)\)</span> for any integer <span class="math inline">\(m\)</span>, so taking <span class="math inline">\(m=Kt\)</span> the first part drops out: <span class="math display">\[
+r\cos\big(2\pi Kt + 2\pi(\pm ft+g)\big) = r\cos\big(2\pi(\pm ft+g)\big) .
+\]</span> This is the only place where we need <span class="math inline">\(t\)</span> to be an integer. At a non-integer <span class="math inline">\(t\)</span>, <span class="math inline">\(Kt\)</span> is not a whole number in general, the two cycles differ, and they are told apart.</p></li>
+<li><p><em>Removing the minus sign.</em> If <span class="math inline">\(f'=K+f\)</span>, we are done: the cycle has frequency <span class="math inline">\(f\)</span> and phase <span class="math inline">\(g\)</span>. If <span class="math inline">\(f'=K-f\)</span>, we use that the cosine is symmetric, <span class="math inline">\(\cos(-x)=\cos(x)\)</span>: <span class="math display">\[
+r\cos\big(2\pi(-ft+g)\big) = r\cos\big(-2\pi(ft-g)\big) = r\cos\big(2\pi(ft-g)\big) ,
+\]</span> a cycle with frequency <span class="math inline">\(f\)</span> and phase <span class="math inline">\(-g\)</span>.</p></li>
+</ol>
+<p>In both cases, at every integer <span class="math inline">\(t\)</span>, the cycle of frequency <span class="math inline">\(f'\)</span> takes exactly the same values as a cycle of frequency <span class="math inline">\(f\)</span>, with <span class="math inline">\(0\le f\le 1/2\)</span>. <span class="math inline">\(\square\)</span></p>
+</div>
+</div>
+</div>
+<p>The frequency <span class="math inline">\(f\)</span> is called an <em>alias</em> of <span class="math inline">\(f'\)</span>.</p>
+<p><strong>Example.</strong> Take monthly data, so one time unit is one month, and suppose the true cycle has frequency <span class="math inline">\(f' = 7/12\)</span> cycles per month — faster than one cycle every two months. Write <span class="math inline">\(f' = K \pm f\)</span> with <span class="math inline">\(K=1\)</span>: then <span class="math inline">\(7/12 = 1 - 5/12\)</span>, so <span class="math inline">\(f = 5/12\)</span>. And indeed, for integer <span class="math inline">\(t\)</span>, <span class="math display">\[
+\cos\!\left(2\pi \tfrac{7}{12} t\right)
+= \cos\!\left(2\pi t - 2\pi \tfrac{5}{12} t\right)
+= \cos\!\left(2\pi \tfrac{5}{12} t\right),
+\]</span> using <span class="math inline">\(\cos(2\pi t - x)=\cos(x)\)</span> for integer <span class="math inline">\(t\)</span>. At <span class="math inline">\(t=1\)</span> both sides equal <span class="math inline">\(-0.866\)</span>; at <span class="math inline">\(t=2\)</span> both equal <span class="math inline">\(0.5\)</span>; and so on for every <span class="math inline">\(t\)</span>. <a href="#fig-alias" class="quarto-xref">Figure&nbsp;<span>6.5</span></a> draws the two cycles: they agree at every point we <em>observe</em>, and differ only in between, where we have no data. Monthly sampling simply cannot tell them apart, and by convention we report the slower one, <span class="math inline">\(f=5/12\)</span>. If it is the faster cycle we actually care about, no amount of analysis will recover it: the only remedy is to sample more often, which is why the fastest cycle of interest has to be considered when the sampling interval is chosen.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb7"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb7-1"><a href="#cb7-1" aria-hidden="true" tabindex="-1"></a>t <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">12</span>, <span class="at">by =</span> <span class="fl">0.01</span>)</span>
+<span id="cb7-2"><a href="#cb7-2" aria-hidden="true" tabindex="-1"></a>alias <span class="ot">&lt;-</span> <span class="fu">rbind</span>(<span class="fu">data.frame</span>(t, <span class="at">cycle =</span> <span class="st">"f' = 7/12"</span>, <span class="at">y =</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> <span class="dv">7</span> <span class="sc">/</span> <span class="dv">12</span> <span class="sc">*</span> t)),</span>
+<span id="cb7-3"><a href="#cb7-3" aria-hidden="true" tabindex="-1"></a>               <span class="fu">data.frame</span>(t, <span class="at">cycle =</span> <span class="st">"f = 5/12"</span>,  <span class="at">y =</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> <span class="dv">5</span> <span class="sc">/</span> <span class="dv">12</span> <span class="sc">*</span> t)))</span>
+<span id="cb7-4"><a href="#cb7-4" aria-hidden="true" tabindex="-1"></a>observed <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(<span class="at">t =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">y =</span> <span class="fu">cos</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> <span class="dv">5</span> <span class="sc">/</span> <span class="dv">12</span> <span class="sc">*</span> (<span class="dv">0</span><span class="sc">:</span><span class="dv">12</span>)))</span>
+<span id="cb7-5"><a href="#cb7-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb7-6"><a href="#cb7-6" aria-hidden="true" tabindex="-1"></a><span class="fu">ggplot</span>(alias, <span class="fu">aes</span>(<span class="at">x =</span> t, <span class="at">y =</span> y)) <span class="sc">+</span></span>
+<span id="cb7-7"><a href="#cb7-7" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_line</span>(<span class="fu">aes</span>(<span class="at">colour =</span> cycle, <span class="at">linetype =</span> cycle)) <span class="sc">+</span></span>
+<span id="cb7-8"><a href="#cb7-8" aria-hidden="true" tabindex="-1"></a>  <span class="fu">geom_point</span>(<span class="at">data =</span> observed, <span class="at">size =</span> <span class="dv">2</span>) <span class="sc">+</span></span>
+<span id="cb7-9"><a href="#cb7-9" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_colour_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"f' = 7/12"</span> <span class="ot">=</span> <span class="st">"red"</span>, <span class="st">"f = 5/12"</span> <span class="ot">=</span> <span class="st">"blue"</span>)) <span class="sc">+</span></span>
+<span id="cb7-10"><a href="#cb7-10" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_linetype_manual</span>(<span class="at">values =</span> <span class="fu">c</span>(<span class="st">"f' = 7/12"</span> <span class="ot">=</span> <span class="st">"dashed"</span>, <span class="st">"f = 5/12"</span> <span class="ot">=</span> <span class="st">"solid"</span>)) <span class="sc">+</span></span>
+<span id="cb7-11"><a href="#cb7-11" aria-hidden="true" tabindex="-1"></a>  <span class="fu">scale_x_continuous</span>(<span class="at">breaks =</span> <span class="dv">0</span><span class="sc">:</span><span class="dv">12</span>) <span class="sc">+</span></span>
+<span id="cb7-12"><a href="#cb7-12" aria-hidden="true" tabindex="-1"></a>  <span class="fu">labs</span>(<span class="at">x =</span> <span class="st">"t (months)"</span>, <span class="at">y =</span> <span class="cn">NULL</span>, <span class="at">colour =</span> <span class="cn">NULL</span>, <span class="at">linetype =</span> <span class="cn">NULL</span>) <span class="sc">+</span></span>
+<span id="cb7-13"><a href="#cb7-13" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme_minimal</span>() <span class="sc">+</span></span>
+<span id="cb7-14"><a href="#cb7-14" aria-hidden="true" tabindex="-1"></a>  <span class="fu">theme</span>(<span class="at">legend.position =</span> <span class="st">"bottom"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-alias" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-alias-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="06-trends_files/figure-html/fig-alias-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-alias-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;6.5: Aliasing. The cycle with frequency <span class="math inline">\(f'=7/12\)</span> (dashed red) and its alias with frequency <span class="math inline">\(f=5/12\)</span> (solid blue). Observed once a month (black points), the two cycles take exactly the same values.
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<p>Assume that for a discrete regularly sampled time series the frequency of any cyclical component lies in the range <span class="math inline">\(0\le f \le 1/2\)</span> cycles per sampling interval. We usually abbreviate this just to <span class="math inline">\(0\le f \le 1/2\)</span>.</p>
+<p><strong>Definition.</strong> The frequency of <span class="math inline">\(1/2\)</span> cycle per sampling interval is called the Nyquist frequency.</p>
+<p><em>With the Nyquist frequency setting an upper limit on our frequency range, for our yearly cycle example, the frequencies we can examine (from the data) are limited to the harmonics in the range:</em> <span class="math display">\[
+f_{\mathrm{yr}} = \frac{1}{s}\;\le f_j= \frac{j}{s}\le f_{\mathrm{Nyq}}=\frac{1}{2}.
+\]</span></p>
+<p>In this example, we therefore see that only <span class="math inline">\(j=1,\ldots,6\)</span> are allowed: the harmonic <span class="math inline">\(j=6\)</span> sits exactly at the Nyquist frequency, <span class="math inline">\(f_6=6/12=1/2\)</span>, that is one cycle every two months, and anything faster than that would be an alias of something in the range we can already describe. This is why no more than six harmonics are ever used to describe a seasonal (within-year) pattern in monthly data.</p>
+<p>This also answers the two questions left open by the smooth seasonal model. We stop at <span class="math inline">\(j=6\)</span> because every faster harmonic is an alias of a slower one. And at <span class="math inline">\(j=6\)</span>, for integer <span class="math inline">\(t\)</span>, <span class="math display">\[
+\cos(2\pi f_6 t)=\cos(\pi t)=(-1)^t, \qquad \sin(2\pi f_6 t)=\sin(\pi t)=0 ,
+\]</span> so the cosine becomes the alternating term <span class="math inline">\(C_{6,t}\)</span>, and the sine is zero at every observation and has nothing to add. For a more general period <span class="math inline">\(s\)</span> the pairs of cosine and sine regressors are present for <span class="math inline">\(j=1,...,(s/2 - 1)\)</span> when <span class="math inline">\(s\)</span> is even. When <span class="math inline">\(s\)</span> is odd there are only <span class="math inline">\(j=1,...,(s - 1)/2\)</span> such terms. The final, alternating, term <span class="math inline">\(C_{s/2,t}\)</span> is only present when <span class="math inline">\(s\)</span> is even. Note that, in all cases, <span class="math inline">\(0 \le f_j \le 1/2\)</span>.</p>
+<p><em>In the following weeks we will turn our attention to the irregular (or random component), i.e.&nbsp;the <span class="math inline">\(v_t\)</span> of <span class="math inline">\(y_t = \mu_t + v_t\)</span>. In particular, we will develop a class of models to allow for dependence across time in this <span class="math inline">\(\{v_t\}\)</span> process.</em></p>
+</section>
+</section>
+<section id="exercises" class="level2" data-number="6.3">
+<h2 data-number="6.3" class="anchored" data-anchor-id="exercises"><span class="header-section-number">6.3</span> Exercises</h2>
+<section id="lab" class="level3" data-number="6.3.1">
+<h3 data-number="6.3.1" class="anchored" data-anchor-id="lab"><span class="header-section-number">6.3.1</span> Lab</h3>
+<ol type="1">
+<li><p><strong>Deriving a trend estimator, then checking it by simulation.</strong> Consider the model <span class="math display">\[
+y_t = b\,t + \epsilon_t, \qquad t = 1, \ldots, n, \qquad \epsilon_t \overset{iid}{\sim} \mathcal{N}(0,\sigma^2_\epsilon).
+\]</span></p>
+<ol type="a">
+<li><p><em>Pen and paper.</em> Using the independence of the <span class="math inline">\(\epsilon_t\)</span>, write down the log-likelihood for <span class="math inline">\(b\)</span>, and show that maximising it is the same as minimising <span class="math inline">\(\sum_{t=1}^n (y_t - bt)^2\)</span>. Hence show that <span class="math display">\[
+\hat{b} = \frac{\sum_{t=1}^n t\,y_t}{\sum_{t=1}^n t^2},
+\qquad
+\text{Var}(\hat{b}) = \frac{\sigma^2_\epsilon}{\sum_{t=1}^n t^2}.
+\]</span></p></li>
+<li><p>Simulate <span class="math inline">\(n = 100\)</span> observations with <span class="math inline">\(b = 0.1\)</span> and <span class="math inline">\(\sigma_\epsilon = 1\)</span>, and plot them against <span class="math inline">\(t\)</span>. Compute <span class="math inline">\(\hat{b}\)</span> with your formula from (a), and check it against <code>lm(y ~ 0 + time)</code>.</p></li>
+<li><p>Repeat the simulation <span class="math inline">\(1000\)</span> times, storing <span class="math inline">\(\hat{b}\)</span> each time. Compare the mean and the variance of the <span class="math inline">\(1000\)</span> estimates with <span class="math inline">\(b\)</span> and with <span class="math inline">\(\text{Var}(\hat{b})\)</span> from (a).</p></li>
+<li><p>Repeat (c) with <span class="math inline">\(\sigma_\epsilon = 3\)</span>, and then with <span class="math inline">\(\sigma_\epsilon = 1\)</span> and <span class="math inline">\(n = 400\)</span>. How does the spread of <span class="math inline">\(\hat{b}\)</span> change, and does (a) predict it?</p></li>
+</ol>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb8"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb8-1"><a href="#cb8-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb8-2"><a href="#cb8-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">100</span>; b <span class="ot">&lt;-</span> <span class="fl">0.1</span>; sigma <span class="ot">&lt;-</span> <span class="dv">1</span></span>
+<span id="cb8-3"><a href="#cb8-3" aria-hidden="true" tabindex="-1"></a>time <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span>n</span>
+<span id="cb8-4"><a href="#cb8-4" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> b <span class="sc">*</span> time <span class="sc">+</span> <span class="fu">rnorm</span>(n, <span class="dv">0</span>, sigma)</span>
+<span id="cb8-5"><a href="#cb8-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(time, y, <span class="at">xlab =</span> <span class="st">"t"</span>, <span class="at">ylab =</span> <span class="st">"y"</span>)</span>
+<span id="cb8-6"><a href="#cb8-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-7"><a href="#cb8-7" aria-hidden="true" tabindex="-1"></a><span class="do">### your formula from (a) here</span></span>
+<span id="cb8-8"><a href="#cb8-8" aria-hidden="true" tabindex="-1"></a><span class="fu">coef</span>(<span class="fu">lm</span>(y <span class="sc">~</span> <span class="dv">0</span> <span class="sc">+</span> time))</span>
+<span id="cb8-9"><a href="#cb8-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb8-10"><a href="#cb8-10" aria-hidden="true" tabindex="-1"></a>bhat <span class="ot">&lt;-</span> <span class="fu">replicate</span>(<span class="dv">1000</span>, {</span>
+<span id="cb8-11"><a href="#cb8-11" aria-hidden="true" tabindex="-1"></a>  <span class="do">### simulate a new y, and return its estimate of b</span></span>
+<span id="cb8-12"><a href="#cb8-12" aria-hidden="true" tabindex="-1"></a>})</span>
+<span id="cb8-13"><a href="#cb8-13" aria-hidden="true" tabindex="-1"></a><span class="fu">hist</span>(bhat, <span class="at">breaks =</span> <span class="dv">30</span>); <span class="fu">abline</span>(<span class="at">v =</span> b, <span class="at">col =</span> <span class="st">"red"</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+<li><p><strong>Seasonal versus harmonic regression.</strong> We use the Cumbria monthly temperatures of Week 1: <span class="math inline">\(240\)</span> monthly mean daily maximum temperatures at Newton Rigg, January 2000 to December 2019.</p>
+<ol type="a">
+<li><p>Load and plot the data: what is the period <span class="math inline">\(s\)</span>? Fit the seasonal-factor model with a linear trend, <span class="math inline">\(y_t = c + bt + M_{t,1}\alpha_1 + \cdots + M_{t,12}\alpha_{12} + \epsilon_t\)</span>, with <code>lm</code> and <code>factor(month)</code>. How many coefficients does R estimate, and why not <span class="math inline">\(14\)</span>?</p></li>
+<li><p>Fit the harmonic model with a linear trend and the full set of regressors <span class="math inline">\(C_{j,t}, S_{j,t}\)</span>, <span class="math inline">\(j = 1,\ldots,5\)</span>, and <span class="math inline">\(C_{6,t} = (-1)^t\)</span>. Check that it has as many coefficients as the model in (a), and the same residual RMSE, <span class="math inline">\(\sqrt{n^{-1}\sum_t \hat{\epsilon}_t^2}\)</span>. Why is that?</p></li>
+<li><p>Use <code>summary()</code> on the harmonic fit to find which harmonics matter, and refit with only those, the intercept and the trend. How many coefficients do you save, and how much RMSE do you lose?</p></li>
+<li><p>Plot the residuals of the model in (c) against <span class="math inline">\(t\)</span>, and their sample autocorrelation with <code>acf()</code>. Compare with <code>acf(rnorm(240))</code>: do the residuals look like a white noise?</p></li>
+</ol>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb9"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb9-1"><a href="#cb9-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">scan</span>(<span class="st">"data/CumbriaTempMonthly.txt"</span>, <span class="at">skip =</span> <span class="dv">2</span>)</span>
+<span id="cb9-2"><a href="#cb9-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(y)          <span class="co"># 240</span></span>
+<span id="cb9-3"><a href="#cb9-3" aria-hidden="true" tabindex="-1"></a>tt <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span>n</span>
+<span id="cb9-4"><a href="#cb9-4" aria-hidden="true" tabindex="-1"></a>month <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">12</span>, <span class="at">times =</span> n <span class="sc">/</span> <span class="dv">12</span>))</span>
+<span id="cb9-5"><a href="#cb9-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(tt, y, <span class="at">type =</span> <span class="st">"l"</span>, <span class="at">xlab =</span> <span class="st">"t (months from Jan 2000)"</span>, <span class="at">ylab =</span> <span class="st">"Temperature (C)"</span>)</span>
+<span id="cb9-6"><a href="#cb9-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-7"><a href="#cb9-7" aria-hidden="true" tabindex="-1"></a>mod_seas <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> tt <span class="sc">+</span> month)</span>
+<span id="cb9-8"><a href="#cb9-8" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-9"><a href="#cb9-9" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> (<span class="dv">1</span><span class="sc">:</span><span class="dv">5</span>) <span class="sc">/</span> <span class="dv">12</span></span>
+<span id="cb9-10"><a href="#cb9-10" aria-hidden="true" tabindex="-1"></a>X <span class="ot">&lt;-</span> <span class="fu">data.frame</span>(</span>
+<span id="cb9-11"><a href="#cb9-11" aria-hidden="true" tabindex="-1"></a>  <span class="at">c1 =</span> <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">1</span>]<span class="sc">*</span>tt), <span class="at">c2 =</span> <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">2</span>]<span class="sc">*</span>tt), <span class="at">c3 =</span> <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">3</span>]<span class="sc">*</span>tt),</span>
+<span id="cb9-12"><a href="#cb9-12" aria-hidden="true" tabindex="-1"></a>  <span class="at">c4 =</span> <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">4</span>]<span class="sc">*</span>tt), <span class="at">c5 =</span> <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">5</span>]<span class="sc">*</span>tt), <span class="at">c6 =</span> (<span class="sc">-</span><span class="dv">1</span>)<span class="sc">^</span>tt,</span>
+<span id="cb9-13"><a href="#cb9-13" aria-hidden="true" tabindex="-1"></a>  <span class="at">s1 =</span> <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">1</span>]<span class="sc">*</span>tt), <span class="at">s2 =</span> <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">2</span>]<span class="sc">*</span>tt), <span class="at">s3 =</span> <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">3</span>]<span class="sc">*</span>tt),</span>
+<span id="cb9-14"><a href="#cb9-14" aria-hidden="true" tabindex="-1"></a>  <span class="at">s4 =</span> <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">4</span>]<span class="sc">*</span>tt), <span class="at">s5 =</span> <span class="fu">sin</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f[<span class="dv">5</span>]<span class="sc">*</span>tt), <span class="at">tt =</span> tt)</span>
+<span id="cb9-15"><a href="#cb9-15" aria-hidden="true" tabindex="-1"></a>mod_harm <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> ., <span class="at">data =</span> X)</span>
+<span id="cb9-16"><a href="#cb9-16" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-17"><a href="#cb9-17" aria-hidden="true" tabindex="-1"></a>rmse <span class="ot">&lt;-</span> <span class="cf">function</span>(m) <span class="fu">sqrt</span>(<span class="fu">mean</span>(<span class="fu">residuals</span>(m)<span class="sc">^</span><span class="dv">2</span>))</span>
+<span id="cb9-18"><a href="#cb9-18" aria-hidden="true" tabindex="-1"></a><span class="fu">c</span>(<span class="at">seasonal =</span> <span class="fu">rmse</span>(mod_seas), <span class="at">harmonic =</span> <span class="fu">rmse</span>(mod_harm))</span>
+<span id="cb9-19"><a href="#cb9-19" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb9-20"><a href="#cb9-20" aria-hidden="true" tabindex="-1"></a><span class="do">### your pruned model here</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+<li><p><strong>Aliasing.</strong> A cycle <span class="math inline">\(\cos(2\pi f' t)\)</span> of frequency <span class="math inline">\(f' = 0.7\)</span> cycles per sampling interval is observed at the integer times <span class="math inline">\(t = 1, \ldots, 20\)</span>.</p>
+<ol type="a">
+<li><p><em>Pen and paper.</em> Write <span class="math inline">\(f' = K \pm f\)</span>, with <span class="math inline">\(K\)</span> an integer and <span class="math inline">\(0 \le f \le 1/2\)</span>, and find the alias <span class="math inline">\(f\)</span>. How much more often would we need to sample to see the true cycle?</p></li>
+<li><p>Plot <span class="math inline">\(\cos(2\pi f' t)\)</span> and <span class="math inline">\(\cos(2\pi f t)\)</span> as two curves over <span class="math inline">\(0 \le t \le 20\)</span>, and add their values at <span class="math inline">\(t = 1, \ldots, 20\)</span> as points. Check that the two cycles agree at every integer <span class="math inline">\(t\)</span>.</p></li>
+</ol>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb10"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb10-1"><a href="#cb10-1" aria-hidden="true" tabindex="-1"></a>fprime <span class="ot">&lt;-</span> <span class="fl">0.7</span></span>
+<span id="cb10-2"><a href="#cb10-2" aria-hidden="true" tabindex="-1"></a>f <span class="ot">&lt;-</span> <span class="dv">0</span>   <span class="do">### replace with your answer to (a)</span></span>
+<span id="cb10-3"><a href="#cb10-3" aria-hidden="true" tabindex="-1"></a>tgrid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="dv">0</span>, <span class="dv">20</span>, <span class="at">by =</span> <span class="fl">0.01</span>)</span>
+<span id="cb10-4"><a href="#cb10-4" aria-hidden="true" tabindex="-1"></a>tt <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span><span class="dv">20</span></span>
+<span id="cb10-5"><a href="#cb10-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(tgrid, <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>fprime<span class="sc">*</span>tgrid), <span class="at">type =</span> <span class="st">"l"</span>, <span class="at">col =</span> <span class="st">"grey"</span>, <span class="at">xlab =</span> <span class="st">"t"</span>, <span class="at">ylab =</span> <span class="st">""</span>)</span>
+<span id="cb10-6"><a href="#cb10-6" aria-hidden="true" tabindex="-1"></a><span class="fu">lines</span>(tgrid, <span class="fu">cos</span>(<span class="dv">2</span><span class="sc">*</span>pi<span class="sc">*</span>f<span class="sc">*</span>tgrid), <span class="at">col =</span> <span class="st">"red"</span>)</span>
+<span id="cb10-7"><a href="#cb10-7" aria-hidden="true" tabindex="-1"></a><span class="do">### add the values at the integer times as points</span></span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+</ol>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./05-real-data.html" class="pagination-link" aria-label="Working with Real Data">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Working with Real Data</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./07-second-order.html" class="pagination-link" aria-label="Second-Order Structure of Time Series">
+        <span class="nav-page-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

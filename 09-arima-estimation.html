@@ -1,0 +1,1221 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>9&nbsp; Stationarity, Invertibility and Model Building – MATH6336: Changepoint and Time Series Analysis</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./10-forecasting-volatility.html" rel="next">
+<link href="./08-arma.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-456293fceaf06fb46d8d689ed1d3f2ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./09-arima-estimation.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">MATH6336: Changepoint and Time Series Analysis</a> 
+        <div class="sidebar-tools-main">
+    <a href="./MATH6336--Changepoint-and-Time-Series-Analysis.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Changepoint Detection</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-intro-changepoints.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">An Introduction to Time Series, and Changepoint Detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-cusum-control.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Controlling the CUSUM, and the Likelihood Ratio Test</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-multiple-changes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Multiple Changepoints</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-pelt-penalties.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">PELT and Penalty Selection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-real-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Working with Real Data</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Time Series Analysis</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-trends.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-second-order.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-arma.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Linear Time Series Models: MA, AR, ARMA and ARIMA</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-arima-estimation.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-forecasting-volatility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#polynomial-representation-of-linear-time-series" id="toc-polynomial-representation-of-linear-time-series" class="nav-link active" data-scroll-target="#polynomial-representation-of-linear-time-series"><span class="header-section-number">9.1</span> Polynomial Representation of Linear Time-Series</a></li>
+  <li><a href="#sec-stat-invert" id="toc-sec-stat-invert" class="nav-link" data-scroll-target="#sec-stat-invert"><span class="header-section-number">9.2</span> Stationarity and Invertibility</a></li>
+  <li><a href="#sec-likelihood-construction" id="toc-sec-likelihood-construction" class="nav-link" data-scroll-target="#sec-likelihood-construction"><span class="header-section-number">9.3</span> Estimating ARMA Models</a></li>
+  <li><a href="#an-iterative-approach-to-model-building" id="toc-an-iterative-approach-to-model-building" class="nav-link" data-scroll-target="#an-iterative-approach-to-model-building"><span class="header-section-number">9.4</span> An Iterative Approach to Model Building</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">9.5</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#written-exercises" id="toc-written-exercises" class="nav-link" data-scroll-target="#written-exercises"><span class="header-section-number">9.5.1</span> Written exercises</a></li>
+  <li><a href="#lab" id="toc-lab" class="nav-link" data-scroll-target="#lab"><span class="header-section-number">9.5.2</span> Lab</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./09-arima-estimation.html"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><em>This chapter covers Week 9 of the module.</em></p>
+<p>Here we rewrite the linear models of Week 8 as polynomials in the backshift operator, and use the roots of these polynomials to decide when a model is stationary and when it is invertible. We then estimate ARMA models by maximum likelihood, and put everything together in an iterative approach to model building.</p>
+<section id="polynomial-representation-of-linear-time-series" class="level2" data-number="9.1">
+<h2 data-number="9.1" class="anchored" data-anchor-id="polynomial-representation-of-linear-time-series"><span class="header-section-number">9.1</span> Polynomial Representation of Linear Time-Series</h2>
+<p>In Week 8 we wrote the AR, MA, ARMA and ARIMA models as equations linking <span class="math inline">\(y_t\)</span> to its own past and to past shocks. In this section we rewrite them in a compact form, with every <span class="math inline">\(y\)</span> term on the left-hand side and every <span class="math inline">\(\epsilon\)</span> term on the right. The tool that makes the form compact is the <em>backshift operator</em>. For ease of presentation we take <span class="math inline">\(\mu=0\)</span> throughout; for a non-zero mean, replace <span class="math inline">\(y_t\)</span> by <span class="math inline">\(y_t-\mu\)</span> everywhere.</p>
+<p>Let us start from the AR(<span class="math inline">\(p\)</span>) model as we wrote it in Week 8, <span class="math display">\[
+y_t = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \cdots + \phi_p y_{t-p} + \epsilon_t .
+\]</span> The right-hand side mixes past values of the series with the new shock. Moving the lagged terms to the left-hand side separates the two: <span class="math display">\[
+y_t - \phi_1 y_{t-1} - \phi_2 y_{t-2} - \cdots - \phi_p y_{t-p} = \epsilon_t .
+\]</span> Every term on the left is now the same series <span class="math inline">\(y\)</span>, read at a different lag: all that changes from one term to the next is how far back we look. The backshift operator is shorthand for exactly that.</p>
+<p><strong>Definition (Backward Shift Operator).</strong> The <em>backward shift</em> operator <span class="math inline">\(B\)</span> shifts a series back by one time step, <span class="math inline">\(B y_t = y_{t-1}\)</span>. Applying it <span class="math inline">\(m\)</span> times shifts it back by <span class="math inline">\(m\)</span> steps, <span class="math display">\[
+B^2 y_t = B(B y_t) = B y_{t-1} = y_{t-2}, \qquad \ldots, \qquad B^m y_t = y_{t-m} .
+\]</span></p>
+<p>With this notation each lagged term is <span class="math inline">\(y_{t-j} = B^j y_t\)</span>, and we can collect <span class="math inline">\(y_t\)</span> on the left-hand side as we would collect a common factor: <span class="math display">\[
+y_t - \phi_1 B y_t - \phi_2 B^2 y_t - \cdots - \phi_p B^p y_t = (1-\phi_1 B - \phi_2 B^2 - \cdots - \phi_p B^p)\, y_t .
+\]</span> The bracket is a polynomial of degree <span class="math inline">\(p\)</span> in <span class="math inline">\(B\)</span>, the <em>autoregressive</em> (or <em>characteristic</em>) polynomial <span class="math inline">\(\phi(B) = 1-\phi_1 B - \phi_2 B^2 - \cdots - \phi_p B^p\)</span>. The whole AR(<span class="math inline">\(p\)</span>) model now fits in one line, <span id="eq-ar-operator"><span class="math display">\[
+\phi(B)\, y_t = \epsilon_t ,
+\tag{9.1}\]</span></span> that is, applying the polynomial <span class="math inline">\(\phi(B)\)</span> to the series returns the white noise.</p>
+<p>For example, the AR(1) <span class="math inline">\(y_t = \phi y_{t-1} + \epsilon_t\)</span> becomes <span class="math inline">\((1-\phi B)\,y_t = \epsilon_t\)</span>, and the AR(2) we fitted by Yule-Walker in Week 8, <span class="math inline">\(y_t = 0.75\,y_{t-1} - 0.25\,y_{t-2} + \epsilon_t\)</span>, becomes <span class="math inline">\((1 - 0.75B + 0.25B^2)\,y_t = \epsilon_t\)</span>.</p>
+<p>The MA(<span class="math inline">\(q\)</span>) model of Week 8 needs no rearranging: its lagged terms are shocks, and they already sit on the right-hand side together with <span class="math inline">\(\epsilon_t\)</span>. The backshift operator acts on the shocks just as it acts on the series, <span class="math inline">\(B^j \epsilon_t = \epsilon_{t-j}\)</span>, so we can collect <span class="math inline">\(\epsilon_t\)</span> in the same way:</p>
+<p><span id="eq-ma-operator"><span class="math display">\[\begin{aligned}
+    y_t &amp;= \epsilon_t - \theta_1 \epsilon_{t-1} - \theta_2 \epsilon_{t-2} - \cdots - \theta_q \epsilon_{t-q} \\
+    &amp;= \epsilon_t - \theta_1 B \epsilon_t - \theta_2 B^2 \epsilon_t - \cdots - \theta_q B^q \epsilon_t \\
+    &amp;= (1-\theta_1 B - \theta_2 B^2 - \cdots - \theta_q B^q ) \epsilon_t = \theta (B)\, \epsilon_t ,
+\end{aligned} \tag{9.2}\]</span></span></p>
+<p>where <span class="math inline">\(\theta(B)\)</span> is the <em>moving average</em> polynomial. For example, the MA(1) <span class="math inline">\(y_t = \epsilon_t - \theta\epsilon_{t-1}\)</span> is <span class="math inline">\(y_t = (1-\theta B)\,\epsilon_t\)</span>. Both polynomials start with a <span class="math inline">\(1\)</span> and carry minus signs; this is why, in Week 8, the coefficients <span class="math inline">\(\theta_j\)</span> were written with a minus sign in front.</p>
+<p>The ARMA(<span class="math inline">\(p,q\)</span>) model of Week 8 combines the two. We move its lagged <span class="math inline">\(y\)</span> terms to the left-hand side, as for the AR, while the shocks stay on the right, as for the MA, <span class="math display">\[
+y_t - \phi_1 y_{t-1} - \cdots - \phi_p y_{t-p} = \epsilon_t - \theta_1 \epsilon_{t-1} - \cdots - \theta_q \epsilon_{t-q} ,
+\]</span> and collecting each side as before gives <span id="eq-arma-operator"><span class="math display">\[
+\phi(B)\, y_t = \theta(B)\, \epsilon_t ,
+\tag{9.3}\]</span></span> with the same two polynomials: the AR(<span class="math inline">\(p\)</span>) is the case <span class="math inline">\(\theta(B) = 1\)</span>, and the MA(<span class="math inline">\(q\)</span>) the case <span class="math inline">\(\phi(B) = 1\)</span>. For example, the ARMA(1,1) <span class="math inline">\(y_t = \phi y_{t-1} + \epsilon_t - \theta\epsilon_{t-1}\)</span> is <span class="math inline">\((1-\phi B)\,y_t = (1-\theta B)\,\epsilon_t\)</span>.</p>
+<p>Differencing is a polynomial in <span class="math inline">\(B\)</span> as well: <span class="math inline">\(y_t - y_{t-1} = (1-B)\,y_t\)</span>, and differencing twice, the difference of the difference of Week 8, is <span class="math display">\[
+(1-B)^2 y_t = (1-2B+B^2)\, y_t = y_t - 2y_{t-1} + y_{t-2} .
+\]</span> An ARIMA(<span class="math inline">\(p,d,q\)</span>) is an ARMA(<span class="math inline">\(p,q\)</span>) for the differenced series <span class="math inline">\(z_t = (1-B)^d y_t\)</span>, so substituting <span class="math inline">\(z_t\)</span> for <span class="math inline">\(y_t\)</span> in <a href="#eq-arma-operator" class="quarto-xref">Equation&nbsp;<span>9.3</span></a> writes it as <span id="eq-arima-operator"><span class="math display">\[
+\phi(B)\,(1-B)^d\, y_t = \theta(B)\, \epsilon_t .
+\tag{9.4}\]</span></span> For example, the ARIMA(0,1,1) we proposed for the logarithm of the CABLE data in Week 8 is <span class="math inline">\((1-B)\log y_t = (1-\theta B)\,\epsilon_t\)</span>.</p>
+<p>The pay-off of this notation is that <span class="math inline">\(\phi(B)\)</span>, <span class="math inline">\(\theta(B)\)</span> and <span class="math inline">\((1-B)^d\)</span> can be handled as ordinary polynomials: we can multiply them, factorise them and find their roots. In the next section we ask when we can also <em>divide</em> by them. Dividing by <span class="math inline">\(\phi(B)\)</span> writes an AR model in terms of the shocks alone, and tells us when it is stationary; dividing by <span class="math inline">\(\theta(B)\)</span> writes an MA model in terms of the observations alone, and tells us when it is invertible.</p>
+</section>
+<section id="sec-stat-invert" class="level2" data-number="9.2">
+<h2 data-number="9.2" class="anchored" data-anchor-id="sec-stat-invert"><span class="header-section-number">9.2</span> Stationarity and Invertibility</h2>
+<p>The polynomials of the previous section answer two questions about a linear model: is it <em>stationary</em>, and is it <em>invertible</em>? We answer the first for the AR model and the second for the MA model, in each case starting from the simplest model, where the answer can be found by hand, and then generalising. At the end of the section, both answers carry over to the ARMA and ARIMA models.</p>
+<p>An MA(<span class="math inline">\(q\)</span>) process is always stationary: in Week 8 we found that its mean and autocovariances do not depend on <span class="math inline">\(t\)</span>, whatever the values of <span class="math inline">\(\theta_1,\ldots,\theta_q\)</span>. An AR process is different. Whether it settles around its mean or wanders off depends on its coefficients, and we start from the AR(1), where we already have the answer.</p>
+<section id="example-the-ar1-as-an-infinite-moving-average" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="example-the-ar1-as-an-infinite-moving-average">Example: the AR(1) as an infinite moving average</h4>
+<p>In Week 8 we found the properties of the AR(1) model <span class="math inline">\(y_t = \phi y_{t-1} + \epsilon_t\)</span> by substituting the model into itself. The same equation holds one step earlier, <span class="math inline">\(y_{t-1} = \phi y_{t-2} + \epsilon_{t-1}\)</span>, and substituting it in gives <span class="math display">\[
+y_t = \epsilon_t + \phi y_{t-1} = \epsilon_t + \phi\epsilon_{t-1} + \phi^2 y_{t-2} .
+\]</span> After <span class="math inline">\(L\)</span> substitutions, <span class="math display">\[
+y_t = \epsilon_t + \phi \epsilon_{t-1} + \phi^2 \epsilon_{t-2} + \cdots + \phi^L \epsilon_{t-L} + \phi^{L+1} y_{t-L-1} .
+\]</span> The shocks enter with the geometric weights <span class="math inline">\(1,\phi,\phi^2,\ldots\)</span>, and everything we have not yet substituted is in the remainder <span class="math inline">\(\phi^{L+1} y_{t-L-1}\)</span>.</p>
+<p>If <span class="math inline">\(|\phi|&lt;1\)</span>, the remainder shrinks to zero as <span class="math inline">\(L\to\infty\)</span> (for a series that is bounded in the infinite past), and we are left with <span class="math display">\[
+y_t = \epsilon_t + \phi \epsilon_{t-1} + \phi^2 \epsilon_{t-2} + \cdots = \sum_{i=0}^\infty \phi^i \epsilon_{t-i} .
+\]</span> This is a moving average with infinitely many terms, an <strong>MA(<span class="math inline">\(\infty\)</span>)</strong>, and it is stationary: by the Week 8 formula for <span class="math inline">\(q=\infty\)</span>, its variance is <span class="math inline">\(\sigma^2_\epsilon(1+\phi^2+\phi^4+\cdots) = \sigma^2_\epsilon/(1-\phi^2)\)</span>, and its autocovariances do not depend on <span class="math inline">\(t\)</span>. If instead <span class="math inline">\(|\phi|\ge 1\)</span>, the remainder does not vanish and the weights do not decay. At <span class="math inline">\(\phi=1\)</span>, for instance, every past shock keeps weight one, and the variance grows without bound.</p>
+<p>Let us now redo the calculation with the backshift operator. In operator form the AR(1) is <span class="math inline">\((1-\phi B)\,y_t = \epsilon_t\)</span>, and the substitution has rewritten it as <span class="math display">\[
+y_t = (1 + \phi B + \phi^2 B^2 + \phi^3 B^3 + \cdots)\,\epsilon_t .
+\]</span> That is, the substitution has <em>divided</em> by <span class="math inline">\((1-\phi B)\)</span>. The bracket is the geometric series <span class="math display">\[
+\frac{1}{1-x} = 1 + x + x^2 + x^3 + \cdots, \qquad |x|&lt;1,
+\]</span> with <span class="math inline">\(x = \phi B\)</span>, so we may write <span class="math inline">\(y_t = (1-\phi B)^{-1}\epsilon_t\)</span>. The condition under which the geometric series converges, <span class="math inline">\(|\phi|&lt;1\)</span>, is the same condition under which the remainder vanished.</p>
+<p>Finally, we state this condition in terms of the polynomial, because this is the form that generalises. Treating <span class="math inline">\(B\)</span> as a number rather than an operator, the polynomial <span class="math inline">\(\phi(B) = 1-\phi B\)</span> has its root at <span class="math inline">\(B = 1/\phi\)</span>, and <span class="math display">\[
+|\phi| &lt; 1 \quad\Longleftrightarrow\quad |1/\phi| &gt; 1 .
+\]</span> So the AR(1) is stationary exactly when the root of <span class="math inline">\(\phi(B)\)</span> lies <em>outside</em> the unit circle.</p>
+</section>
+<section id="the-general-arp-case" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="the-general-arp-case">The General AR(<span class="math inline">\(p\)</span>) Case</h4>
+<p><strong>Proposition (Stationarity Condition for AR(<span class="math inline">\(p\)</span>) process).</strong> The AR(<span class="math inline">\(p\)</span>) model <span class="math inline">\(\phi(B)\,y_t = \epsilon_t\)</span> is stationary if <span id="eq-stat-cond"><span class="math display">\[
+\phi(B) \ne 0 \quad\text{for}\quad |B| \le 1 ,
+\tag{9.5}\]</span></span> that is, if every root of <span class="math inline">\(\phi(B)\)</span>, real or complex, lies outside the unit circle.</p>
+<p>The intuition is the one of the AR(1), applied one factor at a time. A polynomial of degree <span class="math inline">\(p\)</span> with constant term <span class="math inline">\(1\)</span> factorises as <span class="math inline">\(\phi(B) = (1-a_1 B)(1-a_2 B)\cdots(1-a_p B)\)</span>, with roots <span class="math inline">\(1/a_1,\ldots,1/a_p\)</span>. If every root lies outside the unit circle, then <span class="math inline">\(|a_j|&lt;1\)</span> for each <span class="math inline">\(j\)</span>, each factor can be inverted by a geometric series, and multiplying the <span class="math inline">\(p\)</span> series together gives <span class="math display">\[
+y_t = \phi(B)^{-1} \epsilon_t = (1+ \psi_1 B + \psi_2 B^2 + \cdots)\, \epsilon_t = \sum_{i=0}^\infty \psi_i \epsilon_{t-i},
+\]</span> with weights <span class="math inline">\(\psi_i \to 0\)</span>. A stationary AR(<span class="math inline">\(p\)</span>) can therefore always be written as an MA(<span class="math inline">\(\infty\)</span>), and it is this representation that we use whenever we need its second-order structure.</p>
+<div class="optional callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Optional: proof of the stationarity condition
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p><strong>Proof.</strong> Write <span class="math inline">\(\phi(B) = (1-a_1 B)\cdots(1-a_p B)\)</span> as above, with <span class="math inline">\(|a_j|&lt;1\)</span> for every <span class="math inline">\(j\)</span> (the <span class="math inline">\(a_j\)</span> may be complex). Each factor inverts as <span class="math inline">\((1-a_j B)^{-1} = \sum_{i=0}^\infty a_j^i B^i\)</span>, and its coefficients are absolutely summable, <span class="math inline">\(\sum_{i\ge0} |a_j|^i = 1/(1-|a_j|) &lt; \infty\)</span>. The product of <span class="math inline">\(p\)</span> absolutely summable series is again absolutely summable, so <span class="math display">\[
+\phi(B)^{-1} = \prod_{j=1}^p (1-a_j B)^{-1} = \sum_{i=0}^\infty \psi_i B^i
+\qquad\text{with}\qquad \sum_{i=0}^\infty |\psi_i| &lt; \infty ,
+\]</span> and in particular <span class="math inline">\(\psi_i\to0\)</span> and <span class="math inline">\(\sum_i \psi_i^2 &lt; \infty\)</span>. The process <span class="math inline">\(y_t = \sum_{i\ge0}\psi_i \epsilon_{t-i}\)</span> is then an MA(<span class="math inline">\(\infty\)</span>) with finite variance <span class="math inline">\(\sigma^2_\epsilon\sum_i\psi_i^2\)</span> and, by the Week 8 formula for <span class="math inline">\(q=\infty\)</span>, autocovariances <span class="math inline">\(\gamma_k = \sigma^2_\epsilon\sum_i \psi_i\psi_{i+k}\)</span> that do not depend on <span class="math inline">\(t\)</span>. Hence the AR(<span class="math inline">\(p\)</span>) is stationary.</p>
+</div>
+</div>
+</div>
+<p><strong>Example (an AR(2)).</strong> Consider <span class="math display">\[
+y_t = 0.75\, y_{t-1} - 0.25\, y_{t-2} + \epsilon_t ,
+\]</span> which is the model we fitted by Yule-Walker in the previous chapter from <span class="math inline">\(r_1 = 0.6\)</span>, <span class="math inline">\(r_2 = 0.2\)</span>. As we saw at the start of the chapter, its characteristic polynomial is <span class="math display">\[
+\phi(B) = 1 - 0.75B + 0.25B^2 .
+\]</span> Solving <span class="math inline">\(0.25B^2 - 0.75B + 1 = 0\)</span> with the quadratic formula, <span class="math display">\[
+B = \frac{0.75 \pm \sqrt{0.75^2 - 4(0.25)(1)}}{2(0.25)}
+  = \frac{0.75 \pm \sqrt{-0.4375}}{0.5}
+  = 1.5 \pm 1.32\,i .
+\]</span> The discriminant is negative, so the roots are a complex conjugate pair. For complex roots we check the condition <span class="math inline">\(|B|&gt;1\)</span> using the modulus: <span class="math display">\[
+|B| = \sqrt{1.5^2 + 1.32^2} = \sqrt{2.25+1.75} = \sqrt{4} = 2 &gt; 1 ,
+\]</span> so <span class="math inline">\(\phi(B)\ne0\)</span> anywhere in <span class="math inline">\(|B|\le1\)</span> and the model is <strong>stationary</strong>.</p>
+<p><em>A shortcut worth knowing.</em> For a quadratic <span class="math inline">\(aB^2+bB+c\)</span> with complex roots, the product of the two roots is <span class="math inline">\(c/a\)</span>, and for a conjugate pair that product is <span class="math inline">\(|B|^2\)</span>. Here <span class="math inline">\(c/a = 1/0.25 = 4\)</span>, giving <span class="math inline">\(|B| = 2\)</span> immediately, with no need to find the roots at all.</p>
+<p><em>What the complex roots do to the ACF.</em> Recall from Chapter 8 that the ACF of an AR(2) obeys the same recursion as the model, <span class="math inline">\(\rho_k = \phi_1\rho_{k-1} + \phi_2\rho_{k-2}\)</span>, started from <span class="math inline">\(\rho_0=1\)</span> and <span class="math inline">\(\rho_1 = \phi_1/(1-\phi_2) = 0.75/1.25 = 0.6\)</span>. Iterating:</p>
+<table class="caption-top table">
+<colgroup>
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+<col style="width: 10%">
+</colgroup>
+<thead>
+<tr class="header">
+<th><span class="math inline">\(k\)</span></th>
+<th>0</th>
+<th>1</th>
+<th>2</th>
+<th>3</th>
+<th>4</th>
+<th>5</th>
+<th>6</th>
+<th>7</th>
+<th>8</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><span class="math inline">\(\rho_k\)</span></td>
+<td><span class="math inline">\(1\)</span></td>
+<td><span class="math inline">\(0.600\)</span></td>
+<td><span class="math inline">\(0.200\)</span></td>
+<td><span class="math inline">\(0.000\)</span></td>
+<td><span class="math inline">\(-0.050\)</span></td>
+<td><span class="math inline">\(-0.038\)</span></td>
+<td><span class="math inline">\(-0.016\)</span></td>
+<td><span class="math inline">\(-0.002\)</span></td>
+<td><span class="math inline">\(0.002\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>for instance <span class="math inline">\(\rho_2 = 0.75(0.6) - 0.25(1) = 0.2\)</span> and <span class="math inline">\(\rho_3 = 0.75(0.2) - 0.25(0.6) = 0\)</span>.</p>
+<p>The ACF does not just decay — it decays <em>and</em> changes sign, crossing zero near <span class="math inline">\(k=3\)</span>, reaching a small negative trough, and coming back up. That damped oscillation is the fingerprint of complex roots, and it is why an AR(2) can produce a series that looks vaguely cyclical without any seasonal term in it. Writing the roots as <span class="math inline">\(B = 2e^{\pm i\omega}\)</span> with <span class="math inline">\(\cos\omega = 1.5/2 = 0.75\)</span> gives <span class="math inline">\(\omega = 0.72\)</span> radians, i.e.&nbsp;a pseudo-period of <span class="math inline">\(2\pi/0.72 \approx 8.7\)</span> time steps — which is about the distance between the two zero crossings above, doubled.</p>
+<p><strong>Remark.</strong> Real roots, by contrast, give a pure geometric decay with no sign changes, as in the AR(1). So a sample ACF that decays <em>smoothly</em> suggests real roots; one that decays <em>while oscillating</em> suggests complex ones, and hence at least an AR(2).</p>
+</section>
+<section id="example-the-ma1-as-an-infinite-autoregression" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="example-the-ma1-as-an-infinite-autoregression">Example: the MA(1) as an infinite autoregression</h4>
+<p>We now turn to invertibility. An MA model describes the series in terms of shocks <span class="math inline">\(\epsilon_t\)</span> that we never observe. To fit it, and later to forecast with it, we need the opposite: the shocks in terms of what we do observe, <span class="math inline">\(y_t, y_{t-1}, y_{t-2},\ldots\)</span>. This is the question of <em>invertibility</em>. As for stationarity, we start from the simplest case.</p>
+<p>Take the MA(1) model <span class="math inline">\(y_t = \epsilon_t - \theta\epsilon_{t-1}\)</span>, and rearrange it for the current shock: <span class="math display">\[
+\epsilon_t = y_t + \theta\epsilon_{t-1} .
+\]</span> This gives <span class="math inline">\(\epsilon_t\)</span> in terms of an observation, <span class="math inline">\(y_t\)</span>, and of an unobserved shock, <span class="math inline">\(\epsilon_{t-1}\)</span>. The same equation one step earlier reads <span class="math inline">\(\epsilon_{t-1} = y_{t-1} + \theta\epsilon_{t-2}\)</span>, and substituting it in, <span class="math display">\[
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2\epsilon_{t-2} .
+\]</span> Once more, with <span class="math inline">\(\epsilon_{t-2} = y_{t-2} + \theta\epsilon_{t-3}\)</span>, <span class="math display">\[
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \theta^3\epsilon_{t-3} ,
+\]</span> and after <span class="math inline">\(L\)</span> substitutions <span class="math display">\[
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \cdots + \theta^L y_{t-L} + \theta^{L+1}\epsilon_{t-L-1} .
+\]</span> This is the AR(1) calculation above, with the roles of <span class="math inline">\(y\)</span> and <span class="math inline">\(\epsilon\)</span> swapped. Each substitution trades one unobserved shock for one observation, and the observations enter with the geometric weights <span class="math inline">\(1,\theta,\theta^2,\ldots\)</span>.</p>
+<p>The remainder <span class="math inline">\(\theta^{L+1}\epsilon_{t-L-1}\)</span> has variance <span class="math inline">\(\theta^{2(L+1)}\sigma^2_\epsilon\)</span>, which tends to zero as <span class="math inline">\(L\to\infty\)</span> only if <span class="math inline">\(|\theta|&lt;1\)</span>. In that case <span class="math display">\[
+\epsilon_t = y_t + \theta y_{t-1} + \theta^2 y_{t-2} + \cdots = \sum_{j=0}^\infty \theta^j y_{t-j} ,
+\]</span> or, rearranging for <span class="math inline">\(y_t\)</span>, <span class="math display">\[
+y_t = -\theta y_{t-1} - \theta^2 y_{t-2} - \theta^3 y_{t-3} - \cdots + \epsilon_t .
+\]</span> The second form is an autoregression with infinitely many lags, an <strong>AR(<span class="math inline">\(\infty\)</span>)</strong>: an MA(1) is an AR(<span class="math inline">\(\infty\)</span>) in disguise.</p>
+<p>To see why the condition matters, compare <span class="math inline">\(\theta = 0.5\)</span> with <span class="math inline">\(\theta = 2\)</span>. With <span class="math inline">\(\theta = 0.5\)</span> the weights are <span class="math inline">\(1, 0.5, 0.25, 0.125, \ldots\)</span>: recent observations count the most, and the distant past is forgotten. With <span class="math inline">\(\theta = 2\)</span> they are <span class="math inline">\(1, 2, 4, 8, \ldots\)</span>: the further back an observation, the more it would count, the sum does not converge, and <span class="math inline">\(\epsilon_t\)</span> cannot be recovered from the data. Recall from Week 8 that <span class="math inline">\(\theta\)</span> and <span class="math inline">\(1/\theta\)</span> give the same ACF. Here <span class="math inline">\(0.5\)</span> and <span class="math inline">\(2\)</span> are such a pair, and only one of the two can be inverted: this is the reason for the convention <span class="math inline">\(|\theta|&lt;1\)</span>.</p>
+</section>
+<section id="the-general-maq-case" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="the-general-maq-case">The General MA(<span class="math inline">\(q\)</span>) Case</h4>
+<p><strong>Definition (Invertible MA Model).</strong> The MA(<span class="math inline">\(q\)</span>) model of <a href="#eq-ma-operator" class="quarto-xref">Equation&nbsp;<span>9.2</span></a> is said to be <em>invertible</em> if <span class="math inline">\(\epsilon_t\)</span> can be expressed as a convergent expansion in the present and past values of the series,</p>
+<p><span id="eq-ma-invert"><span class="math display">\[\begin{aligned}
+    \epsilon_t &amp;= y_t - \pi_1 y_{t-1} - \pi_2 y_{t-2} -\cdots \\
+    &amp;= (1-\pi_1 B - \pi_2 B^2 - \cdots)\, y_t = \pi(B)\, y_t ,
+\end{aligned} \tag{9.6}\]</span></span></p>
+<p>where <span class="math inline">\(\pi(B) = 1-\sum_{i=1}^\infty \pi_i B^i\)</span>. For the MA(1) above, <span class="math inline">\(\pi_j = -\theta^j\)</span>.</p>
+<p>In operator form, the substitution has divided by <span class="math inline">\(\theta(B)\)</span>: from <span class="math inline">\(y_t = (1-\theta B)\,\epsilon_t\)</span> we obtained <span class="math display">\[
+\epsilon_t = (1-\theta B)^{-1} y_t = (1+\theta B + \theta^2 B^2 + \theta^3 B^3 + \cdots)\, y_t ,
+\]</span> the geometric series of the AR(1), with <span class="math inline">\(\theta\)</span> in place of <span class="math inline">\(\phi\)</span>. In general <span class="math inline">\(\pi(B) = \theta(B)^{-1}\)</span>, and whether this series converges is again a question about the roots.</p>
+<p><strong>Proposition (Invertibility Condition for MA Model).</strong> The MA(<span class="math inline">\(q\)</span>) model of <a href="#eq-ma-operator" class="quarto-xref">Equation&nbsp;<span>9.2</span></a> is invertible if <span id="eq-invert-cond"><span class="math display">\[
+  \theta(B)\ne 0 \quad\text{for}\quad |B| \le 1\;.
+\tag{9.7}\]</span></span></p>
+<p>As for stationarity, we treat <span class="math inline">\(B\)</span> as a real or complex number and look at the roots of the polynomial: if any root lies inside or <em>on</em> the unit circle, <span class="math inline">\(|B|\le 1\)</span>, then the model is <em>not</em> invertible. For the MA(1), the root of <span class="math inline">\(1-\theta B\)</span> is <span class="math inline">\(B = 1/\theta\)</span>, which lies outside the unit circle exactly when <span class="math inline">\(|\theta|&lt;1\)</span>. The condition is the one of <a href="#eq-stat-cond" class="quarto-xref">Equation&nbsp;<span>9.5</span></a> applied to the other polynomial, and it holds for the same reason: each factor of <span class="math inline">\(\theta(B)\)</span> must be invertible by a geometric series.</p>
+<p>The two conditions split neatly between the two models. An MA(<span class="math inline">\(q\)</span>) is always stationary, and it is invertible when the roots of <span class="math inline">\(\theta(B)\)</span> lie outside the unit circle. An AR(<span class="math inline">\(p\)</span>) is always invertible, since <span class="math inline">\(\epsilon_t = \phi(B)\,y_t\)</span> already gives the shocks in terms of finitely many observations, and it is stationary when the roots of <span class="math inline">\(\phi(B)\)</span> lie outside the unit circle.</p>
+</section>
+<section id="arma-models" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="arma-models">ARMA Models</h4>
+<p>The ARMA model <a href="#eq-arma-operator" class="quarto-xref">Equation&nbsp;<span>9.3</span></a> has both polynomials, and the two conditions carry over unchanged. Dividing both sides by <span class="math inline">\(\phi(B)\)</span>, <span class="math display">\[
+y_t = \frac{\theta(B)}{\phi(B)}\, \epsilon_t \;,
+\]</span> the model is stationary when the expansion of <span class="math inline">\(1/\phi(B)\)</span> converges, which gives it an MA(<span class="math inline">\(\infty\)</span>) representation, and invertible when the expansion of <span class="math inline">\(1/\theta(B)\)</span> converges, which gives it an AR(<span class="math inline">\(\infty\)</span>) one in which <span class="math inline">\(\epsilon_t\)</span> depends only on <span class="math inline">\(y_t,y_{t-1},\ldots\)</span>. That is, an ARMA model is stationary when the roots of <span class="math inline">\(\phi(B)\)</span> lie outside the unit circle, and invertible when the roots of <span class="math inline">\(\theta(B)\)</span> do. For the ARMA(1,1) <span class="math inline">\((1-\phi B)\,y_t = (1-\theta B)\,\epsilon_t\)</span>, stationarity amounts to <span class="math inline">\(|\phi|&lt;1\)</span> and invertibility to <span class="math inline">\(|\theta|&lt;1\)</span>.</p>
+<p>The MA(<span class="math inline">\(\infty\)</span>) representation also gives the second-order structure of a stationary ARMA process. Its variance does not depend on <span class="math inline">\(t\)</span>, and its ACVF, ACF, etc. can be calculated using the tools already developed. For instance, the autocorrelation can be obtained via the Yule-Walker equation with the infinite AR representation, or simply via <span id="eq-arma-gamma-psi"><span class="math display">\[
+\gamma_{k}=\sigma^2_\epsilon\left(\sum_{i=0}^\infty \psi_i \psi_{k+i}\right)\;,
+\tag{9.8}\]</span></span> where <span class="math inline">\(\psi_i\)</span> need to be derived from <span class="math inline">\(\theta(B)/\phi(B)\)</span>.</p>
+<p><strong>Example (the ARMA(1,1) autocovariance).</strong> Consider the ARMA(1,1) model <a href="08-arma.html#eq-arma11" class="quarto-xref">Equation&nbsp;<span>8.13</span></a>, taking <span class="math inline">\(\mu=0\)</span> for convenience. Expanding <span class="math inline">\(\theta(B)/\phi(B) = (1-\theta B)(1+\phi B + \phi^2 B^2 + \cdots)\)</span> and collecting powers of <span class="math inline">\(B\)</span> gives the infinite moving-average weights <span class="math inline">\(\psi_0=1\)</span> and <span class="math inline">\(\psi_i=\phi^{i-1}(\phi-\theta)\)</span> for <span class="math inline">\(i\ge1\)</span>. Feeding these into <a href="#eq-arma-gamma-psi" class="quarto-xref">Equation&nbsp;<span>9.8</span></a> and summing the geometric series that results gives</p>
+<p><span class="math display">\[
+\gamma_{0}=\sigma^2_\epsilon \frac{(1-2\theta\phi+\theta^2)}{(1-\phi^2)}
+\qquad\text{and}\qquad
+\gamma_{k}=\sigma^2_\epsilon \phi^{k-1}\frac{(\phi-\theta)(1-\theta \phi)}{1-\phi^2}=\phi^{k-1}\gamma_1
+\quad\text{for}\; k\ge1 .
+\]</span></p>
+<div class="optional callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-2-contents" aria-controls="callout-2" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Optional: the ARMA(1,1) autocovariance in full
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-2" class="callout-2-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>Expanding <span class="math inline">\(\theta(B)/\phi(B)\)</span> and collecting powers of <span class="math inline">\(B\)</span> gives <span class="math display">\[\begin{align*}
+  \psi_0 &amp;= 1\\
+  \psi_1 &amp;= \phi-\theta\\
+\psi_2 &amp;= (\phi-\theta) \phi\\
+&amp;\vdots\\
+\psi_i &amp;= (\phi-\theta) \phi^{i-1}\;,
+\end{align*}\]</span> so that <span class="math inline">\(\psi_i=\phi^{i-1}(\phi-\theta)\)</span> for <span class="math inline">\(i\ge1\)</span>. We can now use <a href="#eq-arma-gamma-psi" class="quarto-xref">Equation&nbsp;<span>9.8</span></a> to find the covariance. Starting with the variance, <span class="math display">\[\begin{align*}
+\gamma_{0} &amp;= \sigma^2_\epsilon \left(1 +\sum_{i=1}^\infty \phi^{2(i-1)}(\phi-\theta)^2 \right)\\
+&amp;= \sigma^2_\epsilon \left(1+(\phi-\theta)^2\sum_{i=0}^\infty \phi^{2i} \right)\\
+&amp;= \sigma^2_\epsilon \left(1+\frac{(\phi-\theta)^2}{1-\phi^2} \right)
+= \sigma^2_\epsilon \frac{(1-2\theta\phi+\theta^2)}{(1-\phi^2)}\;,
+\end{align*}\]</span> and then, for a general lag <span class="math inline">\(k\ge1\)</span>, separating the <span class="math inline">\(i=0\)</span> term of the sum, <span class="math display">\[\begin{align*}
+\gamma_{k} &amp;= \sigma^2_\epsilon \left(\psi_k + \sum_{i=1}^\infty \phi^{i-1}\phi^{i+k-1}(\phi-\theta)^2\right)\\
+&amp;=\sigma^2_\epsilon \left(\psi_k + (\phi-\theta)^2 \phi^{k} \sum_{i=1}^\infty \phi^{2(i-1)}\right)\\
+&amp;=\sigma^2_\epsilon \left(\psi_k + (\phi-\theta)^2 \phi^{k} \sum_{i=0}^\infty \phi^{2i}\right)\\
+&amp;=\sigma^2_\epsilon \left(\psi_k + \frac{(\phi-\theta)^2}{1-\phi^2} \phi^{k}\right)\;.
+\end{align*}\]</span> Finally, substituting <span class="math inline">\(\psi_k = (\phi-\theta)\phi^{k-1}\)</span> and factorising out <span class="math inline">\(\phi^{k-1}\)</span>, <span class="math display">\[\begin{align*}
+\gamma_{k} &amp;= \sigma^2_\epsilon\left((\phi-\theta)\phi^{k-1} + \frac{(\phi-\theta)^2 \phi^{k}}{1-\phi^2} \right)
+=\sigma^2_\epsilon \phi^{k-1}\left((\phi-\theta) + \frac{(\phi-\theta)^2\phi}{1-\phi^2} \right)\\
+&amp;=\sigma^2_\epsilon \phi^{k-1}\frac{(\phi-\theta)(1-\theta \phi)}{1-\phi^2} = \phi^{k-1}\gamma_1\;,
+\qquad k\ge1 .
+\end{align*}\]</span></p>
+</div>
+</div>
+</div>
+<p>So the autocovariances of an ARMA(1,1) decay geometrically at rate <span class="math inline">\(\phi\)</span> from lag one onwards, exactly as they do for an AR(1); the MA term only changes where the decay starts. Dividing through by the variance gives the ACF: <span id="eq-arma11-acf"><span class="math display">\[
+  \rho_{k}=\frac{(\phi-\theta)(1-\theta\phi)}{(1-2\theta\phi+\theta^2)}
+\phi^{k-1} \quad \text{for}\; k&gt;0 .
+\tag{9.9}\]</span></span> This is the decay we saw on simulated data in Week 8 (<a href="08-arma.html#fig-arma11" class="quarto-xref">Figure&nbsp;<span>8.6</span></a>).</p>
+<p><strong>Remark.</strong> Note that in the derivation just given, if <span class="math inline">\(\phi=\theta\)</span> then every <span class="math inline">\(\psi_i\)</span> with <span class="math inline">\(i\ge1\)</span> vanishes and <span class="math inline">\(\rho_k=0\)</span> for all <span class="math inline">\(k&gt;0\)</span>: the model has collapsed to <span class="math inline">\(y_t = \mu + \epsilon_t\)</span>, because <span class="math inline">\((1-\phi B)\)</span> and <span class="math inline">\((1-\theta B)\)</span> cancel. In general we require that <span class="math inline">\(\phi(B)\)</span> and <span class="math inline">\(\theta(B)\)</span> have no cancelling factors, else the model would not be distinguishable from a simpler one. The problem can come with model estimation from finite data series when near-cancelling factors can occur.</p>
+</section>
+<section id="arima-models-and-unit-roots" class="level4 unnumbered">
+<h4 class="unnumbered anchored" data-anchor-id="arima-models-and-unit-roots">ARIMA Models and Unit Roots</h4>
+<p>For an ARIMA model the question is a different one, because the non-stationarity is built in. In <a href="#eq-arima-operator" class="quarto-xref">Equation&nbsp;<span>9.4</span></a> the polynomial applied to <span class="math inline">\(y_t\)</span> is <span class="math inline">\(\phi(B)(1-B)^d\)</span>, and for <span class="math inline">\(d\ge1\)</span> it has a root at <span class="math inline">\(B=1\)</span>, <em>on</em> the unit circle: a <em>unit root</em>. The condition <a href="#eq-stat-cond" class="quarto-xref">Equation&nbsp;<span>9.5</span></a> fails, and indeed <span class="math inline">\(y_t\)</span> is not stationary: with <span class="math inline">\(d=1\)</span> and <span class="math inline">\(p=q=0\)</span> it is the random walk <span class="math inline">\(y_t = y_{t-1} + \epsilon_t\)</span>, the AR(1) with <span class="math inline">\(\phi=1\)</span>, whose variance grows without bound. Differencing <span class="math inline">\(d\)</span> times removes exactly these <span class="math inline">\(d\)</span> unit roots, and leaves the stationary ARMA model <span class="math inline">\(\phi(B)\,z_t = \theta(B)\,\epsilon_t\)</span> for <span class="math inline">\(z_t = (1-B)^d y_t\)</span>. Choosing <span class="math inline">\(d\)</span> is therefore a question about unit roots, and it can go wrong in both directions.</p>
+<p><strong>Example (differencing a series that did not need it).</strong> Differencing is not free. Suppose <span class="math inline">\(\{y_t\}\)</span> is already stationary — in fact suppose it is white noise, <span class="math inline">\(y_t = \epsilon_t\)</span>, so <span class="math inline">\(d=0\)</span> is correct. Difference it anyway: <span class="math display">\[
+z_t = (1-B) y_t = \epsilon_t - \epsilon_{t-1}.
+\]</span> We have manufactured an MA(1) with <span class="math inline">\(\theta = 1\)</span>, out of data that had no dependence at all. From the MA(1) ACF of Chapter 8, <span class="math inline">\(\rho_1 = -\theta/(1+\theta^2) = -1/2\)</span>: the differenced series has a strong negative lag-1 correlation that was not there before.</p>
+<p>Worse, <span class="math inline">\(\theta(B) = 1-B\)</span> has its root at <span class="math inline">\(B=1\)</span>, which is <em>on</em> the unit circle, so by <a href="#eq-invert-cond" class="quarto-xref">Equation&nbsp;<span>9.7</span></a> the model is not invertible. There is no AR(<span class="math inline">\(\infty\)</span>) representation, and the estimation routines will struggle.</p>
+<p>So the practical warning is: after differencing, look at the ACF of the result. If <span class="math inline">\(r_1\)</span> is close to <span class="math inline">\(-0.5\)</span> and the fitted MA coefficient comes back close to <span class="math inline">\(1\)</span>, you have almost certainly differenced one time too many. Difference to remove a trend, not out of habit.</p>
+<p>In the other direction, we need to decide whether a series needs differencing at all. If we consider <span class="math inline">\(z_t = (1-B)^d y_t\)</span> then the ARIMA(<span class="math inline">\(p,d,q\)</span>) model simply applies an ARMA(<span class="math inline">\(p,q\)</span>) model to this series. We already know that MA(<span class="math inline">\(q\)</span>) models are stationary, thus to decide on whether <span class="math inline">\(d=1\)</span> or <span class="math inline">\(d=0\)</span> we need to assess whether the AR(<span class="math inline">\(p\)</span>) component has a unit root (i.e.&nbsp;is non-stationary). In practice, it is commonplace to assess the evidence against a model which possesses a unit root, i.e.&nbsp;we test <span class="math display">\[
+H_0:\ \text{the differenced series } (1-B)^d y_t \text{ is non-stationary}
+\quad\text{vs}\quad
+H_1:\ \text{it is a stationary ARMA}.
+\]</span></p>
+<p>The most common test of this kind is the <strong>Dickey-Fuller</strong> test, and its <em>augmented</em> version, which allows for an AR component of order <span class="math inline">\(p&gt;1\)</span>. In R both are provided by <code>adf.test()</code> in the <code>tseries</code> package. Note the direction of the test: the null is non-stationarity, so <em>small</em> p-values are evidence <strong>for</strong> stationarity, and a large p-value is not evidence that the series has a unit root, only a failure to rule one out.</p>
+<p>That caveat matters more than usual here: it is notoriously hard to tell an AR(1) which is merely <em>close</em> to non-stationary (a root near one) from one which truly has a unit root, since both give a slowly decaying ACF, so these tests have low power against exactly the alternatives we care about (see Chatfield pages 262-264). In most applications it is not necessary to difference more than once, and the test is best used to choose between <span class="math inline">\(d=1\)</span> and <span class="math inline">\(d=0\)</span>.</p>
+<div class="optional callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-3-contents" aria-controls="callout-3" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Optional: where the Dickey-Fuller test comes from
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-3" class="callout-3-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The class of Dickey-Fuller tests consider evidence against the null hypothesis that the AR(<span class="math inline">\(p\)</span>) component has a unit root. Consider the AR(1) model <span class="math inline">\(y_t = \phi y_{t-1} + \epsilon_t\)</span>; applying the differencing operator we obtain <span class="math display">\[
+(1-B) y_t = \underset{\delta}{\underbrace{(\phi-1)}} y_{t-1} + \epsilon_t\;,
+\]</span> so that a unit root, <span class="math inline">\(\phi = 1\)</span>, is exactly <span class="math inline">\(\delta = 0\)</span>. The Dickey-Fuller test considers the distribution of the estimator of <span class="math inline">\(\delta\)</span>, and specifically looks for evidence against the null that <span class="math inline">\(\delta = 0\)</span>. That distribution is not the usual <span class="math inline">\(t\)</span> distribution, which is why the test has its own tables.</p>
+<p>There are variations of the test which allow for a unit root with drift, <span class="math inline">\((1-B) y_t = a + \delta y_{t-1} + \epsilon_t\)</span>, and a unit root with a deterministic (linear) trend in time, <span class="math display">\[
+  (1-B) y_{t} = a + bt +\delta y_{t-1} + \eta_1(1-B)y_{t-1} + \ldots + \eta_k (1-B)y_{t-k} + \epsilon_t\;;
+\]</span> these are the <em>augmented</em> Dickey-Fuller tests. The terms multiplied by <span class="math inline">\(\eta_1,\ldots,\eta_k\)</span> allow for testing against higher-order AR processes, i.e.&nbsp;<span class="math inline">\(p&gt;1\)</span>.</p>
+<p><strong>Remark.</strong> When setting <span class="math inline">\(k\)</span> you may want to choose this to be larger than the AR order <span class="math inline">\(p\)</span> you suspect, however, having <span class="math inline">\(k\)</span> too large increases the model complexity and generally lowers the power of the test for a fixed length of data. Basically, the test needs to estimate some parameters which use up more degrees of freedom for a larger <span class="math inline">\(k\)</span>.</p>
+</div>
+</div>
+</div>
+</section>
+</section>
+<section id="sec-likelihood-construction" class="level2" data-number="9.3">
+<h2 data-number="9.3" class="anchored" data-anchor-id="sec-likelihood-construction"><span class="header-section-number">9.3</span> Estimating ARMA Models</h2>
+<p><code>arima()</code> estimates the parameters of an ARMA model by maximum likelihood. The principle is the usual one; what changes is that the observations are dependent, so the likelihood is no longer a product of marginal densities.</p>
+<p>By the chain rule of probability, applied in time order, the joint density is the density of the first value, times that of the second given the first, times that of the third given the first two, and so on (first line below). We then group the first <span class="math inline">\(p\)</span> factors which, by the same chain rule, make up the joint density of <span class="math inline">\(y_1,\ldots,y_p\)</span> (second line). Finally, for an AR(<span class="math inline">\(p\)</span>), <span class="math inline">\(y_t\)</span> depends on the past only through its last <span class="math inline">\(p\)</span> values, so that <span class="math inline">\(f(y_t\mid y_1,\ldots,y_{t-1}) = f(y_t\mid y_{t-1},\ldots,y_{t-p})\)</span> for <span class="math inline">\(t&gt;p\)</span> (third line): <span id="eq-cond-lik"><span class="math display">\[
+\begin{aligned}
+f(y_1,\ldots,y_n) &amp;= f(y_1)\times f(y_2\mid y_1)\times f(y_3\mid y_1,y_2)\times\cdots\times f(y_n\mid y_1,\ldots,y_{n-1})\\
+&amp;= \underbrace{f(y_1)\times\cdots\times f(y_p\mid y_1,\ldots,y_{p-1})}_{=\,f(y_1,\ldots,y_p)}\ \times\ \prod_{t=p+1}^{n} f(y_t\mid y_1,\ldots,y_{t-1})\\
+&amp;= f(y_1,\ldots,y_p)\ \prod_{t=p+1}^{n} f(y_t\mid y_{t-1},\ldots,y_{t-p}) .
+\end{aligned}
+\tag{9.10}\]</span></span> We drop the first factor, and maximise the <em>conditional log-likelihood</em>, given <span class="math inline">\(y_1,\ldots,y_p\)</span>, <span id="eq-cond-loglik"><span class="math display">\[
+l(\phi) = \sum_{t=p+1}^{n} \log f(y_t\mid y_{t-1},\ldots,y_{t-p};\ \phi_1,\ldots,\phi_p) ,
+\tag{9.11}\]</span></span> in closed form when we can, and numerically (for instance with <code>optim()</code>) when we cannot.</p>
+<div class="callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Why drop the first factor?
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p><span class="math inline">\(f(y_1,\ldots,y_p)\)</span> depends on the history of the process before <span class="math inline">\(y_1\)</span>, which we never observe, much as a simulation needs a burn-in before it looks stationary. When <span class="math inline">\(n\gg p\)</span> it is one factor among many, and dropping it loses nothing asymptotically.</p>
+</div>
+</div>
+<p><strong>Example (AR(1), all the way through).</strong> Take the AR(1) model with <span class="math inline">\(\mu=0\)</span>, <span class="math display">\[
+y_t = \phi y_{t-1} + \epsilon_t, \qquad \epsilon_t \overset{iid}{\sim}
+\mathcal{N}(0,\sigma_\epsilon^2),
+\]</span> and maximise <a href="#eq-cond-loglik" class="quarto-xref">Equation&nbsp;<span>9.11</span></a>.</p>
+<p><em>Step 1: the conditional density.</em> Given <span class="math inline">\(y_{t-1}\)</span>, the only random thing left in <span class="math inline">\(y_t\)</span> is <span class="math inline">\(\epsilon_t\)</span>, so <span class="math display">\[
+y_t \mid y_{t-1} \ \sim\ \mathcal{N}(\phi y_{t-1},\ \sigma_\epsilon^2),
+\qquad
+f(y_t\mid y_{t-1}) = \frac{1}{\sqrt{2\pi\sigma_\epsilon^2}}
+\exp\!\left\{-\frac{(y_t-\phi y_{t-1})^2}{2\sigma_\epsilon^2}\right\}.
+\]</span></p>
+<p><em>Step 2: the conditional log-likelihood.</em> Summing their logarithms over <span class="math inline">\(t=2,\dots,n\)</span>, as in <a href="#eq-cond-loglik" class="quarto-xref">Equation&nbsp;<span>9.11</span></a>, <span class="math display">\[
+l(\phi,\sigma_\epsilon^2) = -\frac{n-1}{2}\log(2\pi\sigma_\epsilon^2)
+- \frac{1}{2\sigma_\epsilon^2}\sum_{t=2}^n (y_t - \phi y_{t-1})^2 .
+\]</span></p>
+<p><em>Step 3: maximise.</em> Only the last term involves <span class="math inline">\(\phi\)</span>, and it enters with a minus sign, so maximising over <span class="math inline">\(\phi\)</span> is the same as <strong>minimising the sum of squares</strong> <span class="math inline">\(\sum_{t=2}^n (y_t-\phi y_{t-1})^2\)</span>. Differentiating and setting to zero, <span class="math display">\[
+\frac{\partial l}{\partial \phi}
+= \frac{1}{\sigma_\epsilon^2}\sum_{t=2}^n y_{t-1}(y_t - \phi y_{t-1}) = 0
+\qquad\Longrightarrow\qquad
+\hat\phi = \frac{\sum_{t=2}^n y_t y_{t-1}}{\sum_{t=2}^n y_{t-1}^2},
+\]</span> and then <span class="math inline">\(\hat\sigma_\epsilon^2 = \frac{1}{n-1}\sum_{t=2}^n (y_t-\hat\phi y_{t-1})^2\)</span>.</p>
+<p><em>What we have just found.</em> Three things are worth saying about <span class="math inline">\(\hat\phi\)</span>.</p>
+<ol type="1">
+<li>It is exactly the ordinary least-squares slope from regressing <span class="math inline">\(y_t\)</span> on <span class="math inline">\(y_{t-1}\)</span>. Under Gaussian white noise, conditional ML and least squares coincide, just as they did for the trend models in Week 6.</li>
+<li>It is, to within end effects, the sample autocorrelation: the numerator is <span class="math inline">\(n c_1\)</span> and the denominator is <span class="math inline">\(n c_0\)</span>, up to the one or two terms at the ends of the series, so <span class="math inline">\(\hat\phi \approx c_1/c_0 = r_1\)</span> — the Yule-Walker estimate of Week 8. Least squares, Yule-Walker and conditional likelihood land in the same place.</li>
+<li>The term we threw away is not mysterious here. For a stationary AR(1), <span class="math inline">\(y_1 \sim \mathcal{N}\!\left(0, \sigma_\epsilon^2/(1-\phi^2)\right)\)</span>, so the <em>exact</em> likelihood is the above times <span class="math inline">\(f(y_1)\)</span>. Keeping it costs one extra term out of <span class="math inline">\(n\)</span>; dropping it is the “conditional” in conditional likelihood.</li>
+</ol>
+<p>The MA(1) is different. Its Yule-Walker-style estimate may not exist (Week 8). In the likelihood, <span class="math inline">\(\epsilon_t\)</span> depends on the whole history of the series (<a href="#sec-stat-invert" class="quarto-xref"><span>Section 9.2</span></a>), the sum of squares is no longer quadratic in the parameter, and there is no closed form; but the likelihood always has a maximum, and <code>arima()</code> finds it numerically. You will construct that likelihood in Written exercise 3(c) and code it in Lab exercise 2.</p>
+</section>
+<section id="an-iterative-approach-to-model-building" class="level2" data-number="9.4">
+<h2 data-number="9.4" class="anchored" data-anchor-id="an-iterative-approach-to-model-building"><span class="header-section-number">9.4</span> An Iterative Approach to Model Building</h2>
+<p>Now that we can estimate an ARMA model, we recap the overall model building process. Iteratively building a model in this way — specify, estimate, check the residuals, respecify — is known as the <em>Box-Jenkins</em> approach, and it can be run as a checklist.</p>
+<p><strong>The Box-Jenkins checklist.</strong></p>
+<ol type="1">
+<li><p><strong>Is there a trend?</strong> Decide whether structure in the mean is a deterministic trend or seasonality you can model and remove first, as with the CO2 data of Chapter 6, or is stochastic dependence better left to the ARMA part — a seasonal pattern fixed by time of year is deterministic, one driven by lagged values of the series is an AR term.</p></li>
+<li><p><strong>Does the data need transforming?</strong> Stabilise the variance if necessary: log-returns <span class="math inline">\(r_t=\log(y_t)-\log(y_{t-1})\)</span> for a positive series, as with the business transaction data, or a square root.</p></li>
+<li><p><strong>Is what is left stationary?</strong> Assess the stationarity of the residuals after removing the trend. We can never truly know if a generating process is stationary, however we can look for evidence against non-stationarity (of a specific form) using the ADF test introduced earlier in this chapter. Decide whether you need to difference, and to what order <span class="math inline">\(d\)</span> — remembering the warning above about differencing one time too many.</p></li>
+<li><p><strong>What model order?</strong> Assess the dependence across time using the ACF and PACF, and their characteristic behaviours from Chapter 8. Initially you may want to use the Ljung-Box test at multiple lags simply to find evidence against a white noise null.</p></li>
+<li><p><strong>Estimate.</strong> Usually you will just apply <code>arima()</code>, but if you look closely you can choose the estimation method within that function; ML is recommended.</p></li>
+<li><p><strong>Check the residuals.</strong> Test that the residuals look like white noise, i.e.&nbsp;that the model has appropriately characterised the dependency structure. The <code>tsdiag()</code> function summarises exactly this, and is especially useful for reading off Ljung-Box tests quickly.</p></li>
+<li><p><strong>Iterate.</strong> If the residuals are not consistent with white noise, modify your specification and go round again. To gain some idea of what terms you might want to add, look at the ACF and PACF <em>of the residuals</em>. Use an information criterion (below) to arbitrate between the candidate models you generate this way.</p></li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a>x <span class="ot">=</span> <span class="fu">arima.sim</span>(<span class="fu">list</span>(<span class="at">ar=</span><span class="fl">0.5</span>),<span class="dv">200</span>)</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">=</span> <span class="fu">arima</span>(x, <span class="at">order=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">0</span>,<span class="dv">0</span>))   <span class="co"># fit an AR(1)</span></span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb1-4"><a href="#cb1-4" aria-hidden="true" tabindex="-1"></a><span class="co"># tsdiag summarises the residuals; a high Ljung-Box p-value means the</span></span>
+<span id="cb1-5"><a href="#cb1-5" aria-hidden="true" tabindex="-1"></a><span class="co"># residual ACF up to that lag is consistent with white noise</span></span>
+<span id="cb1-6"><a href="#cb1-6" aria-hidden="true" tabindex="-1"></a><span class="fu">tsdiag</span>(mod)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+<div class="cell-output-display">
+<div class="quarto-figure quarto-figure-center">
+<figure class="figure">
+<p><img src="09-arima-estimation_files/figure-html/unnamed-chunk-2-1.png" class="img-fluid quarto-figure quarto-figure-center figure-img" width="672"></p>
+</figure>
+</div>
+</div>
+</div>
+<p>In addition to the characteristic behaviour, i.e.&nbsp;analysing the ACF and PACF, we can also use model selection methods derived from the likelihood based understanding of the estimators. In the case of ARIMA modelling, the most commonly used method is to look at information criteria, such as the Akaike Information Criteria (AIC), which aim to penalise the likelihood by accounting for the degrees of freedom in the estimation procedure. Broadly speaking, degrees of freedom are measured by the number of free parameters you need to estimate.</p>
+<p><strong>Definition (Akaike Information Criterion).</strong> In the ARIMA framework, the AIC is defined as <span class="math display">\[
+\mathrm{AIC} = -2\log (L(\{\theta\}))+2K_\theta\;,
+\]</span> where <span class="math inline">\(\{\theta\}\)</span> is the set of parameters estimated and <span class="math inline">\(K_\theta=|\theta|\)</span> is the degrees of freedom. For an ARIMA(<span class="math inline">\(p,d,q\)</span>) model <span class="math inline">\(\{\theta\}=\{\phi_1,\ldots,\phi_p,\theta_1,\ldots,\theta_q\}\)</span>, so <span class="math inline">\(K_\theta=p+q\)</span> — or <span class="math inline">\(p+q+1\)</span> if you also fit an intercept (the mean parameter <span class="math inline">\(\mu\)</span>, before differencing). Since each extra parameter is charged two units against twice the log-likelihood, we choose the model which <em>minimises</em> the AIC.</p>
+<p><strong>Remark.</strong> Searching over all model orders by AIC is a non-convex problem: there may be several local minima, and being sure of the best model would need an exhaustive search, which is expensive beyond a handful of candidate coefficients. In practice, build models manually and use AIC to arbitrate between the candidates you generate.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>At the end of the day, we want a model which represents the data well, but is parsimonious, i.e.&nbsp;has few parameters to estimate. This aligns with the ideology of the Information Criterion idea, for a more philosophical viewpoint on this one can look up Occams Razor, given all else is equal, the simplest solution is the best one. Under this philosophy, you should start with a very simple model, for instance, try AR(1) type models, before jumping in with an AR(12).</p>
+<p><em>Remember: a complex model may fit well on your in-sample dataset, but generalise poorly to unseen data! Do not overfit!</em></p>
+</div>
+</div>
+</section>
+<section id="exercises" class="level2" data-number="9.5">
+<h2 data-number="9.5" class="anchored" data-anchor-id="exercises"><span class="header-section-number">9.5</span> Exercises</h2>
+<section id="written-exercises" class="level3" data-number="9.5.1">
+<h3 data-number="9.5.1" class="anchored" data-anchor-id="written-exercises"><span class="header-section-number">9.5.1</span> Written exercises</h3>
+<ol type="1">
+<li><p><strong>Reading a model off its polynomials.</strong></p>
+<ol type="a">
+<li><p>Consider the model <span class="math display">\[
+y_t = \tfrac{2}{3}\,y_{t-2} + \epsilon_t + \epsilon_{t-1}.
+\]</span> Move the lagged <span class="math inline">\(y\)</span> term to the left-hand side and write the model as <span class="math inline">\(\phi(B)\,y_t = \theta(B)\,\epsilon_t\)</span>. State <span class="math inline">\(p\)</span> and <span class="math inline">\(q\)</span>, find the roots of both polynomials, and decide whether the model is stationary and whether it is invertible.</p></li>
+<li><p>For the MA(1) model <span class="math inline">\(y_t = \epsilon_t + 0.5\,\epsilon_{t-1}\)</span>, rearrange for <span class="math inline">\(\epsilon_t\)</span> and substitute repeatedly, as for the MA(1) in <a href="#sec-stat-invert" class="quarto-xref"><span>Section 9.2</span></a>, to write <span class="math inline">\(\epsilon_t\)</span> in terms of <span class="math inline">\(y_t, y_{t-1}, y_{t-2}, \ldots\)</span>. Why does the remainder vanish? Check that the weights are the coefficients of the power series of <span class="math inline">\(1/\theta(B)\)</span>.</p></li>
+<li><p>Find the roots of <span class="math inline">\(\theta(B)\)</span> for the MA(2) model <span class="math inline">\(y_t = \epsilon_t - 0.7\,\epsilon_{t-1} - 0.6\,\epsilon_{t-2}\)</span> of Week 8, Lab exercise 1(a). Is it invertible? Its ACF was perfectly reasonable: what does this tell you about the relationship between invertibility and the ACF?</p></li>
+<li><p>Identify <span class="math inline">\(p\)</span>, <span class="math inline">\(d\)</span> and <span class="math inline">\(q\)</span> for the ARIMA model <span class="math display">\[
+(1 - aB)\big(y_t - 2y_{t-1} + y_{t-2}\big) + c\,\epsilon_{t-3} = \epsilon_t - b\,\epsilon_{t-1}.
+\]</span> <em>Hint: first recognise the bracket on the left as a repeated difference.</em></p></li>
+</ol></li>
+<li><p><strong>The AR(2).</strong> Consider the model <span class="math inline">\(y_t = \phi_1 y_{t-1} + \phi_2 y_{t-2} + \epsilon_t\)</span>.</p>
+<ol type="a">
+<li><p>Write down <span class="math inline">\(\phi(B)\)</span>, and find the condition on <span class="math inline">\(\phi_1, \phi_2\)</span> under which its roots are complex. What does a complex pair of roots do to the shape of the ACF?</p></li>
+<li><p>Show that the stationarity condition is equivalent to the three inequalities <span class="math display">\[
+\phi_1 + \phi_2 &lt; 1, \qquad \phi_2 - \phi_1 &lt; 1, \qquad |\phi_2| &lt; 1,
+\]</span> and sketch the resulting region in the <span class="math inline">\((\phi_1,\phi_2)\)</span> plane. Mark the sub-region in which the roots are complex.</p></li>
+</ol></li>
+<li><p><strong>Conditional likelihood, and choosing between models.</strong> In parts a and b, <span class="math inline">\(\{y_t\}\)</span> is the AR(1) process <span class="math inline">\(y_t = \phi y_{t-1} + \epsilon_t\)</span>, with <span class="math inline">\(\epsilon_t \overset{iid}{\sim}\mathcal{N}(0,\sigma^2_\epsilon)\)</span> and <span class="math inline">\(|\phi|&lt;1\)</span>, whose conditional log-likelihood and estimator <span class="math inline">\(\hat\phi\)</span> are derived in the worked example of <a href="#sec-likelihood-construction" class="quarto-xref"><span>Section 9.3</span></a>.</p>
+<ol type="a">
+<li><p>The <em>exact</em> likelihood keeps the initialising factor <span class="math inline">\(f(y_1)\)</span>, where <span class="math inline">\(y_1 \sim \mathcal{N}(0,\sigma^2_\epsilon/(1-\phi^2))\)</span>. Write out the exact log-likelihood, and show that <span class="math inline">\(\partial l/\partial\phi\)</span> now contains a term in <span class="math inline">\(\phi/(1-\phi^2)\)</span>, so that there is no closed-form maximiser. Why is dropping <span class="math inline">\(f(y_1)\)</span> asymptotically harmless, and when would it not be?</p></li>
+<li><p>For the six observations <span class="math inline">\(y_{1:6} = (1.2,\ 0.8,\ -0.3,\ -1.0,\ 0.4,\ 0.9)\)</span>, with mean known to be zero, compute <span class="math inline">\(\hat\phi\)</span> and the lag-1 sample autocorrelation <span class="math inline">\(r_1 = c_1/c_0\)</span>, with <span class="math inline">\(c_k = n^{-1}\sum_{t=k+1}^n y_t y_{t-k}\)</span>. The two numerators are identical: by which term do the two denominators differ?</p></li>
+<li><p>Write down the conditional log-likelihood of the MA(1) model <span class="math inline">\(y_t = \epsilon_t - \theta\epsilon_{t-1}\)</span>, reconstructing the unobserved <span class="math inline">\(\epsilon_t\)</span> from the data with the convention <span class="math inline">\(\epsilon_0 = 0\)</span>. Why is there no closed-form maximiser here?</p></li>
+<li><p>Three models are fitted to the same series of length <span class="math inline">\(n = 200\)</span>, with maximised log-likelihoods and parameter counts (including the mean) <span class="math display">\[
+\begin{array}{lcc}
+\text{model} &amp; l &amp; K \\
+\hline
+\text{AR(1)} &amp; -102.3 &amp; 2 \\
+\text{AR(2)} &amp; -101.8 &amp; 3 \\
+\text{ARMA(1,1)} &amp; -101.0 &amp; 3
+\end{array}
+\]</span> Compute the AIC of each, and state which model you would report. Why would you still look at the residual diagnostics?</p></li>
+</ol></li>
+</ol>
+</section>
+<section id="lab" class="level3" data-number="9.5.2">
+<h3 data-number="9.5.2" class="anchored" data-anchor-id="lab"><span class="header-section-number">9.5.2</span> Lab</h3>
+<ol type="1">
+<li><p><strong>The Box-Jenkins loop.</strong> The files <code>data/series_a.csv</code>, <code>data/series_b.csv</code> and <code>data/series_c.csv</code> contain three simulated series, and <code>data/ABC.csv</code> a real one. For each of the four, find a plausible ARIMA(<span class="math inline">\(p,d,q\)</span>) model.</p>
+<ol type="a">
+<li><p>Plot the series and its sample ACF and PACF, and decide whether it needs differencing. Support your choice of <span class="math inline">\(d\)</span> with the augmented Dickey-Fuller test <code>adf.test(x, alternative = "stationary", k = 3)</code>: what is the null hypothesis, and what does a large p-value allow you to conclude?</p></li>
+<li><p>From the ACF and PACF of the (differenced) series, propose <span class="math inline">\(p\)</span> and <span class="math inline">\(q\)</span>, and fit the model with <code>arima()</code>. Check the residuals with <code>tsdiag()</code> and with <code>Box.test(residuals(mod), lag = 20, type = "Ljung-Box", fitdf = p + q)</code>, and revise the model until they are consistent with white noise.</p></li>
+<li><p>Fit one neighbouring model, with one extra AR or MA term, and compare the AIC of the two. Does AIC agree with your choice?</p></li>
+<li><p>Write each final model as <span class="math inline">\((1-\hat\phi_1 B - \cdots)(1-B)^{d}\, y_t = (1 - \hat\theta_1 B - \cdots)\,\epsilon_t\)</span>, with the estimated coefficients substituted in.</p></li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="fu">library</span>(tseries)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>x <span class="ot">&lt;-</span> <span class="fu">read.csv</span>(<span class="st">"data/series_a.csv"</span>)<span class="sc">$</span>x</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">3</span>))</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(x, <span class="at">type =</span> <span class="st">"l"</span>); <span class="fu">acf</span>(x, <span class="at">main =</span> <span class="st">""</span>); <span class="fu">pacf</span>(x, <span class="at">main =</span> <span class="st">""</span>)</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="fu">adf.test</span>(x, <span class="at">alternative =</span> <span class="st">"stationary"</span>, <span class="at">k =</span> <span class="dv">3</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="do">### your choice of order here</span></span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">arima</span>(x, <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">1</span>, <span class="dv">0</span>, <span class="dv">0</span>))</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">tsdiag</span>(mod, <span class="at">gof.lag =</span> <span class="dv">20</span>)</span>
+<span id="cb2-10"><a href="#cb2-10" aria-hidden="true" tabindex="-1"></a><span class="fu">Box.test</span>(<span class="fu">residuals</span>(mod), <span class="at">lag =</span> <span class="dv">20</span>, <span class="at">type =</span> <span class="st">"Ljung-Box"</span>,</span>
+<span id="cb2-11"><a href="#cb2-11" aria-hidden="true" tabindex="-1"></a>         <span class="at">fitdf =</span> <span class="dv">1</span>)</span>
+<span id="cb2-12"><a href="#cb2-12" aria-hidden="true" tabindex="-1"></a><span class="fu">AIC</span>(mod)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>Tips:</strong></p>
+<ul>
+<li><p>Remember the first step of the Box-Jenkins checklist: a deterministic trend or season is modelled and removed first, as in Week 6.</p></li>
+<li><p>The Ljung-Box p-values plotted by <code>tsdiag()</code> do not subtract the degrees of freedom of the fit; quote those of <code>Box.test()</code> with <code>fitdf = p + q</code>.</p></li>
+</ul></li>
+<li><p><strong>Coding a likelihood: the MA(1).</strong></p>
+<ol type="a">
+<li><p>Complete the function <code>ma1_nll(theta, y)</code> below, which returns the negative conditional log-likelihood of the MA(1) model <span class="math inline">\(y_t = \epsilon_t - \theta\epsilon_{t-1}\)</span>, with <span class="math inline">\(\epsilon_0 = 0\)</span> and <span class="math inline">\(\sigma^2_\epsilon\)</span> profiled out, <span class="math inline">\(\hat\sigma^2_\epsilon(\theta) = n^{-1}\sum_t \hat\epsilon_t(\theta)^2\)</span>. Use your answer to Written exercise 3(c).</p></li>
+<li><p>Simulate <span class="math inline">\(n = 500\)</span> observations with <span class="math inline">\(\theta = 0.6\)</span>, plot <code>ma1_nll</code> over a grid of <span class="math inline">\(\theta \in (-0.95, 0.95)\)</span>, and locate its minimum with <code>optimize()</code>. Compare <span class="math inline">\(\hat\theta\)</span> and <span class="math inline">\(\hat\sigma^2_\epsilon\)</span> with the output of <code>arima(y, order = c(0, 0, 1), include.mean = FALSE)</code>.</p></li>
+<li><p>Repeat the simulate-and-estimate step <span class="math inline">\(200\)</span> times. Is <span class="math inline">\(\hat\theta\)</span> roughly unbiased at <span class="math inline">\(n = 500\)</span>? Compare the standard deviation of the <span class="math inline">\(200\)</span> estimates with the standard error that <code>arima()</code> reports for a single fit.</p></li>
+<li><p>Simulate a series with the non-invertible <span class="math inline">\(\theta = 1/0.6 \approx 1.67\)</span>, and plot the profile of <code>ma1_nll</code> again. Where is the minimum, and what does <code>arima()</code> return? Explain using <a href="#sec-stat-invert" class="quarto-xref"><span>Section 9.2</span></a>.</p></li>
+</ol>
+<div class="cell" data-layout-align="center">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a>ma1_nll <span class="ot">&lt;-</span> <span class="cf">function</span>(theta, y) {</span>
+<span id="cb3-2"><a href="#cb3-2" aria-hidden="true" tabindex="-1"></a>  n <span class="ot">&lt;-</span> <span class="fu">length</span>(y)</span>
+<span id="cb3-3"><a href="#cb3-3" aria-hidden="true" tabindex="-1"></a>  eps <span class="ot">&lt;-</span> <span class="fu">numeric</span>(n)</span>
+<span id="cb3-4"><a href="#cb3-4" aria-hidden="true" tabindex="-1"></a>  eps[<span class="dv">1</span>] <span class="ot">&lt;-</span> y[<span class="dv">1</span>]              <span class="co"># convention eps_0 = 0</span></span>
+<span id="cb3-5"><a href="#cb3-5" aria-hidden="true" tabindex="-1"></a>  <span class="cf">for</span> (t <span class="cf">in</span> <span class="dv">2</span><span class="sc">:</span>n) {</span>
+<span id="cb3-6"><a href="#cb3-6" aria-hidden="true" tabindex="-1"></a>    <span class="do">### your recursion for eps[t] here</span></span>
+<span id="cb3-7"><a href="#cb3-7" aria-hidden="true" tabindex="-1"></a>  }</span>
+<span id="cb3-8"><a href="#cb3-8" aria-hidden="true" tabindex="-1"></a>  s2 <span class="ot">&lt;-</span> <span class="fu">mean</span>(eps<span class="sc">^</span><span class="dv">2</span>)</span>
+<span id="cb3-9"><a href="#cb3-9" aria-hidden="true" tabindex="-1"></a>  <span class="co"># profiled negative log-likelihood</span></span>
+<span id="cb3-10"><a href="#cb3-10" aria-hidden="true" tabindex="-1"></a>  <span class="fl">0.5</span> <span class="sc">*</span> n <span class="sc">*</span> (<span class="fu">log</span>(<span class="dv">2</span> <span class="sc">*</span> pi <span class="sc">*</span> s2) <span class="sc">+</span> <span class="dv">1</span>)</span>
+<span id="cb3-11"><a href="#cb3-11" aria-hidden="true" tabindex="-1"></a>}</span>
+<span id="cb3-12"><a href="#cb3-12" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb3-13"><a href="#cb3-13" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb3-14"><a href="#cb3-14" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">arima.sim</span>(<span class="at">n =</span> <span class="dv">500</span>, <span class="fu">list</span>(<span class="at">ma =</span> <span class="sc">-</span><span class="fl">0.6</span>))</span>
+<span id="cb3-15"><a href="#cb3-15" aria-hidden="true" tabindex="-1"></a>grid <span class="ot">&lt;-</span> <span class="fu">seq</span>(<span class="sc">-</span><span class="fl">0.95</span>, <span class="fl">0.95</span>, <span class="at">by =</span> <span class="fl">0.01</span>)</span>
+<span id="cb3-16"><a href="#cb3-16" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(grid, <span class="fu">sapply</span>(grid, ma1_nll, <span class="at">y =</span> y), <span class="at">type =</span> <span class="st">"l"</span>,</span>
+<span id="cb3-17"><a href="#cb3-17" aria-hidden="true" tabindex="-1"></a>     <span class="at">xlab =</span> <span class="fu">expression</span>(theta), <span class="at">ylab =</span> <span class="st">"negative log-lik."</span>)</span>
+<span id="cb3-18"><a href="#cb3-18" aria-hidden="true" tabindex="-1"></a><span class="fu">optimize</span>(ma1_nll, <span class="at">interval =</span> <span class="fu">c</span>(<span class="sc">-</span><span class="fl">0.95</span>, <span class="fl">0.95</span>), <span class="at">y =</span> y)</span>
+<span id="cb3-19"><a href="#cb3-19" aria-hidden="true" tabindex="-1"></a><span class="fu">arima</span>(y, <span class="at">order =</span> <span class="fu">c</span>(<span class="dv">0</span>, <span class="dv">0</span>, <span class="dv">1</span>), <span class="at">include.mean =</span> <span class="cn">FALSE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>Tips:</strong></p>
+<ul>
+<li>R writes the MA polynomial as <span class="math inline">\(1 + b_1 B\)</span>: <code>arima.sim(n = 500, list(ma = -0.6))</code> gives our <span class="math inline">\(\theta = 0.6\)</span>, and <code>arima()</code> reports <code>ma1</code> <span class="math inline">\(= -\hat\theta\)</span>.</li>
+</ul></li>
+</ol>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./08-arma.html" class="pagination-link" aria-label="Linear Time Series Models: MA, AR, ARMA and ARIMA">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Linear Time Series Models: MA, AR, ARMA and ARIMA</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./10-forecasting-volatility.html" class="pagination-link" aria-label="Forecasting and Volatility Modelling">
+        <span class="nav-page-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>

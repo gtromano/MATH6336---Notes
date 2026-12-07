@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="en" xml:lang="en"><head>
+
+<meta charset="utf-8">
+<meta name="generator" content="quarto-1.7.32">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+
+
+<title>7&nbsp; Second-Order Structure of Time Series – MATH6336: Changepoint and Time Series Analysis</title>
+<style>
+code{white-space: pre-wrap;}
+span.smallcaps{font-variant: small-caps;}
+div.columns{display: flex; gap: min(4vw, 1.5em);}
+div.column{flex: auto; overflow-x: auto;}
+div.hanging-indent{margin-left: 1.5em; text-indent: -1.5em;}
+ul.task-list{list-style: none;}
+ul.task-list li input[type="checkbox"] {
+  width: 0.8em;
+  margin: 0 0.8em 0.2em -1em; /* quarto-specific, see https://github.com/quarto-dev/quarto-cli/issues/4556 */ 
+  vertical-align: middle;
+}
+/* CSS for syntax highlighting */
+html { -webkit-text-size-adjust: 100%; }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+  }
+pre.numberSource { margin-left: 3em;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+</style>
+
+
+<script src="site_libs/quarto-nav/quarto-nav.js"></script>
+<script src="site_libs/quarto-nav/headroom.min.js"></script>
+<script src="site_libs/clipboard/clipboard.min.js"></script>
+<script src="site_libs/quarto-search/autocomplete.umd.js"></script>
+<script src="site_libs/quarto-search/fuse.min.js"></script>
+<script src="site_libs/quarto-search/quarto-search.js"></script>
+<meta name="quarto:offset" content="./">
+<link href="./08-arma.html" rel="next">
+<link href="./06-trends.html" rel="prev">
+<script src="site_libs/quarto-html/quarto.js" type="module"></script>
+<script src="site_libs/quarto-html/tabsets/tabsets.js" type="module"></script>
+<script src="site_libs/quarto-html/popper.min.js"></script>
+<script src="site_libs/quarto-html/tippy.umd.min.js"></script>
+<script src="site_libs/quarto-html/anchor.min.js"></script>
+<link href="site_libs/quarto-html/tippy.css" rel="stylesheet">
+<link href="site_libs/quarto-html/quarto-syntax-highlighting-37eea08aefeeee20ff55810ff984fec1.css" rel="stylesheet" id="quarto-text-highlighting-styles">
+<script src="site_libs/bootstrap/bootstrap.min.js"></script>
+<link href="site_libs/bootstrap/bootstrap-icons.css" rel="stylesheet">
+<link href="site_libs/bootstrap/bootstrap-456293fceaf06fb46d8d689ed1d3f2ed.min.css" rel="stylesheet" append-hash="true" id="quarto-bootstrap" data-mode="light">
+<script id="quarto-search-options" type="application/json">{
+  "location": "sidebar",
+  "copy-button": false,
+  "collapse-after": 3,
+  "panel-placement": "start",
+  "type": "textbox",
+  "limit": 50,
+  "keyboard-shortcut": [
+    "f",
+    "/",
+    "s"
+  ],
+  "show-item-context": false,
+  "language": {
+    "search-no-results-text": "No results",
+    "search-matching-documents-text": "matching documents",
+    "search-copy-link-title": "Copy link to search",
+    "search-hide-matches-text": "Hide additional matches",
+    "search-more-match-text": "more match in this document",
+    "search-more-matches-text": "more matches in this document",
+    "search-clear-button-title": "Clear",
+    "search-text-placeholder": "",
+    "search-detached-cancel-button-title": "Cancel",
+    "search-submit-button-title": "Submit",
+    "search-label": "Search"
+  }
+}</script>
+
+  <script src="https://cdnjs.cloudflare.com/polyfill/v3/polyfill.min.js?features=es6"></script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3/es5/tex-chtml-full.js" type="text/javascript"></script>
+
+<script type="text/javascript">
+const typesetMath = (el) => {
+  if (window.MathJax) {
+    // MathJax Typeset
+    window.MathJax.typeset([el]);
+  } else if (window.katex) {
+    // KaTeX Render
+    var mathElements = el.getElementsByClassName("math");
+    var macros = [];
+    for (var i = 0; i < mathElements.length; i++) {
+      var texText = mathElements[i].firstChild;
+      if (mathElements[i].tagName == "SPAN") {
+        window.katex.render(texText.data, mathElements[i], {
+          displayMode: mathElements[i].classList.contains('display'),
+          throwOnError: false,
+          macros: macros,
+          fleqn: false
+        });
+      }
+    }
+  }
+}
+window.Quarto = {
+  typesetMath
+};
+</script>
+
+<link rel="stylesheet" href="styles.css">
+</head>
+
+<body class="nav-sidebar floating quarto-light">
+
+<div id="quarto-search-results"></div>
+  <header id="quarto-header" class="headroom fixed-top">
+  <nav class="quarto-secondary-nav">
+    <div class="container-fluid d-flex">
+      <button type="button" class="quarto-btn-toggle btn" data-bs-toggle="collapse" role="button" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">
+        <i class="bi bi-layout-text-sidebar-reverse"></i>
+      </button>
+        <nav class="quarto-page-breadcrumbs" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./07-second-order.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></a></li></ol></nav>
+        <a class="flex-grow-1" role="navigation" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item" aria-controls="quarto-sidebar" aria-expanded="false" aria-label="Toggle sidebar navigation" onclick="if (window.quartoToggleHeadroom) { window.quartoToggleHeadroom(); }">      
+        </a>
+      <button type="button" class="btn quarto-search-button" aria-label="Search" onclick="window.quartoOpenSearch();">
+        <i class="bi bi-search"></i>
+      </button>
+    </div>
+  </nav>
+</header>
+<!-- content -->
+<div id="quarto-content" class="quarto-container page-columns page-rows-contents page-layout-article">
+<!-- sidebar -->
+  <nav id="quarto-sidebar" class="sidebar collapse collapse-horizontal quarto-sidebar-collapse-item sidebar-navigation floating overflow-auto">
+    <div class="pt-lg-2 mt-2 text-left sidebar-header">
+    <div class="sidebar-title mb-0 py-0">
+      <a href="./">MATH6336: Changepoint and Time Series Analysis</a> 
+        <div class="sidebar-tools-main">
+    <a href="./MATH6336--Changepoint-and-Time-Series-Analysis.pdf" title="Download PDF" class="quarto-navigation-tool px-1" aria-label="Download PDF"><i class="bi bi-file-pdf"></i></a>
+</div>
+    </div>
+      </div>
+        <div class="mt-2 flex-shrink-0 align-items-center">
+        <div class="sidebar-search">
+        <div id="quarto-search" class="" title="Search"></div>
+        </div>
+        </div>
+    <div class="sidebar-menu-container"> 
+    <ul class="list-unstyled mt-1">
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./index.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">Preface</span></a>
+  </div>
+</li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true">
+ <span class="menu-text">Changepoint Detection</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-1" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-1" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./01-intro-changepoints.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">1</span>&nbsp; <span class="chapter-title">An Introduction to Time Series, and Changepoint Detection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./02-cusum-control.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">2</span>&nbsp; <span class="chapter-title">Controlling the CUSUM, and the Likelihood Ratio Test</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./03-multiple-changes.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">3</span>&nbsp; <span class="chapter-title">Multiple Changepoints</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./04-pelt-penalties.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">4</span>&nbsp; <span class="chapter-title">PELT and Penalty Selection</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./05-real-data.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">5</span>&nbsp; <span class="chapter-title">Working with Real Data</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item sidebar-item-section">
+      <div class="sidebar-item-container"> 
+            <a class="sidebar-item-text sidebar-link text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true">
+ <span class="menu-text">Time Series Analysis</span></a>
+          <a class="sidebar-item-toggle text-start" data-bs-toggle="collapse" data-bs-target="#quarto-sidebar-section-2" role="navigation" aria-expanded="true" aria-label="Toggle section">
+            <i class="bi bi-chevron-right ms-2"></i>
+          </a> 
+      </div>
+      <ul id="quarto-sidebar-section-2" class="collapse list-unstyled sidebar-section depth1 show">  
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./06-trends.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./07-second-order.html" class="sidebar-item-text sidebar-link active">
+ <span class="menu-text"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./08-arma.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Linear Time Series Models: MA, AR, ARMA and ARIMA</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./09-arima-estimation.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">9</span>&nbsp; <span class="chapter-title">Stationarity, Invertibility and Model Building</span></span></a>
+  </div>
+</li>
+          <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./10-forecasting-volatility.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text"><span class="chapter-number">10</span>&nbsp; <span class="chapter-title">Forecasting and Volatility Modelling</span></span></a>
+  </div>
+</li>
+      </ul>
+  </li>
+        <li class="sidebar-item">
+  <div class="sidebar-item-container"> 
+  <a href="./references.html" class="sidebar-item-text sidebar-link">
+ <span class="menu-text">References</span></a>
+  </div>
+</li>
+    </ul>
+    </div>
+</nav>
+<div id="quarto-sidebar-glass" class="quarto-sidebar-collapse-item" data-bs-toggle="collapse" data-bs-target=".quarto-sidebar-collapse-item"></div>
+<!-- margin-sidebar -->
+    <div id="quarto-margin-sidebar" class="sidebar margin-sidebar">
+        <nav id="TOC" role="doc-toc" class="toc-active">
+    <h2 id="toc-title">Table of contents</h2>
+   
+  <ul>
+  <li><a href="#stationary-processes" id="toc-stationary-processes" class="nav-link active" data-scroll-target="#stationary-processes"><span class="header-section-number">7.1</span> Stationary Processes</a></li>
+  <li><a href="#autocovariance" id="toc-autocovariance" class="nav-link" data-scroll-target="#autocovariance"><span class="header-section-number">7.2</span> Autocovariance</a></li>
+  <li><a href="#estimating-second-order-structure" id="toc-estimating-second-order-structure" class="nav-link" data-scroll-target="#estimating-second-order-structure"><span class="header-section-number">7.3</span> Estimating Second Order Structure</a>
+  <ul class="collapse">
+  <li><a href="#is-that-structure-real" id="toc-is-that-structure-real" class="nav-link" data-scroll-target="#is-that-structure-real"><span class="header-section-number">7.3.1</span> Is that structure real?</a></li>
+  </ul></li>
+  <li><a href="#sec-acf-dist" id="toc-sec-acf-dist" class="nav-link" data-scroll-target="#sec-acf-dist"><span class="header-section-number">7.4</span> The Distribution of the Sample ACF</a>
+  <ul class="collapse">
+  <li><a href="#example-dependence-and-the-bands" id="toc-example-dependence-and-the-bands" class="nav-link" data-scroll-target="#example-dependence-and-the-bands"><span class="header-section-number">7.4.1</span> Example: dependence and the bands</a></li>
+  </ul></li>
+  <li><a href="#sec-ljung-box" id="toc-sec-ljung-box" class="nav-link" data-scroll-target="#sec-ljung-box"><span class="header-section-number">7.5</span> Ljung-Box Statistics</a></li>
+  <li><a href="#exercises" id="toc-exercises" class="nav-link" data-scroll-target="#exercises"><span class="header-section-number">7.6</span> Exercises</a>
+  <ul class="collapse">
+  <li><a href="#written-exercises" id="toc-written-exercises" class="nav-link" data-scroll-target="#written-exercises"><span class="header-section-number">7.6.1</span> Written exercises</a></li>
+  <li><a href="#lab" id="toc-lab" class="nav-link" data-scroll-target="#lab"><span class="header-section-number">7.6.2</span> Lab</a></li>
+  </ul></li>
+  </ul>
+</nav>
+    </div>
+<!-- main -->
+<main class="content" id="quarto-document-content">
+
+<header id="title-block-header" class="quarto-title-block default"><nav class="quarto-page-breadcrumbs quarto-title-breadcrumbs d-none d-lg-block" aria-label="breadcrumb"><ol class="breadcrumb"><li class="breadcrumb-item"><a href="./06-trends.html">Time Series Analysis</a></li><li class="breadcrumb-item"><a href="./07-second-order.html"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></a></li></ol></nav>
+<div class="quarto-title">
+<h1 class="title"><span class="chapter-number">7</span>&nbsp; <span class="chapter-title">Second-Order Structure of Time Series</span></h1>
+</div>
+
+
+
+<div class="quarto-title-meta">
+
+    
+  
+    
+  </div>
+  
+
+
+</header>
+
+
+<p><em>This chapter covers Week 7 of the module.</em></p>
+<p>Here we will focus on second-order dependency structure in univariate time-series. We will consider initially the concepts of stationarity and the definition of autocovariance. We will consider the empirical properties of some real-world time-series and how to estimate these quantities. We will also introduce a test to enable us to characterise residuals of a modelling procedure in terms of dependence.</p>
+<section id="stationary-processes" class="level2" data-number="7.1">
+<h2 data-number="7.1" class="anchored" data-anchor-id="stationary-processes"><span class="header-section-number">7.1</span> Stationary Processes</h2>
+<p>In Week 1 we met stationarity informally — stationarity in the mean and in the variance — and we now make this notion precise.</p>
+<p>Broadly speaking there are two key categories of time-series, stationary, and non-stationary processes. The former has statistical properties that are invariant of shifting the process, for instance, the mean is constant across time (i.e.&nbsp;there is no trend), and the covariance structure of the process is only a function of lag, not the position we measure this in the time-series.</p>
+<p><strong>Definition (Stationary Time-Series).</strong> We will define a time-series to be <em>weak-sense stationary</em> (also known as covariance/second-order stationary) if its first two moments, i.e.&nbsp;the mean, and autocovariance are finite and not a function of time <span class="math display">\[
+\text{Cov}(y_t,y_{t-k})=\text{Cov}(y_{s},y_{s-k})=\gamma_{k}
+\]</span> and <span class="math display">\[
+\mathbb{E}[y_t]=\mathbb{E}[y_{s}]=\mu_{y}\;,
+\]</span> for all <span class="math inline">\(t,s\in\mathbb{Z}\)</span>, we also require that these quantities are finite, <span class="math inline">\(|\gamma_{k}|&lt;\infty\)</span> and <span class="math inline">\(|\mu_y|&lt;\infty\)</span>.</p>
+<p><strong>Definition (Strict Stationarity).</strong> We will define a time-series to be <em>strictly stationary</em> if the joint distributions of <span class="math inline">\((y_{t_1},\ldots,y_{t_k})\)</span> and <span class="math inline">\(( y_{{t_1}+h},\ldots,y_{{t_k} + h})\)</span> are the same for all positive integers <span class="math inline">\(k\)</span> and all <span class="math inline">\(t_1,\ldots,t_k\)</span>, where <span class="math inline">\(h\in\mathbb{Z}\)</span>.</p>
+<p>This is a much stronger condition: it asks the <em>whole</em> joint distribution to be shift-invariant, not just the first two moments, so the graphs of the series over two equal-length windows should look alike in every respect — the empirical quantiles over the two windows should be roughly the same, not merely the empirical means and covariances.</p>
+<p>For the purposes of this module we will mainly work in the weak sense: we model the trend structure (to remove any variation in the mean), and then treat the residuals as a covariance-stationary, mean-zero series.</p>
+</section>
+<section id="autocovariance" class="level2" data-number="7.2">
+<h2 data-number="7.2" class="anchored" data-anchor-id="autocovariance"><span class="header-section-number">7.2</span> Autocovariance</h2>
+<p>Let us consider how the covariance of the time-series is defined, and what consequences this can have on statistics of interest for the time-series:</p>
+<p><strong>Definition (Autocorrelation Function).</strong> The <em>autocorrelation function (ACF)</em> of a stationary time series <span class="math inline">\(\{y_t\}\)</span> is defined as <span class="math display">\[
+  \rho_{k}=\text{corr}(y_t,y_{t+k}) =
+\gamma_{k}/\gamma_{0},\quad \text{for}\; k=0,1,2\ldots\;,
+\]</span> where <span class="math display">\[
+  \gamma_{k}=\text{Cov}(y_t,y_{t+k})
+\]</span> is the <em>autocovariance function (ACVF)</em>.</p>
+<p>Again it is at times useful to think of <span class="math inline">\(\rho_{k}\)</span> being defined also for negative <span class="math inline">\(k\)</span> such that <span class="math inline">\(\rho_{-k}=\rho_{k}\)</span>. To see this, just note that <span class="math inline">\(\text{Cov}(y_{t+k},y_t)=\text{Cov}(y_t,y_{t+k})\)</span> by definition. Obviously, the autocorrelation at lag <span class="math inline">\(k=0\)</span> is always one, <span class="math inline">\(\rho_{0}=1\)</span>.</p>
+<p><strong>Example (White Noise).</strong> If <span class="math inline">\(\{y_t\}\)</span> is white noise then by definition <span class="math inline">\(\rho_{k}=0\)</span> for all <span class="math inline">\(k\ne 0\)</span>.</p>
+<p><strong>Example (Average of White Noise).</strong> Take <span class="math inline">\(\{\epsilon_t\}\)</span> to be white noise and consider the series <span class="math display">\[
+  y_t=\epsilon_t+\epsilon_{t-1}\;.
+\]</span> In this case, we have <span class="math display">\[\begin{align*}
+  \gamma_{0}&amp;=\text{Var}(y_t)=\text{Var}(\epsilon_t+\epsilon_{t-1})\\
+&amp;= \text{Var}(\epsilon_t)+\text{Var}(\epsilon_{t-1})\\
+&amp;=2\sigma_\epsilon^2\;.
+\end{align*}\]</span></p>
+<p>For lag <span class="math inline">\(k=1\)</span> we have: <span class="math display">\[\begin{align*}
+\gamma_{1}&amp;=\text{Cov}(y_t,y_{t+1})\\
+&amp;=\text{Cov}(\epsilon_t+\epsilon_{t-1},\epsilon_{t+1}+\epsilon_t)\\
+&amp;=\text{Cov}(\epsilon_t,\epsilon_{t+1})+\text{Cov}(\epsilon_t,\epsilon_t)+\text{Cov}(\epsilon_{t-1},\epsilon_{t+1})+\text{Cov}(\epsilon_{t-1},\epsilon_t)\\
+&amp;=0+\sigma_\epsilon^2+0+0\\
+&amp;=\sigma_\epsilon^2\;,
+\end{align*}\]</span> Note, all terms with differing indexes <span class="math inline">\(t,t+1\)</span>, <span class="math inline">\(t-1,t+1\)</span> etc all cancel out, this is due to the definition of white noise. Due to this property, in this example, we see <span class="math inline">\(\gamma_{k}=0\)</span> for <span class="math inline">\(k&gt; 1\)</span> so: <span class="math display">\[\begin{align*}
+  \rho_{1}&amp;=\frac{\sigma_\epsilon^2}{2\sigma_\epsilon^2}= \frac{1}{2}\\
+  \rho_{k}&amp;=0\quad \text{for}\quad k&gt; 1\;.
+\end{align*}\]</span></p>
+</section>
+<section id="estimating-second-order-structure" class="level2" data-number="7.3">
+<h2 data-number="7.3" class="anchored" data-anchor-id="estimating-second-order-structure"><span class="header-section-number">7.3</span> Estimating Second Order Structure</h2>
+<p>Given a time series data set <span class="math inline">\(y_{1:n} = (y_1, \dots, y_n)\)</span>, we estimate the mean <span class="math inline">\(\mu_y\)</span> by the sample mean <span class="math inline">\(\bar{y}=\bar{y}_{1:n}\)</span> of Week 1, and the variance <span class="math inline">\(\sigma_y^2\)</span> by the sample variance <span class="math inline">\(s_y^2=s^2_{1:n}\)</span> of Week 2. To these we add estimates of the second-order structure. Note however that they may have different properties from usual, as they are not based on independent observations.</p>
+<p><strong>Definition (Sample Autocovariance Function).</strong> The sample autocovariance, an estimate of <span class="math inline">\(\gamma_{k}\)</span>: <span class="math display">\[
+c_{k}=\frac{1}{n}\sum_{t=1}^{n-k}(y_t-\bar{y})(y_{t+k}-\bar{y})
+\]</span> for <span class="math inline">\(k=0,1\ldots n\)</span> and 0 if <span class="math inline">\(k \ge n\)</span>.</p>
+<p><strong>Definition (Sample Autocorrelation Function).</strong> The sample autocorrelation, an estimate of <span class="math inline">\(\rho_{k}\)</span> : <span class="math display">\[
+r_{k}=\frac{c_{k}}{c_{0}}.
+\]</span></p>
+<div class="optional callout callout-style-default callout-note callout-titled">
+<div class="callout-header d-flex align-content-center" data-bs-toggle="collapse" data-bs-target=".callout-1-contents" aria-controls="callout-1" aria-expanded="false" aria-label="Toggle callout">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Optional: the sample autocovariance as a matrix product
+</div>
+<div class="callout-btn-toggle d-inline-block border-0 py-1 ps-1 pe-0 float-end"><i class="callout-toggle"></i></div>
+</div>
+<div id="callout-1" class="callout-1-contents callout-collapse collapse">
+<div class="callout-body-container callout-body">
+<p>The sample autocovariances can also be assembled from a matrix of the data, which is how they are computed in practice. Assume, for simplicity, that the data have been centred, <span class="math inline">\(\bar{y}=0\)</span>. For a fixed maximum lag <span class="math inline">\(k\)</span>, construct the matrix <span class="math display">\[
+Y=\left(\begin{array}{cccc}
+y_{1} &amp; y_{2} &amp; \ldots &amp; y_{k+1}\\
+y_{2} &amp; y_{3} &amp; \ldots &amp; y_{k+2}\\
+\vdots &amp; \vdots &amp; &amp; \vdots\\
+y_{n-k} &amp; y_{n-k+1} &amp; \ldots &amp; y_{n}
+\end{array}\right)\in\mathbb{R}^{(n-k)\times (k+1)}
+\]</span> whose rows are the successive windows <span class="math inline">\((y_t,y_{t+1},\ldots,y_{t+k})\)</span>, for <span class="math inline">\(t=1,\ldots,n-k\)</span>. The <span class="math inline">\((1,k+1)\)</span> entry of <span class="math inline">\(Y^\top Y\in\mathbb{R}^{(k+1)\times(k+1)}\)</span> multiplies the first and last columns of <span class="math inline">\(Y\)</span>, that is <span class="math display">\[
+\left[Y^\top Y\right]_{1,k+1}=\sum_{t=1}^{n-k}y_ty_{t+k} ,
+\]</span> a sum of <span class="math inline">\(n-k\)</span> products: this is where the <span class="math inline">\(n-k\)</span> terms of <span class="math inline">\(c_k\)</span> come from. Dividing by <span class="math inline">\(n\)</span> gives our <span class="math inline">\(c_k\)</span> (some authors divide by <span class="math inline">\(n-k\)</span> instead; for <span class="math inline">\(k\)</span> small compared with <span class="math inline">\(n\)</span> the two are almost the same). More generally, <span class="math inline">\([Y^\top Y]_{i,j}\)</span> estimates <span class="math inline">\(\gamma_{|i-j|}\)</span> up to end effects, so <span class="math inline">\(Y^\top Y\)</span> is <em>approximately</em> the Toeplitz matrix of <a href="#sec-acf-dist" class="quarto-xref"><span>Section 7.4</span></a>, and we read the estimates off its first row, which is legitimate precisely because we have assumed <span class="math inline">\(\{y_t\}\)</span> stationary.</p>
+</div>
+</div>
+</div>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>These sample quantities can be automatically generated for any data set so the assumption of stationarity requires some check - usually a visual inspection of the series - before they are used.</p>
+</div>
+</div>
+<p>Calculating the empirical autocovariance and autocorrelation statistics in R is made incredibly simple through tools such as the <code>acf()</code> and <code>pacf()</code> functions. The <code>acf()</code> function can take options (see below) to give the desired statistics.</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb1"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb1-1"><a href="#cb1-1" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(x, <span class="at">lag.max =</span> <span class="cn">NULL</span>,</span>
+<span id="cb1-2"><a href="#cb1-2" aria-hidden="true" tabindex="-1"></a>    <span class="at">type =</span> <span class="fu">c</span>(<span class="st">"correlation"</span>, <span class="st">"covariance"</span>, <span class="st">"partial"</span>),</span>
+<span id="cb1-3"><a href="#cb1-3" aria-hidden="true" tabindex="-1"></a>    <span class="at">plot =</span> <span class="cn">TRUE</span>, <span class="at">demean =</span> <span class="cn">TRUE</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p>The function <code>pacf()</code>, equivalent to <code>type = "partial"</code>, computes the <em>partial</em> autocorrelation function (PACF): the correlation between <span class="math inline">\(y_t\)</span> and <span class="math inline">\(y_{t+k}\)</span> once the linear effect of the values in between, <span class="math inline">\(y_{t+1},\ldots,y_{t+k-1}\)</span>, has been removed. We define it properly, and see what it is for, in Week 8 (<a href="08-arma.html#sec-pacf" class="quarto-xref"><span>Section 8.3</span></a>); this week we only use the ACF.</p>
+<p>In particular if the data contain trends, seasonality or cycles which appear deterministic and have not been removed by regression, then they will affect, and tend to dominate, the pattern of the sample acf, obscuring other statistical features. However, series may appear trend-like in a short sample yet stationary in the long term. The appearance depends on sample length. <a href="#fig-acf-residual" class="quarto-xref">Figure&nbsp;<span>7.1</span></a> shows the sample autocorrelations of the residuals from the seasonal model fitted to the CO2 series alongside that of a simulated white noise series.</p>
+<div class="cell">
+<details class="code-fold">
+<summary>Code</summary>
+<div class="sourceCode cell-code" id="cb2"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a>ymod <span class="ot">=</span> <span class="fu">lm</span>(y<span class="sc">~</span>time<span class="sc">+</span>fmonth)</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a>r <span class="ot">=</span> ymod<span class="sc">$</span>residuals</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a>r.acf <span class="ot">=</span> <span class="fu">acf</span>(r, <span class="at">demean=</span><span class="cn">FALSE</span>, <span class="at">plot=</span><span class="cn">FALSE</span>)</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)   <span class="co"># so that the white-noise panel is the one described below</span></span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a>e <span class="ot">=</span> <span class="fu">rnorm</span>(<span class="dv">240</span>, <span class="at">mean=</span><span class="dv">0</span>, <span class="at">sd=</span><span class="dv">1</span>)</span>
+<span id="cb2-6"><a href="#cb2-6" aria-hidden="true" tabindex="-1"></a>e.acf <span class="ot">=</span> <span class="fu">acf</span>(e, <span class="at">demean=</span><span class="cn">FALSE</span>, <span class="at">plot=</span><span class="cn">FALSE</span>)</span>
+<span id="cb2-7"><a href="#cb2-7" aria-hidden="true" tabindex="-1"></a><span class="fu">par</span>(<span class="at">mfrow=</span><span class="fu">c</span>(<span class="dv">1</span>,<span class="dv">2</span>))</span>
+<span id="cb2-8"><a href="#cb2-8" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(r.acf,<span class="at">main=</span><span class="st">""</span>)</span>
+<span id="cb2-9"><a href="#cb2-9" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(e.acf,<span class="at">main=</span><span class="st">""</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</details>
+<div class="cell-output-display">
+<div id="fig-acf-residual" class="quarto-float quarto-figure quarto-figure-center anchored">
+<figure class="quarto-float quarto-float-fig figure">
+<div aria-describedby="fig-acf-residual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+<img src="07-second-order_files/figure-html/fig-acf-residual-1.png" class="img-fluid figure-img" width="672">
+</div>
+<figcaption class="quarto-float-caption-bottom quarto-float-caption quarto-float-fig" id="fig-acf-residual-caption-0ceaefa1-69ba-4598-a22c-09a6ac19f8ca">
+Figure&nbsp;7.1: Sample ACF of the residuals of the trend-plus-seasonal model for the CO2 data (left), and of a simulated white noise series (right).
+</figcaption>
+</figure>
+</div>
+</div>
+</div>
+<section id="is-that-structure-real" class="level3" data-number="7.3.1">
+<h3 data-number="7.3.1" class="anchored" data-anchor-id="is-that-structure-real"><span class="header-section-number">7.3.1</span> Is that structure real?</h3>
+<p>The right-hand panel of <a href="#fig-acf-residual" class="quarto-xref">Figure&nbsp;<span>7.1</span></a> is a simulated white noise, so <span class="math inline">\(\rho_k = 0\)</span> for every <span class="math inline">\(k \neq 0\)</span>; yet several bars are away from zero, and one or two cross the dashed lines. We plot <span class="math inline">\(r_k\)</span>, not <span class="math inline">\(\rho_k\)</span>, and <span class="math inline">\(r_k\)</span> is a random variable. To tell real dependence from sampling noise, we test</p>
+<ul>
+<li><span class="math inline">\(H_0\)</span>: <span class="math inline">\(\{y_t\}\)</span> is a white noise, so <span class="math inline">\(\rho_k=0\)</span> for all <span class="math inline">\(k\neq 0\)</span>;</li>
+<li><span class="math inline">\(H_1\)</span>: it is not.</li>
+</ul>
+<p>The dashed lines are a band that <span class="math inline">\(r_k\)</span> stays inside <span class="math inline">\(95\%\)</span> of the time when <span class="math inline">\(H_0\)</span> is true: a bar outside it is evidence against <span class="math inline">\(H_0\)</span>. This leaves two objectives for the rest of the chapter.</p>
+<ol type="1">
+<li><strong>The distribution of <span class="math inline">\(r_k\)</span> under <span class="math inline">\(H_0\)</span></strong>, which gives the band (<a href="#sec-acf-dist" class="quarto-xref"><span>Section 7.4</span></a>).</li>
+<li><strong>A single test across many lags.</strong> With <span class="math inline">\(20\)</span> lags each tested at the <span class="math inline">\(5\%\)</span> level, we expect about one bar outside the band even when <span class="math inline">\(H_0\)</span> is true. As for the CUSUM maximised over every <span class="math inline">\(\tau\)</span> in Week 2, we need one test that pools the first <span class="math inline">\(m\)</span> lags: the Ljung-Box test (<a href="#sec-ljung-box" class="quarto-xref"><span>Section 7.5</span></a>).</li>
+</ol>
+</section>
+</section>
+<section id="sec-acf-dist" class="level2" data-number="7.4">
+<h2 data-number="7.4" class="anchored" data-anchor-id="sec-acf-dist"><span class="header-section-number">7.4</span> The Distribution of the Sample ACF</h2>
+<p>As for the CUSUM statistic in Week 2, we want the distribution of our statistic under the null hypothesis: here, the distribution of <span class="math inline">\(r_k\)</span> when <span class="math inline">\(\{y_t\}\)</span> is a white noise. The sample ACF is built from averages, of the data and of products of the data, so we start from what dependence does to the variance of an average.</p>
+<p><strong>Dependence and averages.</strong> Take <span class="math inline">\(n\)</span> successive values of a stationary series as a vector of random variables, <span class="math display">\[
+y=(y_{t+1},y_{t+2}, \ldots, y_{t+n})^{\top} .
+\]</span> <em>For stationary series, the autocorrelation function determines their <span class="math inline">\(n\times n\)</span> correlation matrix</em> as <span class="math display">\[
+R_{n}=\text{Cor}(y)=\left(\begin{array}{ccccc}
+1&amp;\rho_1&amp;\rho_2&amp;\cdots&amp;\rho_{n-1}\\
+\rho_1&amp;1&amp;\rho_1&amp;\cdots&amp;\rho_{n-2}\\
+\rho_2&amp;\rho_1&amp;1&amp;\cdots&amp;\vdots\\
+\vdots&amp;\vdots&amp;\vdots&amp;\ddots&amp;\rho_1\\
+\rho_{n-1}&amp;\rho_{n-2}&amp;\cdots&amp;\rho_1&amp;1
+\end{array}\right),
+\]</span> and the covariance matrix is <span class="math inline">\(\Gamma_n=\sigma_y^2 R_{n}\)</span>. The <span class="math inline">\((i,j)\)</span> entry of <span class="math inline">\(R_n\)</span> is <span class="math inline">\(\rho_{|i-j|}\)</span>, so the elements are the same down any diagonal: such matrices are called <em>Toeplitz matrices</em>. Note also that <span class="math inline">\(R_n\)</span> does not depend on <span class="math inline">\(t\)</span>: that is stationarity, and it is what makes the single function <span class="math inline">\(\rho_k\)</span> enough to describe the whole process.</p>
+<p>Covariance matrices give the variance of any linear combination <span class="math inline">\(z=\alpha_1 y_{t+1} + \cdots + \alpha_n y_{t+n}= \alpha^{\top} y\)</span>, with <span class="math inline">\(\alpha=(\alpha_1,\alpha_2,\ldots,\alpha_n)^{\top}\)</span>: <span id="eq-var-lincomb"><span class="math display">\[
+\text{Var}(z)= \sigma_y^2\, \alpha^{\top} R_{n} \alpha = \sigma_y^2\sum_{i=1}^n\sum_{j=1}^n\alpha_i\alpha_j\rho_{|i-j|} .
+\tag{7.1}\]</span></span> Taking <span class="math inline">\(\alpha^{\top}=(1,\ldots,1)\)</span>, the variance of the sum is <span class="math inline">\(\sigma_y^2\)</span> times the sum of all the elements of <span class="math inline">\(R_n\)</span>: <span class="math inline">\(n\)</span> ones on the diagonal, <span class="math inline">\(2(n-1)\)</span> entries equal to <span class="math inline">\(\rho_1\)</span> next to it, <span class="math inline">\(2(n-2)\)</span> equal to <span class="math inline">\(\rho_2\)</span>, and so on, <span id="eq-var-sum"><span class="math display">\[
+\text{Var}(y_1+y_2+\cdots+y_n)=\sigma_y^2
+\left\{n+2(n-1)\rho_1+2(n-2)\rho_2+\ldots+2\rho_{n-1}\right\} .
+\tag{7.2}\]</span></span> <strong>From the sum to the mean.</strong> The sample mean is the sum divided by <span class="math inline">\(n\)</span>, <span class="math display">\[
+\bar y = \frac{1}{n}\left(y_1+y_2+\cdots+y_n\right),
+\]</span> and multiplying a random variable by a constant <span class="math inline">\(a\)</span> multiplies its variance by <span class="math inline">\(a^2\)</span>, <span class="math inline">\(\text{Var}(aX)=a^2\,\text{Var}(X)\)</span>. With <span class="math inline">\(a=1/n\)</span>, the variance of the mean is <a href="#eq-var-sum" class="quarto-xref">Equation&nbsp;<span>7.2</span></a> divided by <span class="math inline">\(n^2\)</span>: <span class="math display">\[
+\text{Var}(\bar{y}) = \frac{1}{n^2}\,\sigma_y^2\left\{n+2(n-1)\rho_1+2(n-2)\rho_2+\ldots+2\rho_{n-1}\right\} .
+\]</span> To tidy this up, split <span class="math inline">\(n^2 = n\times n\)</span>. One factor <span class="math inline">\(n\)</span> stays outside; the other divides each term in the braces, so that <span class="math inline">\(n/n=1\)</span> and <span class="math inline">\((n-j)/n = 1-j/n\)</span>: <span class="math display">\[
+\text{Var}(\bar{y}) = \frac{1}{n}\sigma_y^2\left\{1+2\left[\left(1-\frac{1}{n}\right)\rho_1 +\left(1-\frac{2}{n}\right)
+\rho_2 + \cdots + \frac{1}{n}\rho_{n-1}\right]\right\} .
+\]</span> For large <span class="math inline">\(n\)</span>, each factor <span class="math inline">\(1-j/n\)</span> is close to <span class="math inline">\(1\)</span> at the lags <span class="math inline">\(j\)</span> where <span class="math inline">\(\rho_j\)</span> is not negligible, so we may approximate <span id="eq-var-mean"><span class="math display">\[
+\text{Var}(\bar{y})\approx
+\frac{1}{n}\sigma_y^2\left(1+2\sum_{j=1}^\infty \rho_j\right) .
+\tag{7.3}\]</span></span> Under independence all the <span class="math inline">\(\rho_j\)</span> are zero, and we recover the familiar <span class="math inline">\(\sigma_y^2/n\)</span>. Under positive dependence <span class="math inline">\(\text{Var}(\bar y)\)</span> is larger: <span class="math inline">\(n\)</span> correlated observations carry less information than <span class="math inline">\(n\)</span> independent ones, and any interval built as though they were independent is too narrow. Under negative dependence, the reverse.</p>
+<p><strong>The sample ACF.</strong> For any fixed lag <span class="math inline">\(k\)</span>, <span class="math inline">\(r_k\)</span> is an approximately unbiased and consistent estimate of <span class="math inline">\(\rho_k\)</span> as <span class="math inline">\(n\to\infty\)</span>. Its variance follows from the same kind of calculation, applied to the averages of products in <span class="math inline">\(c_k\)</span>; the derivation is longer, and we only state the result.</p>
+<p><strong>Proposition (Standard Error).</strong> For a Gaussian time series of length <span class="math inline">\(n\)</span> with ACF satisfying <span class="math inline">\(\rho_k=0\)</span> for <span class="math inline">\(k&gt;q\)</span>, <span id="eq-se-rk"><span class="math display">\[
+SE\left(r_k\right)\approx
+\left\{\frac{1}{n}\left[1+2\sum_{j=1}^q \rho_j^2\right]
+\right\}^{{\scriptscriptstyle \frac{1}{2}}} \quad\text{for}\quad k&gt;q.
+\tag{7.4}\]</span></span></p>
+<p>Under <span class="math inline">\(H_0\)</span>, a white noise, we have <span class="math inline">\(q=0\)</span>, and for large <span class="math inline">\(n\)</span> <span class="math display">\[
+r_k \ \dot\sim\ \mathcal{N}\!\left(0,\ \frac{1}{n}\right)
+\qquad\text{for each fixed } k \ge 1 .
+\]</span> This is the distribution we were after. Two standard deviations either side of zero give the approximate <span class="math inline">\(95\%\)</span> limits <span class="math inline">\(\pm 2/\sqrt{n}\)</span>, the dashed lines of <a href="#fig-acf-residual" class="quarto-xref">Figure&nbsp;<span>7.1</span></a>. If the sample ACF values generally lie within these limits, with the only values outside them at <em>unremarkable</em> lags, then white noise is a sensible conclusion. But these limits <em>only apply for assessing the hypothesis of white noise</em>: under dependence, <span class="math inline">\(q&gt;0\)</span>, the standard error in <a href="#eq-se-rk" class="quarto-xref">Equation&nbsp;<span>7.4</span></a> is larger, and the limits are <em>wider</em>, exactly as for <span class="math inline">\(\text{Var}(\bar y)\)</span>.</p>
+<section id="example-dependence-and-the-bands" class="level3" data-number="7.4.1">
+<h3 data-number="7.4.1" class="anchored" data-anchor-id="example-dependence-and-the-bands"><span class="header-section-number">7.4.1</span> Example: dependence and the bands</h3>
+<p>Let <span class="math inline">\(\{y_t\}\)</span> be stationary with <span class="math inline">\(\mathbb{E}(y_t)=0\)</span>, <span class="math inline">\(\gamma_0 = 1\)</span>, <span class="math inline">\(\gamma_1 = 0.5\)</span>, and <span class="math inline">\(\gamma_k = 0\)</span> for <span class="math inline">\(k\ge 2\)</span>, so that <span class="math inline">\(\sigma_y^2=1\)</span>, <span class="math inline">\(\rho_1 = 0.5\)</span> and <span class="math inline">\(\rho_k = 0\)</span> for <span class="math inline">\(k \ge 2\)</span>.</p>
+<p><em>The correlation matrix.</em> For three consecutive values <span class="math inline">\(y_{1:3}=(y_1,y_2,y_3)^\top\)</span>, the <span class="math inline">\((i,j)\)</span> entry of <span class="math inline">\(R_3\)</span> is <span class="math inline">\(\rho_{|i-j|}\)</span>: ones on the diagonal, <span class="math inline">\(\rho_1\)</span> next to it, and <span class="math inline">\(\rho_2 = 0\)</span> in the corners, <span class="math display">\[
+R_3 = \text{Cor}(y_{1:3}) =
+\left(\begin{array}{ccc}
+\rho_0 &amp; \rho_1 &amp; \rho_2\\
+\rho_1 &amp; \rho_0 &amp; \rho_1\\
+\rho_2 &amp; \rho_1 &amp; \rho_0
+\end{array}\right)
+=
+\left(\begin{array}{ccc}
+1 &amp; 0.5 &amp; 0\\
+0.5 &amp; 1 &amp; 0.5\\
+0 &amp; 0.5 &amp; 1
+\end{array}\right).
+\]</span></p>
+<p><em>The variance of the sum.</em> With <span class="math inline">\(\alpha^\top=(1,1,1)\)</span> in <a href="#eq-var-lincomb" class="quarto-xref">Equation&nbsp;<span>7.1</span></a>, <span class="math inline">\(\alpha^\top R_3 \alpha\)</span> is the sum of all nine entries of <span class="math inline">\(R_3\)</span>: three ones, four entries equal to <span class="math inline">\(0.5\)</span>, and two zeros, so <span class="math display">\[
+\text{Var}(y_1+y_2+y_3) = \sigma_y^2 \times \big(3 + 4(0.5) + 2(0)\big) = 5 ,
+\]</span> as <a href="#eq-var-sum" class="quarto-xref">Equation&nbsp;<span>7.2</span></a> also gives: <span class="math inline">\(1\times\left\{3 + 2(2)(0.5) + 2(1)(0)\right\} = 5\)</span>. Had the three observations been independent, we would have got <span class="math inline">\(3\)</span>.</p>
+<p><em>The variance of the mean.</em> Dividing by <span class="math inline">\(n^2=9\)</span>, <span class="math display">\[
+\text{Var}(\bar y) = \frac{5}{9} = 0.556,
+\qquad\text{against}\qquad
+\frac{\sigma_y^2}{n} = \frac{1}{3} = 0.333 \ \text{ if the } y_t \text{ were independent.}
+\]</span> To get a variance of <span class="math inline">\(5/9\)</span> from independent observations, we would need <span class="math inline">\(n^\ast = \sigma_y^2 / (5/9) = 1.8\)</span> of them: our three correlated observations carry as much information about the mean as <span class="math inline">\(1.8\)</span> independent ones.</p>
+<p><em>The bands.</em> This process has <span class="math inline">\(q=1\)</span>, so by <a href="#eq-se-rk" class="quarto-xref">Equation&nbsp;<span>7.4</span></a>, for <span class="math inline">\(k&gt;1\)</span>, <span class="math display">\[
+SE(r_k)\approx\sqrt{\frac{1+2(0.5)^2}{n}}=\frac{\sqrt{1.5}}{\sqrt{n}}=\frac{1.22}{\sqrt{n}} :
+\]</span> the honest limits are about <span class="math inline">\(22\%\)</span> wider than the white-noise limits <span class="math inline">\(\pm2/\sqrt{n}\)</span>.</p>
+<p><em>The CO2 residuals.</em> For the CO2 residuals in <a href="#fig-acf-residual" class="quarto-xref">Figure&nbsp;<span>7.1</span></a>, <span class="math inline">\(n=240\)</span>, so the white-noise band sits at <span class="math display">\[
+\pm\frac{2}{\sqrt{240}} = \pm 0.129 .
+\]</span> A sample autocorrelation of <span class="math inline">\(r_5 = 0.10\)</span> would be unremarkable; one of <span class="math inline">\(r_5 = 0.45\)</span> would not be. In the left-hand panel many bars are far outside <span class="math inline">\(\pm 0.129\)</span>, at systematic lags rather than isolated ones, so the residuals are clearly not a white noise. The right-hand panel is the contrast: the bars wander about, one or two graze the band, and nothing is at a <em>remarkable</em> lag. Indeed, with <span class="math inline">\(20\)</span> lags each tested at the <span class="math inline">\(5\%\)</span> level, the expected number of bars outside the band under a true white-noise null is <span class="math inline">\(20 \times 0.05 = 1\)</span>: a single stray bar at lag <span class="math inline">\(13\)</span> is what white noise looks like, not evidence against it. Hence the second objective: the pooled test of the next section.</p>
+</section>
+</section>
+<section id="sec-ljung-box" class="level2" data-number="7.5">
+<h2 data-number="7.5" class="anchored" data-anchor-id="sec-ljung-box"><span class="header-section-number">7.5</span> Ljung-Box Statistics</h2>
+<p>The Ljung-Box statistic is used to assess probability of observing a sample autocovariance greater than the estimated value under the null hypothesis of a white-noise process.</p>
+<p>The Ljung-Box statistic is often used to assess the residual properties of a time-series model estimate. That is, once we have estimated a model (via its parameters), we subtract the fitted values from the observations and look for structure in these residual terms: <span class="math display">\[
+\{\hat{\epsilon}_t\} := \{y_t-\hat{y}_t\}\;.
+\]</span></p>
+<p>The test statistic is defined as: <span class="math display">\[
+Q = n(n+2)\sum_{k=1}^m\frac{r^2_k}{n-k}
+\]</span> where <span class="math inline">\(n\)</span> is the sample size and <span class="math inline">\(m\)</span> is the number of lags being tested and <span class="math inline">\(r_k\)</span> is the sample (estimated) autocorrelation for lag <span class="math inline">\(k\)</span>.</p>
+<p>Recall the standard fact that if <span class="math inline">\(z_1,\ldots,z_m\)</span> are independent standard normal random variables then <span class="math inline">\(\sum_{i=1}^m z_i^2\sim\chi^2_m\)</span>. Under <span class="math inline">\(H_0\)</span> each <span class="math inline">\(r_k\)</span> is approximately <span class="math inline">\(\mathcal{N}(0,1/n)\)</span> by the previous section, and the sample autocorrelations at different lags are approximately uncorrelated, so <span class="math inline">\(Q\)</span> is close to a sum of <span class="math inline">\(m\)</span> squared standard normals — the factor <span class="math inline">\(n(n+2)/(n-k)\)</span> is just a finite-sample refinement of <span class="math inline">\(n\)</span>. Hence, under the null hypothesis, the test statistic asymptotically (in <span class="math inline">\(n\)</span>) follows a Chi-Squared distribution: <span class="math display">\[
+Q \sim \chi^2_h\;,
+\]</span> with <span class="math inline">\(h=m\)</span> degrees of freedom.</p>
+<div class="callout callout-style-default callout-warning callout-titled">
+<div class="callout-header d-flex align-content-center">
+<div class="callout-icon-container">
+<i class="callout-icon"></i>
+</div>
+<div class="callout-title-container flex-fill">
+Warning
+</div>
+</div>
+<div class="callout-body-container callout-body">
+<p>The degrees of freedom <span class="math inline">\(h=m\)</span> above assumes that we have observations of the error term directly <span class="math inline">\(\epsilon_t\)</span>. However, in practice, we often use the Ljung-Box test on the residuals of a model fit to the data. In this case, we should reduce the degrees of freedom <span class="math inline">\(h\)</span> to account for estimation uncertainty in <span class="math inline">\(\hat{y}_t\)</span>. Later in the module, when assessing ARMA model residuals, we will use <span class="math inline">\(h = m - p - q\)</span> (don’t worry about this for now!).</p>
+</div>
+</div>
+<p><strong>Example (a Ljung-Box test by hand).</strong> Suppose we have <span class="math inline">\(n=100\)</span> residuals and the first five sample autocorrelations are <span class="math display">\[
+r_1 = 0.30,\quad r_2 = 0.10,\quad r_3 = -0.05,\quad r_4 = 0.08,\quad r_5 = 0.02 .
+\]</span> Take <span class="math inline">\(m=5\)</span>. Then <span class="math inline">\(n(n+2) = 100\times102 = 10200\)</span>, and the sum is built term by term:</p>
+<table class="caption-top table">
+<thead>
+<tr class="header">
+<th><span class="math inline">\(k\)</span></th>
+<th><span class="math inline">\(r_k\)</span></th>
+<th><span class="math inline">\(r_k^2\)</span></th>
+<th><span class="math inline">\(n-k\)</span></th>
+<th><span class="math inline">\(r_k^2/(n-k)\)</span></th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>1</td>
+<td><span class="math inline">\(0.30\)</span></td>
+<td><span class="math inline">\(0.0900\)</span></td>
+<td>99</td>
+<td><span class="math inline">\(0.000909\)</span></td>
+</tr>
+<tr class="even">
+<td>2</td>
+<td><span class="math inline">\(0.10\)</span></td>
+<td><span class="math inline">\(0.0100\)</span></td>
+<td>98</td>
+<td><span class="math inline">\(0.000102\)</span></td>
+</tr>
+<tr class="odd">
+<td>3</td>
+<td><span class="math inline">\(-0.05\)</span></td>
+<td><span class="math inline">\(0.0025\)</span></td>
+<td>97</td>
+<td><span class="math inline">\(0.000026\)</span></td>
+</tr>
+<tr class="even">
+<td>4</td>
+<td><span class="math inline">\(0.08\)</span></td>
+<td><span class="math inline">\(0.0064\)</span></td>
+<td>96</td>
+<td><span class="math inline">\(0.000067\)</span></td>
+</tr>
+<tr class="odd">
+<td>5</td>
+<td><span class="math inline">\(0.02\)</span></td>
+<td><span class="math inline">\(0.0004\)</span></td>
+<td>95</td>
+<td><span class="math inline">\(0.000004\)</span></td>
+</tr>
+<tr class="even">
+<td></td>
+<td></td>
+<td></td>
+<td><strong>sum</strong></td>
+<td><span class="math inline">\(0.001108\)</span></td>
+</tr>
+</tbody>
+</table>
+<p>so <span class="math display">\[
+Q = 10200 \times 0.001108 = 11.30 .
+\]</span> We compare this to a <span class="math inline">\(\chi^2_5\)</span> distribution, whose <span class="math inline">\(95\%\)</span> point is <span class="math inline">\(11.07\)</span>. Since <span class="math inline">\(11.30 &gt; 11.07\)</span> we reject the white-noise null at the <span class="math inline">\(5\%\)</span> level; the <span class="math inline">\(p\)</span>-value is about <span class="math inline">\(0.046\)</span>, so it is a close-run thing.</p>
+<p>Two things are worth noticing. First, almost all of <span class="math inline">\(Q\)</span> comes from lag 1: the first row of the table contributes <span class="math inline">\(0.000909\)</span> of the total <span class="math inline">\(0.001108\)</span>, i.e.&nbsp;over <span class="math inline">\(80\%\)</span>. Second, that is consistent with the per-lag band, since <span class="math inline">\(2/\sqrt{100} = 0.2\)</span> and only <span class="math inline">\(r_1 = 0.30\)</span> is outside it. The pooled test and the band agree here, as they should — but the pooled test is the honest one, because it accounts for our having looked at five lags rather than picking the largest after the fact.</p>
+<p>A useful discussion of these tests is provided in Chatfield Section 4.7 p67-70. The choice of <span class="math inline">\(m\)</span> affects test performance. If <span class="math inline">\(n\)</span> is the length of your observed time series, choosing <span class="math inline">\(m\approx \log n\)</span> is recommended for power. You can test at multiple values of <span class="math inline">\(m\)</span>. If seasonal autocorrelation is possible, you might consider testing at larger values of <span class="math inline">\(m\)</span> to incorporate the anticipated seasonality.</p>
+<p>The statistic itself is a simple weighted sum of squared sample autocorrelations, and coding it from scratch takes three lines — you will do exactly that in the lab. In practice the <code>Box.test()</code> function is what you will use. You can switch between the Box-Pierce and the Ljung-Box (Q) statistic as an option, and you can specify <code>fitdf</code> (essentially <span class="math inline">\(p+q\)</span> if you are using an ARIMA model) to correct the degrees of freedom:</p>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb3"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb3-1"><a href="#cb3-1" aria-hidden="true" tabindex="-1"></a><span class="fu">Box.test</span>(r, <span class="at">lag =</span> m, <span class="at">type =</span> <span class="st">"Ljung-Box"</span>, <span class="at">fitdf =</span> <span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<div style="page-break-after: always;"></div>
+</section>
+<section id="exercises" class="level2" data-number="7.6">
+<h2 data-number="7.6" class="anchored" data-anchor-id="exercises"><span class="header-section-number">7.6</span> Exercises</h2>
+<section id="written-exercises" class="level3" data-number="7.6.1">
+<h3 data-number="7.6.1" class="anchored" data-anchor-id="written-exercises"><span class="header-section-number">7.6.1</span> Written exercises</h3>
+<ol type="1">
+<li><p><strong>The autocovariance of a first-order moving average.</strong> Let <span class="math inline">\(\{\epsilon_t\}\)</span> be a white noise with variance <span class="math inline">\(\sigma^2_\epsilon\)</span>, and let <span class="math display">\[
+y_t = \epsilon_t - \theta\,\epsilon_{t-1}, \qquad \theta \in \mathbb{R}.
+\]</span> The <em>Average of White Noise</em> example is the case <span class="math inline">\(\theta = -1\)</span>.</p>
+<ol type="a">
+<li><p>Following that example, show that <span class="math inline">\(\mathbb{E}(y_t) = 0\)</span>, <span class="math inline">\(\gamma_0 = (1+\theta^2)\sigma^2_\epsilon\)</span>, <span class="math inline">\(\gamma_1 = -\theta\sigma^2_\epsilon\)</span>, and <span class="math inline">\(\gamma_k = 0\)</span> for <span class="math inline">\(k &gt; 1\)</span>.</p></li>
+<li><p>Deduce that <span class="math inline">\(\rho_1 = -\theta/(1+\theta^2)\)</span> and <span class="math inline">\(\rho_k = 0\)</span> for <span class="math inline">\(k &gt; 1\)</span>, and show that <span class="math inline">\(|\rho_1| \le 1/2\)</span> for every <span class="math inline">\(\theta\)</span>. For which <span class="math inline">\(\theta\)</span> is the bound attained? <em>Hint: start from <span class="math inline">\((1\pm\theta)^2 \ge 0\)</span>.</em></p></li>
+<li><p>Sketch the autocorrelation function for <span class="math inline">\(\theta = -0.4\)</span>, giving the values of <span class="math inline">\(\rho_0\)</span>, <span class="math inline">\(\rho_1\)</span> and <span class="math inline">\(\rho_2\)</span>.</p></li>
+<li><p>For which values of <span class="math inline">\(\theta\)</span> is <span class="math inline">\(\{y_t\}\)</span> weakly stationary? Justify your answer from the definition.</p></li>
+</ol></li>
+<li><p><strong>Averaging dependent observations.</strong> Let <span class="math inline">\(\{y_t\}\)</span> be a stationary process with <span class="math inline">\(\mathbb{E}(y_t) = \mu_y\)</span>, <span class="math inline">\(\text{Var}(y_t) = \sigma^2_y\)</span> and <span class="math inline">\(\text{corr}(y_t, y_{t-k}) = \rho^{|k|}\)</span> for some <span class="math inline">\(|\rho| &lt; 1\)</span>.</p>
+<ol type="a">
+<li><p>Write out <span class="math inline">\(R_3 = \text{Cor}(y_{1:3})\)</span> in terms of <span class="math inline">\(\rho\)</span>, and use <a href="#eq-var-lincomb" class="quarto-xref">Equation&nbsp;<span>7.1</span></a> to compute <span class="math inline">\(\text{Var}\big(\tfrac{1}{2}y_t + y_{t-1} + \tfrac{1}{2}y_{t-2}\big)\)</span> as a function of <span class="math inline">\(\rho\)</span> and <span class="math inline">\(\sigma^2_y\)</span>.</p></li>
+<li><p>Obtain <span class="math inline">\(\text{Var}(\bar{y})\)</span> for <span class="math inline">\(n = 3\)</span>. Evaluate it at <span class="math inline">\(\rho = 0.9\)</span>, <span class="math inline">\(0\)</span> and <span class="math inline">\(-0.9\)</span>, and compare each value with <span class="math inline">\(\sigma^2_y/3\)</span>, the variance for independent observations.</p></li>
+<li><p>For large <span class="math inline">\(n\)</span>, use <a href="#eq-var-mean" class="quarto-xref">Equation&nbsp;<span>7.3</span></a> and <span class="math inline">\(\sum_{j=1}^\infty \rho^j = \rho/(1-\rho)\)</span> to show that <span class="math display">\[
+\text{Var}(\bar{y}) \approx \frac{\sigma^2_y}{n}\cdot\frac{1+\rho}{1-\rho}.
+\]</span> For <span class="math inline">\(\rho = 0.9\)</span>, how many observations of this series carry as much information about <span class="math inline">\(\mu_y\)</span> as <span class="math inline">\(100\)</span> independent ones?</p></li>
+<li><p>The <span class="math inline">\(\pm 2/\sqrt{n}\)</span> bands drawn by <code>acf()</code> are derived under a white-noise hypothesis. Using (c), explain why they are too narrow when the series is positively autocorrelated.</p></li>
+</ol></li>
+</ol>
+</section>
+<section id="lab" class="level3" data-number="7.6.2">
+<h3 data-number="7.6.2" class="anchored" data-anchor-id="lab"><span class="header-section-number">7.6.2</span> Lab</h3>
+<ol type="1">
+<li><p><strong>How much does a sample ACF wobble?</strong></p>
+<ol type="a">
+<li><p>Simulate <span class="math inline">\(n = 200\)</span> Gaussian white-noise observations and plot their sample ACF. How many of the first <span class="math inline">\(20\)</span> sample autocorrelations do you expect outside the <span class="math inline">\(\pm 2/\sqrt{n}\)</span> band? How many are?</p></li>
+<li><p>Repeat the simulation <span class="math inline">\(1000\)</span> times, storing <span class="math inline">\(r_1\)</span> each time. Compare the histogram and the standard deviation of the <span class="math inline">\(1000\)</span> values with the <span class="math inline">\(\mathcal{N}(0, 1/n)\)</span> distribution of the chapter.</p></li>
+<li><p>Simulate <span class="math inline">\(n = 200\)</span> observations from the MA(1) of Written exercise 1 with <span class="math inline">\(\theta = -0.4\)</span>, plot the sample ACF, and add the theoretical values from <code>ARMAacf()</code>: do they match Written exercise 1(c)? Add the band for <span class="math inline">\(r_k\)</span>, <span class="math inline">\(k &gt; 1\)</span>, given by <a href="#eq-se-rk" class="quarto-xref">Equation&nbsp;<span>7.4</span></a> with <span class="math inline">\(q = 1\)</span>.</p></li>
+<li><p>Code the Ljung-Box statistic <span class="math inline">\(Q\)</span> as a function of the sample autocorrelations, and check it against <code>Box.test(..., type = "Ljung-Box")</code> with <span class="math inline">\(m = 10\)</span>, on the series of (a) and of (c). What do the p-values say?</p></li>
+</ol>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb4"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb4-1"><a href="#cb4-1" aria-hidden="true" tabindex="-1"></a><span class="fu">set.seed</span>(<span class="dv">1</span>)</span>
+<span id="cb4-2"><a href="#cb4-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="dv">200</span></span>
+<span id="cb4-3"><a href="#cb4-3" aria-hidden="true" tabindex="-1"></a>e <span class="ot">&lt;-</span> <span class="fu">rnorm</span>(n)</span>
+<span id="cb4-4"><a href="#cb4-4" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(e, <span class="at">lag.max =</span> <span class="dv">20</span>)</span>
+<span id="cb4-5"><a href="#cb4-5" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-6"><a href="#cb4-6" aria-hidden="true" tabindex="-1"></a>r1 <span class="ot">&lt;-</span> <span class="fu">replicate</span>(<span class="dv">1000</span>, <span class="fu">acf</span>(<span class="fu">rnorm</span>(n), <span class="at">plot =</span> <span class="cn">FALSE</span>)<span class="sc">$</span>acf[<span class="dv">2</span>])</span>
+<span id="cb4-7"><a href="#cb4-7" aria-hidden="true" tabindex="-1"></a><span class="fu">hist</span>(r1, <span class="at">breaks =</span> <span class="dv">30</span>, <span class="at">freq =</span> <span class="cn">FALSE</span>)</span>
+<span id="cb4-8"><a href="#cb4-8" aria-hidden="true" tabindex="-1"></a><span class="fu">curve</span>(<span class="fu">dnorm</span>(x, <span class="dv">0</span>, <span class="dv">1</span><span class="sc">/</span><span class="fu">sqrt</span>(n)), <span class="at">add =</span> <span class="cn">TRUE</span>, <span class="at">col =</span> <span class="st">"red"</span>)</span>
+<span id="cb4-9"><a href="#cb4-9" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-10"><a href="#cb4-10" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">arima.sim</span>(<span class="at">n =</span> n, <span class="fu">list</span>(<span class="at">ma =</span> <span class="fl">0.4</span>))</span>
+<span id="cb4-11"><a href="#cb4-11" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(y, <span class="at">lag.max =</span> <span class="dv">10</span>)</span>
+<span id="cb4-12"><a href="#cb4-12" aria-hidden="true" tabindex="-1"></a><span class="fu">points</span>(<span class="dv">0</span><span class="sc">:</span><span class="dv">10</span>, <span class="fu">ARMAacf</span>(<span class="at">ma =</span> <span class="fl">0.4</span>, <span class="at">lag.max =</span> <span class="dv">10</span>), <span class="at">col =</span> <span class="st">"red"</span>, <span class="at">pch =</span> <span class="dv">16</span>)</span>
+<span id="cb4-13"><a href="#cb4-13" aria-hidden="true" tabindex="-1"></a><span class="do">### your corrected band here</span></span>
+<span id="cb4-14"><a href="#cb4-14" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb4-15"><a href="#cb4-15" aria-hidden="true" tabindex="-1"></a>Lb <span class="ot">&lt;-</span> <span class="cf">function</span>(acfHat, n) {</span>
+<span id="cb4-16"><a href="#cb4-16" aria-hidden="true" tabindex="-1"></a>  <span class="do">### your code here</span></span>
+<span id="cb4-17"><a href="#cb4-17" aria-hidden="true" tabindex="-1"></a>}</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div>
+<p><strong>Tips:</strong></p>
+<ul>
+<li><p>R writes the MA(1) as <span class="math inline">\(y_t = \epsilon_t + b_1\epsilon_{t-1}\)</span>, so the <code>ma</code> argument of <code>arima.sim()</code> and <code>ARMAacf()</code> is <span class="math inline">\(-\theta\)</span>: here, <code>ma = 0.4</code>.</p></li>
+<li><p><code>acf(x, plot = FALSE)$acf</code> starts at lag <span class="math inline">\(0\)</span>: drop its first entry before computing <span class="math inline">\(Q\)</span>.</p></li>
+</ul></li>
+<li><p><strong>Is what is left over a white noise?</strong> We use <code>data/RailPassengerJourneysQuarterly.txt</code>: <span class="math inline">\(102\)</span> quarterly counts of passenger journeys in Great Britain (millions), Q1 1994 to Q2 2019.</p>
+<ol type="a">
+<li><p>Load and plot the data, and plot the sample ACF of the raw series. Why does this ACF tell us almost nothing about the second-order structure?</p></li>
+<li><p>Fit a linear trend plus quarterly seasonal-factor model with <code>lm</code>, and plot the residuals against <span class="math inline">\(t\)</span> together with their sample ACF.</p></li>
+<li><p>Apply the Ljung-Box test to the residuals at <span class="math inline">\(m = 5\)</span>, <span class="math inline">\(10\)</span> and <span class="math inline">\(20\)</span>, first with <code>fitdf = 0</code>, then with <code>fitdf</code> equal to the number of estimated trend and seasonal coefficients. Does the correction change your conclusion?</p></li>
+<li><p><code>tsdiag(arima(r, order = c(0, 0, 0)), gof.lag = 20)</code> plots the standardised residuals, their ACF and the Ljung-Box p-values at lags <span class="math inline">\(1, \ldots, 20\)</span>. Run it on the residuals and on a simulated Gaussian white noise of the same length, and compare. What structure is left in the residuals?</p></li>
+</ol>
+<div class="cell">
+<div class="sourceCode cell-code" id="cb5"><pre class="sourceCode r code-with-copy"><code class="sourceCode r"><span id="cb5-1"><a href="#cb5-1" aria-hidden="true" tabindex="-1"></a>y <span class="ot">&lt;-</span> <span class="fu">scan</span>(<span class="st">"data/RailPassengerJourneysQuarterly.txt"</span>, <span class="at">skip =</span> <span class="dv">2</span>)</span>
+<span id="cb5-2"><a href="#cb5-2" aria-hidden="true" tabindex="-1"></a>n <span class="ot">&lt;-</span> <span class="fu">length</span>(y)                       <span class="co"># 102</span></span>
+<span id="cb5-3"><a href="#cb5-3" aria-hidden="true" tabindex="-1"></a>tt <span class="ot">&lt;-</span> <span class="dv">1</span><span class="sc">:</span>n</span>
+<span id="cb5-4"><a href="#cb5-4" aria-hidden="true" tabindex="-1"></a>quarter <span class="ot">&lt;-</span> <span class="fu">factor</span>(<span class="fu">rep</span>(<span class="dv">1</span><span class="sc">:</span><span class="dv">4</span>, <span class="at">length.out =</span> n))</span>
+<span id="cb5-5"><a href="#cb5-5" aria-hidden="true" tabindex="-1"></a><span class="fu">plot</span>(tt, y, <span class="at">type =</span> <span class="st">"b"</span>, <span class="at">xlab =</span> <span class="st">"quarter since Q1 1994"</span>, <span class="at">ylab =</span> <span class="st">"journeys (millions)"</span>)</span>
+<span id="cb5-6"><a href="#cb5-6" aria-hidden="true" tabindex="-1"></a><span class="fu">acf</span>(y, <span class="at">main =</span> <span class="st">"raw series"</span>)</span>
+<span id="cb5-7"><a href="#cb5-7" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-8"><a href="#cb5-8" aria-hidden="true" tabindex="-1"></a>mod <span class="ot">&lt;-</span> <span class="fu">lm</span>(y <span class="sc">~</span> tt <span class="sc">+</span> quarter)</span>
+<span id="cb5-9"><a href="#cb5-9" aria-hidden="true" tabindex="-1"></a>r <span class="ot">&lt;-</span> <span class="fu">residuals</span>(mod)</span>
+<span id="cb5-10"><a href="#cb5-10" aria-hidden="true" tabindex="-1"></a><span class="do">### your plots of the residuals here</span></span>
+<span id="cb5-11"><a href="#cb5-11" aria-hidden="true" tabindex="-1"></a></span>
+<span id="cb5-12"><a href="#cb5-12" aria-hidden="true" tabindex="-1"></a><span class="fu">Box.test</span>(r, <span class="at">lag =</span> <span class="dv">10</span>, <span class="at">type =</span> <span class="st">"Ljung-Box"</span>, <span class="at">fitdf =</span> <span class="dv">0</span>)</span></code><button title="Copy to Clipboard" class="code-copy-button"><i class="bi"></i></button></pre></div>
+</div></li>
+</ol>
+
+
+</section>
+</section>
+
+</main> <!-- /main -->
+<script id="quarto-html-after-body" type="application/javascript">
+  window.document.addEventListener("DOMContentLoaded", function (event) {
+    const icon = "";
+    const anchorJS = new window.AnchorJS();
+    anchorJS.options = {
+      placement: 'right',
+      icon: icon
+    };
+    anchorJS.add('.anchored');
+    const isCodeAnnotation = (el) => {
+      for (const clz of el.classList) {
+        if (clz.startsWith('code-annotation-')) {                     
+          return true;
+        }
+      }
+      return false;
+    }
+    const onCopySuccess = function(e) {
+      // button target
+      const button = e.trigger;
+      // don't keep focus
+      button.blur();
+      // flash "checked"
+      button.classList.add('code-copy-button-checked');
+      var currentTitle = button.getAttribute("title");
+      button.setAttribute("title", "Copied!");
+      let tooltip;
+      if (window.bootstrap) {
+        button.setAttribute("data-bs-toggle", "tooltip");
+        button.setAttribute("data-bs-placement", "left");
+        button.setAttribute("data-bs-title", "Copied!");
+        tooltip = new bootstrap.Tooltip(button, 
+          { trigger: "manual", 
+            customClass: "code-copy-button-tooltip",
+            offset: [0, -8]});
+        tooltip.show();    
+      }
+      setTimeout(function() {
+        if (tooltip) {
+          tooltip.hide();
+          button.removeAttribute("data-bs-title");
+          button.removeAttribute("data-bs-toggle");
+          button.removeAttribute("data-bs-placement");
+        }
+        button.setAttribute("title", currentTitle);
+        button.classList.remove('code-copy-button-checked');
+      }, 1000);
+      // clear code selection
+      e.clearSelection();
+    }
+    const getTextToCopy = function(trigger) {
+        const codeEl = trigger.previousElementSibling.cloneNode(true);
+        for (const childEl of codeEl.children) {
+          if (isCodeAnnotation(childEl)) {
+            childEl.remove();
+          }
+        }
+        return codeEl.innerText;
+    }
+    const clipboard = new window.ClipboardJS('.code-copy-button:not([data-in-quarto-modal])', {
+      text: getTextToCopy
+    });
+    clipboard.on('success', onCopySuccess);
+    if (window.document.getElementById('quarto-embedded-source-code-modal')) {
+      const clipboardModal = new window.ClipboardJS('.code-copy-button[data-in-quarto-modal]', {
+        text: getTextToCopy,
+        container: window.document.getElementById('quarto-embedded-source-code-modal')
+      });
+      clipboardModal.on('success', onCopySuccess);
+    }
+      var localhostRegex = new RegExp(/^(?:http|https):\/\/localhost\:?[0-9]*\//);
+      var mailtoRegex = new RegExp(/^mailto:/);
+        var filterRegex = new RegExp('/' + window.location.host + '/');
+      var isInternal = (href) => {
+          return filterRegex.test(href) || localhostRegex.test(href) || mailtoRegex.test(href);
+      }
+      // Inspect non-navigation links and adorn them if external
+     var links = window.document.querySelectorAll('a[href]:not(.nav-link):not(.navbar-brand):not(.toc-action):not(.sidebar-link):not(.sidebar-item-toggle):not(.pagination-link):not(.no-external):not([aria-hidden]):not(.dropdown-item):not(.quarto-navigation-tool):not(.about-link)');
+      for (var i=0; i<links.length; i++) {
+        const link = links[i];
+        if (!isInternal(link.href)) {
+          // undo the damage that might have been done by quarto-nav.js in the case of
+          // links that we want to consider external
+          if (link.dataset.originalHref !== undefined) {
+            link.href = link.dataset.originalHref;
+          }
+        }
+      }
+    function tippyHover(el, contentFn, onTriggerFn, onUntriggerFn) {
+      const config = {
+        allowHTML: true,
+        maxWidth: 500,
+        delay: 100,
+        arrow: false,
+        appendTo: function(el) {
+            return el.parentElement;
+        },
+        interactive: true,
+        interactiveBorder: 10,
+        theme: 'quarto',
+        placement: 'bottom-start',
+      };
+      if (contentFn) {
+        config.content = contentFn;
+      }
+      if (onTriggerFn) {
+        config.onTrigger = onTriggerFn;
+      }
+      if (onUntriggerFn) {
+        config.onUntrigger = onUntriggerFn;
+      }
+      window.tippy(el, config); 
+    }
+    const noterefs = window.document.querySelectorAll('a[role="doc-noteref"]');
+    for (var i=0; i<noterefs.length; i++) {
+      const ref = noterefs[i];
+      tippyHover(ref, function() {
+        // use id or data attribute instead here
+        let href = ref.getAttribute('data-footnote-href') || ref.getAttribute('href');
+        try { href = new URL(href).hash; } catch {}
+        const id = href.replace(/^#\/?/, "");
+        const note = window.document.getElementById(id);
+        if (note) {
+          return note.innerHTML;
+        } else {
+          return "";
+        }
+      });
+    }
+    const xrefs = window.document.querySelectorAll('a.quarto-xref');
+    const processXRef = (id, note) => {
+      // Strip column container classes
+      const stripColumnClz = (el) => {
+        el.classList.remove("page-full", "page-columns");
+        if (el.children) {
+          for (const child of el.children) {
+            stripColumnClz(child);
+          }
+        }
+      }
+      stripColumnClz(note)
+      if (id === null || id.startsWith('sec-')) {
+        // Special case sections, only their first couple elements
+        const container = document.createElement("div");
+        if (note.children && note.children.length > 2) {
+          container.appendChild(note.children[0].cloneNode(true));
+          for (let i = 1; i < note.children.length; i++) {
+            const child = note.children[i];
+            if (child.tagName === "P" && child.innerText === "") {
+              continue;
+            } else {
+              container.appendChild(child.cloneNode(true));
+              break;
+            }
+          }
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(container);
+          }
+          return container.innerHTML
+        } else {
+          if (window.Quarto?.typesetMath) {
+            window.Quarto.typesetMath(note);
+          }
+          return note.innerHTML;
+        }
+      } else {
+        // Remove any anchor links if they are present
+        const anchorLink = note.querySelector('a.anchorjs-link');
+        if (anchorLink) {
+          anchorLink.remove();
+        }
+        if (window.Quarto?.typesetMath) {
+          window.Quarto.typesetMath(note);
+        }
+        if (note.classList.contains("callout")) {
+          return note.outerHTML;
+        } else {
+          return note.innerHTML;
+        }
+      }
+    }
+    for (var i=0; i<xrefs.length; i++) {
+      const xref = xrefs[i];
+      tippyHover(xref, undefined, function(instance) {
+        instance.disable();
+        let url = xref.getAttribute('href');
+        let hash = undefined; 
+        if (url.startsWith('#')) {
+          hash = url;
+        } else {
+          try { hash = new URL(url).hash; } catch {}
+        }
+        if (hash) {
+          const id = hash.replace(/^#\/?/, "");
+          const note = window.document.getElementById(id);
+          if (note !== null) {
+            try {
+              const html = processXRef(id, note.cloneNode(true));
+              instance.setContent(html);
+            } finally {
+              instance.enable();
+              instance.show();
+            }
+          } else {
+            // See if we can fetch this
+            fetch(url.split('#')[0])
+            .then(res => res.text())
+            .then(html => {
+              const parser = new DOMParser();
+              const htmlDoc = parser.parseFromString(html, "text/html");
+              const note = htmlDoc.getElementById(id);
+              if (note !== null) {
+                const html = processXRef(id, note);
+                instance.setContent(html);
+              } 
+            }).finally(() => {
+              instance.enable();
+              instance.show();
+            });
+          }
+        } else {
+          // See if we can fetch a full url (with no hash to target)
+          // This is a special case and we should probably do some content thinning / targeting
+          fetch(url)
+          .then(res => res.text())
+          .then(html => {
+            const parser = new DOMParser();
+            const htmlDoc = parser.parseFromString(html, "text/html");
+            const note = htmlDoc.querySelector('main.content');
+            if (note !== null) {
+              // This should only happen for chapter cross references
+              // (since there is no id in the URL)
+              // remove the first header
+              if (note.children.length > 0 && note.children[0].tagName === "HEADER") {
+                note.children[0].remove();
+              }
+              const html = processXRef(null, note);
+              instance.setContent(html);
+            } 
+          }).finally(() => {
+            instance.enable();
+            instance.show();
+          });
+        }
+      }, function(instance) {
+      });
+    }
+        let selectedAnnoteEl;
+        const selectorForAnnotation = ( cell, annotation) => {
+          let cellAttr = 'data-code-cell="' + cell + '"';
+          let lineAttr = 'data-code-annotation="' +  annotation + '"';
+          const selector = 'span[' + cellAttr + '][' + lineAttr + ']';
+          return selector;
+        }
+        const selectCodeLines = (annoteEl) => {
+          const doc = window.document;
+          const targetCell = annoteEl.getAttribute("data-target-cell");
+          const targetAnnotation = annoteEl.getAttribute("data-target-annotation");
+          const annoteSpan = window.document.querySelector(selectorForAnnotation(targetCell, targetAnnotation));
+          const lines = annoteSpan.getAttribute("data-code-lines").split(",");
+          const lineIds = lines.map((line) => {
+            return targetCell + "-" + line;
+          })
+          let top = null;
+          let height = null;
+          let parent = null;
+          if (lineIds.length > 0) {
+              //compute the position of the single el (top and bottom and make a div)
+              const el = window.document.getElementById(lineIds[0]);
+              top = el.offsetTop;
+              height = el.offsetHeight;
+              parent = el.parentElement.parentElement;
+            if (lineIds.length > 1) {
+              const lastEl = window.document.getElementById(lineIds[lineIds.length - 1]);
+              const bottom = lastEl.offsetTop + lastEl.offsetHeight;
+              height = bottom - top;
+            }
+            if (top !== null && height !== null && parent !== null) {
+              // cook up a div (if necessary) and position it 
+              let div = window.document.getElementById("code-annotation-line-highlight");
+              if (div === null) {
+                div = window.document.createElement("div");
+                div.setAttribute("id", "code-annotation-line-highlight");
+                div.style.position = 'absolute';
+                parent.appendChild(div);
+              }
+              div.style.top = top - 2 + "px";
+              div.style.height = height + 4 + "px";
+              div.style.left = 0;
+              let gutterDiv = window.document.getElementById("code-annotation-line-highlight-gutter");
+              if (gutterDiv === null) {
+                gutterDiv = window.document.createElement("div");
+                gutterDiv.setAttribute("id", "code-annotation-line-highlight-gutter");
+                gutterDiv.style.position = 'absolute';
+                const codeCell = window.document.getElementById(targetCell);
+                const gutter = codeCell.querySelector('.code-annotation-gutter');
+                gutter.appendChild(gutterDiv);
+              }
+              gutterDiv.style.top = top - 2 + "px";
+              gutterDiv.style.height = height + 4 + "px";
+            }
+            selectedAnnoteEl = annoteEl;
+          }
+        };
+        const unselectCodeLines = () => {
+          const elementsIds = ["code-annotation-line-highlight", "code-annotation-line-highlight-gutter"];
+          elementsIds.forEach((elId) => {
+            const div = window.document.getElementById(elId);
+            if (div) {
+              div.remove();
+            }
+          });
+          selectedAnnoteEl = undefined;
+        };
+          // Handle positioning of the toggle
+      window.addEventListener(
+        "resize",
+        throttle(() => {
+          elRect = undefined;
+          if (selectedAnnoteEl) {
+            selectCodeLines(selectedAnnoteEl);
+          }
+        }, 10)
+      );
+      function throttle(fn, ms) {
+      let throttle = false;
+      let timer;
+        return (...args) => {
+          if(!throttle) { // first call gets through
+              fn.apply(this, args);
+              throttle = true;
+          } else { // all the others get throttled
+              if(timer) clearTimeout(timer); // cancel #2
+              timer = setTimeout(() => {
+                fn.apply(this, args);
+                timer = throttle = false;
+              }, ms);
+          }
+        };
+      }
+        // Attach click handler to the DT
+        const annoteDls = window.document.querySelectorAll('dt[data-target-cell]');
+        for (const annoteDlNode of annoteDls) {
+          annoteDlNode.addEventListener('click', (event) => {
+            const clickedEl = event.target;
+            if (clickedEl !== selectedAnnoteEl) {
+              unselectCodeLines();
+              const activeEl = window.document.querySelector('dt[data-target-cell].code-annotation-active');
+              if (activeEl) {
+                activeEl.classList.remove('code-annotation-active');
+              }
+              selectCodeLines(clickedEl);
+              clickedEl.classList.add('code-annotation-active');
+            } else {
+              // Unselect the line
+              unselectCodeLines();
+              clickedEl.classList.remove('code-annotation-active');
+            }
+          });
+        }
+    const findCites = (el) => {
+      const parentEl = el.parentElement;
+      if (parentEl) {
+        const cites = parentEl.dataset.cites;
+        if (cites) {
+          return {
+            el,
+            cites: cites.split(' ')
+          };
+        } else {
+          return findCites(el.parentElement)
+        }
+      } else {
+        return undefined;
+      }
+    };
+    var bibliorefs = window.document.querySelectorAll('a[role="doc-biblioref"]');
+    for (var i=0; i<bibliorefs.length; i++) {
+      const ref = bibliorefs[i];
+      const citeInfo = findCites(ref);
+      if (citeInfo) {
+        tippyHover(citeInfo.el, function() {
+          var popup = window.document.createElement('div');
+          citeInfo.cites.forEach(function(cite) {
+            var citeDiv = window.document.createElement('div');
+            citeDiv.classList.add('hanging-indent');
+            citeDiv.classList.add('csl-entry');
+            var biblioDiv = window.document.getElementById('ref-' + cite);
+            if (biblioDiv) {
+              citeDiv.innerHTML = biblioDiv.innerHTML;
+            }
+            popup.appendChild(citeDiv);
+          });
+          return popup.innerHTML;
+        });
+      }
+    }
+  });
+  </script>
+<nav class="page-navigation">
+  <div class="nav-page nav-page-previous">
+      <a href="./06-trends.html" class="pagination-link" aria-label="Trend Modelling">
+        <i class="bi bi-arrow-left-short"></i> <span class="nav-page-text"><span class="chapter-number">6</span>&nbsp; <span class="chapter-title">Trend Modelling</span></span>
+      </a>          
+  </div>
+  <div class="nav-page nav-page-next">
+      <a href="./08-arma.html" class="pagination-link" aria-label="Linear Time Series Models: MA, AR, ARMA and ARIMA">
+        <span class="nav-page-text"><span class="chapter-number">8</span>&nbsp; <span class="chapter-title">Linear Time Series Models: MA, AR, ARMA and ARIMA</span></span> <i class="bi bi-arrow-right-short"></i>
+      </a>
+  </div>
+</nav>
+</div> <!-- /content -->
+
+
+
+
+</body></html>
